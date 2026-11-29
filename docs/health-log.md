@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 29 Nov 2026, 12:25 IST · automatic check (window 09:23–12:23 IST)
+Healthy: no 4xx/5xx in ~12.7k requests, no database/edge-function/login errors (the 3 at 09:23 IST were the last check's own queries), advisors unchanged; data checks clean (status mismatch 0, missing expert links 0, closed without closeAt 0, transfers pending > 7 days 0, HR key differences 0) except the known items: SIGMA-1794924415055 still PENDING with stale LinkedIn in `extra.tst` (SQL 53 still pending for the owner), WAU-1793944796085 same stale key, SAN-1794807224485 (inactive expert FATHIMA.HANA), ETA-1793816841104 (`expert` ALMISHA vs `wx.cv` SHIREENA). Live version.txt not checked (proxy).
+
 ## 29 Nov 2026, 09:25 IST · automatic check (window 06:23–09:23 IST)
 Healthy: no 4xx/5xx in ~3.5k requests, no database/edge-function/login errors, advisors unchanged; data checks clean (status mismatch 0, missing expert links 0, closed without closeAt 0, transfers pending > 7 days 0, HR key differences 0) except the known items: SIGMA-1794924415055 still PENDING with stale LinkedIn in `extra.tst` (SQL 53 still pending for the owner), WAU-1793944796085 same stale key, SAN-1794807224485 (inactive expert FATHIMA.HANA), ETA-1793816841104 (`expert` ALMISHA vs `wx.cv` SHIREENA). Live version.txt not checked (proxy).
 
