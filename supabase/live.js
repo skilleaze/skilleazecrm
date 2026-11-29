@@ -18,7 +18,7 @@
     transfers: t => ({ id: t.id, agent_code: t.agent || null, date: t.date, amount: +t.amount || 0, note: t.note || null, status: ['pending', 'verified', 'rejected'].includes(t.status) ? t.status : 'verified', imported: !t.proof, extra: t }),
     expenses: e => ({ id: e.id, branch: e.branch === 'puttur' ? 'puttur' : 'cloud', date: e.date, category: e.type || 'Other', name: e.name || '-', amount: +e.amount || 0, extra: e }),
     hr: h => ({ id: h.id, kind: h.kind, person_key: h.key || null, branch: ['cloud', 'puttur'].includes(h.branch) ? h.branch : 'all', extra: h }),
-    enq: e => ({ id: e.id, cse_id: e.bde || e.cse || null, name: e.name || '', phone: e.phone || '', status: e.status || 'NEW', source: e.source || null, extra: e }),
+    enq: e => ({ id: e.id, cse_id: e.bde || e.cse || (/^BDE-/.test(String(e.by || '')) ? e.by : null), name: e.name || '', phone: e.phone || '', status: e.status || 'NEW', source: e.source || null, extra: e }),
     issues: i => ({ id: i.id, customer_key: i.ckey || i.phone || i.id, name: i.name || null, phone: i.phone || null, type: i.type || 'Other', status: i.status === 'resolved' ? 'resolved' : 'open',
       agents: i.agents || [], cses: i.cses || [], experts: i.experts || [], order_ids: i.orderIds || [], extra: i })
   };
