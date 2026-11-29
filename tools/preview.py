@@ -41,5 +41,6 @@ subprocess.run([sys.executable, os.path.join(T, 'tools', 'bundle.py'), 'build'],
 os.makedirs(os.path.join(ROOT, 'preview'), exist_ok=True)
 html = open(os.path.join(T, 'index.html'), encoding='utf-8').read().replace('<title>Skilleaze HQ · Sign in</title>', '<title>Skilleaze HQ · Design preview</title>', 1)
 open(os.path.join(ROOT, 'preview', 'index.html'), 'w', encoding='utf-8').write(html)
+if os.path.isdir(os.path.join(ROOT, 'assets')): shutil.copytree(os.path.join(ROOT, 'assets'), os.path.join(ROOT, 'preview', 'assets'), dirs_exist_ok=True)
 shutil.rmtree(T)
 print('Built preview/index.html — sample data only, not connected to Supabase.')

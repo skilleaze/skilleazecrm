@@ -1,0 +1,155 @@
+/* Skilleaze HQ · Complete business report (PDF)
+ * Loaded only when someone clicks "Download complete report" on Business analysis.
+ * The CRM builds the report model (every figure comes from the Business analysis calculation);
+ * this file only lays it out on A4 pages and makes one PDF with pdf-lib (assets/report/pdf-lib.min.js, MIT).
+ *
+ * model = { title, branch, rangeLabel, generated, fileName, notice?, summary: [text],
+ *           sections: [{ title, sub?, blocks: [block] }] }
+ * block = { type: 'kpis', items: [{ label, value, sub? }] }
+ *       | { type: 'table', cols: [{ h, w, align? }], rows: [[cell]], note? }      (w = share of width)
+ *       | { type: 'chart', kind: 'bars' | 'combo' | 'barline' | 'hbars', title, ... }
+ *       | { type: 'para', text } | { type: 'note', text }
+ */
+(function () {
+  'use strict';
+  const W = 794, H = 1123, SC = 2, M = 52, TOP = 92, BOT = 70, CW = W - 2 * M;
+  const NAVY = '#042d7c', INK = '#2c3e50', MUTED = '#5f6f7f', LINE = '#e3e4e8', SOFT = '#f6f7f9', GOLD = '#b7791f', GREEN = '#1e6b3f', RED = '#a3321f';
+  const SERIF = '"Cormorant Garamond", Georgia, serif', SANS = 'Lato, "Helvetica Neue", Arial, sans-serif';
+  const inr = n => '₹' + Math.round(+n || 0).toLocaleString('en-IN');
+  const short = n => { n = +n || 0; const a = Math.abs(n); return a >= 1e7 ? (n / 1e7).toFixed(1) + 'Cr' : a >= 1e5 ? (n / 1e5).toFixed(1) + 'L' : a >= 1e3 ? Math.round(n / 1e3) + 'k' : String(Math.round(n)); };
+  const fmtOf = f => f === 'inr' ? (n => '₹' + short(n)) : f === 'pct' ? (n => (Math.round(n * 10) / 10) + '%') : (n => short(n));
+
+  function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); }); }
+  function loadImg(src) { return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
+
+  // ── measuring + drawing helpers ─────────────────────────────────────────
+  const mctx = document.createElement('canvas').getContext('2d');
+  function font(ctx, size, weight, fam) { ctx.font = (weight || 400) + ' ' + size + 'px ' + (fam || SANS); }
+  function wrap(ctx, text, width) { const out = []; String(text == null ? '' : text).split('\n').forEach(par => { const words = par.split(/\s+/); let line = '';
+      words.forEach(wd => { const t = line ? line + ' ' + wd : wd; if (ctx.measureText(t).width <= width || !line) line = t; else { out.push(line); line = wd; } });
+      out.push(line); }); return out.map(l => fit(ctx, l, width)); }
+  function fit(ctx, text, width) { text = String(text == null ? '' : text); if (ctx.measureText(text).width <= width) return text; let s = text; while (s.length > 1 && ctx.measureText(s + '…').width > width) s = s.slice(0, -1); return s + '…'; }
+
+  // ── layout: turns sections into pages of draw operations ────────────────
+  function layout(model) {
+    const pages = []; let ops = null, y = 0;
+    const newPage = () => { ops = []; pages.push(ops); y = TOP; };
+    const need = h => { if (!ops || y + h > H - BOT) newPage(); };
+    const push = (h, fn) => { const yy = y; ops.push(ctx => fn(ctx, yy)); y += h; };
+
+    model.sections.forEach((sec, si) => {
+      if (!ops || y > H * 0.58) newPage(); else y += 34; // a section starts on a new page only when less than ~40% is left
+      font(mctx, 30, 600, SERIF); push(44, (c, yy) => { font(c, 30, 600, SERIF); c.fillStyle = NAVY; c.fillText(sec.title, M, yy + 30); });
+      if (sec.sub) { font(mctx, 12.5, 400); const L = wrap(mctx, sec.sub, CW); push(L.length * 18 + 8, (c, yy) => { font(c, 12.5, 400); c.fillStyle = MUTED; L.forEach((l, i) => c.fillText(l, M, yy + 13 + i * 18)); }); }
+      push(10, (c, yy) => { c.fillStyle = GOLD; c.fillRect(M, yy, 56, 3); });
+      (sec.blocks || []).forEach(b => block(b));
+    });
+    function block(b) {
+      if (b.type === 'para' || b.type === 'note') { const sz = b.type === 'note' ? 11.5 : 13; font(mctx, sz, 400); const L = wrap(mctx, b.text, CW - (b.type === 'note' ? 24 : 0)), lh = sz * 1.5, h = L.length * lh + (b.type === 'note' ? 20 : 8);
+        need(Math.min(h, 200)); if (b.type === 'note') push(h + 8, (c, yy) => { c.fillStyle = SOFT; c.fillRect(M, yy, CW, h); font(c, sz, 400); c.fillStyle = MUTED; L.forEach((l, i) => c.fillText(l, M + 12, yy + 10 + sz + i * lh)); });
+        else push(h, (c, yy) => { font(c, sz, 400); c.fillStyle = INK; L.forEach((l, i) => c.fillText(l, M, yy + sz + i * lh)); }); return; }
+      if (b.type === 'h') { need(140); push(34, (c, yy) => { font(c, 17, 700); c.fillStyle = INK; c.fillText(b.text, M, yy + 22); }); if (b.sub) { font(mctx, 11.5, 400); const L = wrap(mctx, b.sub, CW); push(L.length * 16 + 4, (c, yy) => { font(c, 11.5, 400); c.fillStyle = MUTED; L.forEach((l, i) => c.fillText(l, M, yy + 11 + i * 16)); }); } return; }
+      if (b.type === 'kpis') { const cols = b.cols || 3, gap = 12, cw = (CW - gap * (cols - 1)) / cols, ch = 84;
+        for (let i = 0; i < b.items.length; i += cols) { const row = b.items.slice(i, i + cols); need(ch + gap); push(ch + gap, (c, yy) => row.forEach((k, j) => { const x = M + j * (cw + gap);
+          c.fillStyle = '#fff'; c.strokeStyle = LINE; c.lineWidth = 1; rr(c, x, yy, cw, ch, 10); c.fill(); c.stroke();
+          font(c, 11, 700); c.fillStyle = MUTED; c.fillText(fit(c, String(k.label).toUpperCase(), cw - 24), x + 12, yy + 22);
+          font(c, 22, 800); c.fillStyle = k.fg || INK; c.fillText(fit(c, k.value, cw - 24), x + 12, yy + 50);
+          font(c, 10.5, 400); c.fillStyle = MUTED; c.fillText(fit(c, k.sub || '', cw - 24), x + 12, yy + 70); })); }
+        y += 4; return; }
+      if (b.type === 'table') { tableBlock(b); return; }
+      if (b.type === 'chart') { const h = b.h || 250; need(h + 46); push(h + 46, (c, yy) => chart(c, b, M, yy, CW, h + 36)); return; }
+    }
+    function tableBlock(b) {
+      const tw = b.cols.reduce((a, x) => a + x.w, 0), X = []; let acc = M; b.cols.forEach(cl => { X.push(acc); acc += cl.w / tw * CW; });
+      const cwOf = i => b.cols[i].w / tw * CW - 12, fs = b.fs || 11, rowH = r => { font(mctx, fs, 400); return Math.max(1, ...r.map((cell, i) => b.cols[i].wrap ? Math.min(3, wrap(mctx, cell, cwOf(i)).length) : 1)) * (fs + 5) + 10; };
+      font(mctx, 9.5, 700); const HL = b.cols.map((cl, i) => wrap(mctx, String(cl.h).toUpperCase(), cwOf(i)).slice(0, 2)), HH = Math.max(...HL.map(l => l.length)) > 1 ? 38 : 28;
+      const head = (c, yy) => { c.fillStyle = NAVY; c.fillRect(M, yy, CW, HH); font(c, 9.5, 700); c.fillStyle = '#fff'; b.cols.forEach((cl, i) => { c.textAlign = cl.align === 'right' ? 'right' : 'left'; HL[i].forEach((t, k) => c.fillText(t, cl.align === 'right' ? X[i] + cwOf(i) + 6 : X[i] + 6, yy + (HH === 28 ? 18 : 15 + k * 12))); }); c.textAlign = 'left'; };
+      if (!b.rows.length) { need(70); push(HH, head); push(36, (c, yy) => { font(c, 12, 400); c.fillStyle = MUTED; c.fillText(b.empty || 'Nothing recorded in these dates.', M + 6, yy + 22); }); y += 10; return; }
+      need(HH + rowH(b.rows[0])); push(HH, head);
+      b.rows.forEach((r, ri) => { const h = rowH(r); if (y + h > H - BOT) { newPage(); push(HH, head); }
+        push(h, (c, yy) => { if (ri % 2 === 1 || r.total) { c.fillStyle = r.total ? '#eef2fa' : SOFT; c.fillRect(M, yy, CW, h); }
+          c.fillStyle = LINE; c.fillRect(M, yy + h - 1, CW, 1);
+          r.forEach((cell, i) => { const cl = b.cols[i]; font(c, fs, r.total || (i === 0 && b.boldFirst) ? 700 : 400); c.fillStyle = (b.color && b.color(ri, i, cell)) || INK;
+            const L = cl.wrap ? wrap(c, cell, cwOf(i)).slice(0, 3) : [fit(c, cell, cwOf(i))]; c.textAlign = cl.align === 'right' ? 'right' : 'left';
+            L.forEach((l, k) => c.fillText(l, cl.align === 'right' ? X[i] + cwOf(i) + 6 : X[i] + 6, yy + 6 + fs + k * (fs + 5))); c.textAlign = 'left'; }); }); });
+      if (b.note) { font(mctx, 10.5, 400); const L = wrap(mctx, b.note, CW); push(L.length * 15 + 10, (c, yy) => { font(c, 10.5, 400); c.fillStyle = MUTED; L.forEach((l, i) => c.fillText(l, M, yy + 15 + i * 15)); }); }
+      y += 14;
+    }
+    return pages;
+  }
+
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+  // ── charts ──────────────────────────────────────────────────────────────
+  function chart(c, b, x, y, w, h) {
+    c.fillStyle = '#fff'; c.strokeStyle = LINE; rr(c, x, y, w, h, 10); c.fill(); c.stroke();
+    font(c, 13, 700); c.fillStyle = INK; c.fillText(b.title || '', x + 14, y + 22);
+    if (b.legend) { let lx = x + w - 14; font(c, 10.5, 400); b.legend.slice().reverse().forEach(([t, col, line]) => { const tw = c.measureText(t).width; lx -= tw; c.fillStyle = MUTED; c.fillText(t, lx, y + 21); lx -= 18; c.fillStyle = col; if (line) c.fillRect(lx, y + 15, 12, 3); else c.fillRect(lx, y + 11, 12, 11); lx -= 14; }); }
+    const px = x + 58, py = y + 40, pw = w - 58 - (b.kind === 'barline' ? 56 : 18), ph = h - 40 - 46;
+    if (b.kind === 'hbars') return hbars(c, b, x + 14, py, w - 28, h - 52);
+    const L = b.labels || [], n = L.length;
+    if (!n) { font(c, 12, 400); c.fillStyle = MUTED; c.fillText('Nothing recorded in these dates.', x + 14, y + h / 2); return; }
+    const S = b.series || [], bars = S.filter(s => !s.line), lines = S.filter(s => s.line && !s.right), right = S.filter(s => s.right);
+    const max = Math.max(1, ...[...bars, ...lines].flatMap(s => s.values.map(v => +v || 0))) * 1.12, rmax = Math.max(1, ...right.flatMap(s => s.values.map(v => +v || 0))) * 1.12;
+    const fmt = fmtOf(b.fmt || 'num'), rfmt = fmtOf(b.rfmt || 'pct');
+    font(c, 10, 400); c.textAlign = 'right';
+    for (let i = 0; i <= 4; i++) { const yy = py + ph - ph * i / 4; c.fillStyle = LINE; c.fillRect(px, yy, pw, 1); c.fillStyle = MUTED; c.fillText(fmt(max * i / 4), px - 6, yy + 3); if (right.length) { c.textAlign = 'left'; c.fillText(rfmt(rmax * i / 4), px + pw + 6, yy + 3); c.textAlign = 'right'; } }
+    c.textAlign = 'center';
+    const slot = pw / n, bw = Math.max(2, Math.min(34, slot * 0.7 / Math.max(1, bars.length)));
+    bars.forEach((s, si) => { c.fillStyle = s.color || NAVY; s.values.forEach((v, i) => { const bh = (+v || 0) / max * ph, bx = px + slot * i + slot / 2 - bw * bars.length / 2 + si * bw; c.fillRect(bx, py + ph - bh, bw - 1, bh);
+      if (n <= 16 && bars.length === 1 && v) { font(c, 9.5, 700); c.fillStyle = INK; c.fillText(fmt(v), bx + bw / 2, py + ph - bh - 4); c.fillStyle = s.color || NAVY; } }); });
+    const drawLine = (s, mx) => { c.strokeStyle = s.color || GOLD; c.lineWidth = 2.2; c.beginPath(); s.values.forEach((v, i) => { const lx = px + slot * i + slot / 2, ly = py + ph - (+v || 0) / mx * ph; i ? c.lineTo(lx, ly) : c.moveTo(lx, ly); }); c.stroke();
+      c.fillStyle = s.color || GOLD; s.values.forEach((v, i) => { c.beginPath(); c.arc(px + slot * i + slot / 2, py + ph - (+v || 0) / mx * ph, 2.6, 0, 7); c.fill(); }); };
+    lines.forEach(s => drawLine(s, max)); right.forEach(s => drawLine(s, rmax));
+    font(c, 10, 400); c.fillStyle = MUTED; const every = Math.ceil(n / Math.max(1, Math.floor(pw / 46)));
+    L.forEach((l, i) => { if (i % every === 0 || i === n - 1 && n < 60) c.fillText(fit(c, l, slot * every - 2), px + slot * i + slot / 2, py + ph + 16); });
+    c.textAlign = 'left';
+  }
+  function hbars(c, b, x, y, w, h) {
+    const R = b.rows || []; if (!R.length) { font(c, 12, 400); c.fillStyle = MUTED; c.fillText('Nothing recorded in these dates.', x, y + 30); return; }
+    const lw = Math.min(190, w * 0.3), vw = 120, bw = w - lw - vw - 10, rh = Math.min(30, h / R.length), max = Math.max(1, ...R.map(r => Math.max(+r.v || 0, +r.v2 || 0)));
+    R.forEach((r, i) => { const yy = y + i * rh; font(c, 11, 600); c.fillStyle = INK; c.fillText(fit(c, r.label, lw - 8), x, yy + rh * 0.62);
+      const bar = (v, col, off, th) => { c.fillStyle = col; c.fillRect(x + lw, yy + off, Math.max(1, (+v || 0) / max * bw), th); };
+      if (r.v2 != null) { bar(r.v2, '#d9dfeb', rh * 0.18, rh * 0.64); bar(r.v, r.color || NAVY, rh * 0.32, rh * 0.36); } else bar(r.v, r.color || NAVY, rh * 0.22, rh * 0.56);
+      font(c, 10.5, 700); c.fillStyle = INK; c.textAlign = 'right'; c.fillText(fit(c, r.text || '', vw), x + w, yy + rh * 0.62); c.textAlign = 'left'; });
+  }
+
+  // ── page chrome: cover, header, footer ──────────────────────────────────
+  function cover(c, model, logo, word) {
+    c.fillStyle = NAVY; c.fillRect(0, 0, W, 430);
+    c.fillStyle = GOLD; c.fillRect(M, 392, 72, 4);
+    if (word) { const ww = 210, wh = word.height / word.width * ww; c.save(); c.filter = 'brightness(0) invert(1)'; c.drawImage(word, M, 64, ww, wh); c.restore(); }
+    else { font(c, 34, 700, SERIF); c.fillStyle = '#fff'; c.fillText('Skilleaze', M, 96); }
+    font(c, 13, 700); c.fillStyle = '#c9d4ea'; c.fillText(String(model.branch || '').toUpperCase(), M, 176);
+    font(c, 46, 600, SERIF); c.fillStyle = '#fff'; wrap(c, model.title, CW).forEach((l, i) => c.fillText(l, M, 236 + i * 50));
+    font(c, 20, 400); c.fillStyle = '#e8edf7'; c.fillText(model.rangeLabel, M, 350);
+    let yy = 482; font(c, 11, 700); c.fillStyle = MUTED; c.fillText('EXECUTIVE SUMMARY', M, yy); yy += 22;
+    if (model.notice) { font(c, 13, 700); const L = wrap(c, model.notice, CW - 24); c.fillStyle = '#fdf4e3'; c.fillRect(M, yy - 4, CW, L.length * 20 + 18); c.fillStyle = '#8a5300'; L.forEach((l, i) => c.fillText(l, M + 12, yy + 16 + i * 20)); yy += L.length * 20 + 30; }
+    font(c, 14, 400); (model.summary || []).forEach(s => { const L = wrap(c, s, CW - 22); if (yy + L.length * 21 > H - 140) return; c.fillStyle = GOLD; c.beginPath(); c.arc(M + 4, yy + 8, 3, 0, 7); c.fill(); c.fillStyle = INK; L.forEach((l, i) => c.fillText(l, M + 18, yy + 13 + i * 21)); yy += L.length * 21 + 10; });
+    if (logo) c.drawImage(logo, W - M - 64, H - 136, 64, 64);
+    font(c, 11, 400); c.fillStyle = MUTED; c.fillText('Generated ' + model.generated, M, H - 92); c.fillText('Skilleaze HQ · confidential, for management review', M, H - 74);
+  }
+  function chrome(c, model, n, total) {
+    font(c, 10.5, 700); c.fillStyle = NAVY; c.fillText('Skilleaze · ' + model.title, M, 44); c.textAlign = 'right'; font(c, 10.5, 400); c.fillStyle = MUTED; c.fillText(model.branch + ' · ' + model.rangeLabel, W - M, 44); c.textAlign = 'left';
+    c.fillStyle = LINE; c.fillRect(M, 56, CW, 1); c.fillRect(M, H - 48, CW, 1);
+    font(c, 10, 400); c.fillStyle = MUTED; c.fillText('Generated ' + model.generated + ' · Skilleaze HQ', M, H - 28); c.textAlign = 'right'; c.fillText('Page ' + n + ' of ' + total, W - M, H - 28); c.textAlign = 'left';
+  }
+
+  async function build(model, opt) {
+    opt = opt || {}; const base = opt.base || 'assets/report/';
+    if (!window.PDFLib) await loadScript(base + 'pdf-lib.min.js?v=' + (opt.v || '1'));
+    try { await Promise.all(['400 14px Lato', '700 14px Lato', '800 14px Lato', '600 30px "Cormorant Garamond"'].map(f => document.fonts.load(f))); } catch (e) { /* fall back to system fonts */ }
+    const [logo, word] = await Promise.all([loadImg(opt.logo || 'assets/skilleaze-logo-mark.png'), loadImg(opt.word || 'assets/skilleaze-wordmark-sm.png')]);
+    const pages = layout(model), total = pages.length + 1, doc = await window.PDFLib.PDFDocument.create();
+    doc.setTitle(model.title + ' · ' + model.branch + ' · ' + model.rangeLabel); doc.setAuthor('Skilleaze HQ'); doc.setCreator('Skilleaze HQ CRM'); doc.setSubject('Business analysis report'); doc.setCreationDate(new Date());
+    const cv = document.createElement('canvas'); cv.width = W * SC; cv.height = H * SC; const c = cv.getContext('2d');
+    const addPage = async (draw, i) => { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.setTransform(SC, 0, 0, SC, 0, 0); c.textBaseline = 'alphabetic'; draw(c);
+      const url = cv.toDataURL('image/jpeg', 0.86), bytes = Uint8Array.from(atob(url.split(',')[1]), ch => ch.charCodeAt(0)), img = await doc.embedJpg(bytes);
+      const p = doc.addPage([595.28, 841.89]); p.drawImage(img, { x: 0, y: 0, width: 595.28, height: 841.89 }); if (opt.onPage) opt.onPage(i + 1, total); await new Promise(r => setTimeout(r, 0)); };
+    await addPage(cc => cover(cc, model, logo, word), 0);
+    for (let i = 0; i < pages.length; i++) await addPage(cc => { chrome(cc, model, i + 2, total); pages[i].forEach(fn => fn(cc)); }, i + 1);
+    return { bytes: await doc.save(), pages: total };
+  }
+  function download(bytes, name) { const blob = new Blob([bytes], { type: 'application/pdf' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+  window.SKZBizReport = { build, download, inr };
+})();
