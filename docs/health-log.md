@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 30 Nov 2026, 00:25 IST · automatic check (window 21:23–00:23 IST)
+Healthy: no 5xx in ~18.9k requests, only 1 one-off `set_task_status` 400 (hafsath.muyeena, 23:27 IST — the known SIGMA-1794924415055 stale-tst case); no database/edge-function/login errors, advisors unchanged; data checks clean (status 0, tst 0, missing links 0, closed without closeAt 0, old pending transfers 0, HR key differences 0) except the known items (SIGMA-1794924415055 / WAU-1793944796085 stale tst — SQL 53 pending for the owner; SAN-1794807224485 inactive FATHIMA.HANA). ETA-1793816841104 is now CLOSED with `order_experts` matching — dropped from the list. Live version.txt not checked (proxy).
+
 ## 29 Nov 2026, 21:25 IST · automatic check (window 18:23–21:23 IST)
 Healthy: 1 4xx (one wrong password) in ~21.5k requests, no 5xx/database/edge-function errors, advisors unchanged; data checks clean (status 0, tst 0, missing links 0, closed without closeAt 0, old pending transfers 0, HR key differences 0) except the known items (SIGMA-1794924415055 / WAU-1793944796085 stale tst — SQL 53 pending for the owner; SAN-1794807224485 inactive FATHIMA.HANA; ETA-1793816841104 expert vs wx.cv). Live version.txt not checked (proxy).
 
