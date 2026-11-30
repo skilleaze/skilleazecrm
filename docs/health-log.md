@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 1 Dec 2026, 03:25 IST · automatic check (window 00:20–03:23 IST)
+Healthy: no 4xx/5xx in ~2.1k requests (quiet night), no database/edge-function/login errors, advisors unchanged; data checks clean (status 0, tst 0, missing links 0, closed without closeAt 0, old pending transfers 0, HR key differences 0) except the known items (SIGMA-1794924415055 / WAU-1793944796085 stale tst — SQL 53 pending for the owner; SAN-1794807224485 inactive FATHIMA.HANA). Live version.txt not checked (proxy).
+
 ## 1 Dec 2026, 00:25 IST · automatic check (window 21:23–00:23 IST)
 Healthy: no 5xx in ~31k requests, 1 4xx (stale refresh token, `localhost:3000` page) is noise; no database/edge-function/login errors; advisors unchanged; data checks clean (status 0, tst 0, missing links 0, closed without closeAt 0, old pending transfers 0, HR key differences 0) except the known items (SIGMA-1794924415055 / WAU-1793944796085 stale tst — SQL 53 pending for the owner; SAN-1794807224485 inactive FATHIMA.HANA). Live version.txt not checked (proxy).
 
