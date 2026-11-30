@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 30 Nov 2026, 15:25 IST · automatic check (window 12:23–15:23 IST)
+Healthy: no 5xx in ~81k requests; 8 4xx were noise (5 wrong passwords from one iPhone, 1 stale refresh token, 1 single `deleted_rows` 401, 1 admin password reset refused as too weak — user retry); 1 auth 500 "context canceled" (client abort) and 2 database errors from ad-hoc SQL (statement timeout, `ads` relation) — not app traffic; no edge-function errors; advisors unchanged; data checks clean (status 0, tst 0, missing links 0, closed without closeAt 0, old pending transfers 0, HR key differences 0) except the known items (SIGMA-1794924415055 / WAU-1793944796085 stale tst — SQL 53 pending for the owner; SAN-1794807224485 inactive FATHIMA.HANA). Live version.txt not checked (proxy).
+
 ## 30 Nov 2026, 12:25 IST · automatic check (window 09:22–12:22 IST)
 Healthy: 1 4xx (stale refresh token, `localhost:3000` page) in ~90.6k requests, no 5xx/edge-function errors; 1 auth 500 "context canceled" (client aborted a token refresh, retried fine) and 2 database errors from ad-hoc SQL (not via the API — no matching 4xx) are noise; advisors unchanged; data checks clean (status 0, tst 0, missing links 0, closed without closeAt 0, old pending transfers 0, HR key differences 0) except the known items (SIGMA-1794924415055 / WAU-1793944796085 stale tst — SQL 53 pending for the owner; SAN-1794807224485 inactive FATHIMA.HANA). Live version.txt not checked (proxy).
 
