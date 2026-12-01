@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 1 Dec 2026, 21:25 IST · automatic check (window 18:23–21:23 IST)
+Healthy: no 5xx in ~37.2k requests, only 1 one-off `set_task_status` 400 (hafsath.muyeena, 20:38 IST, between successful saves — the known SIGMA-1794924415055 stale-tst case); no database/edge-function/login errors, advisors unchanged; data checks clean (status 0, single-service tst 0, missing links 0, closed without closeAt 0, old pending transfers 0, HR key differences 0) except the known items (SIGMA-1794924415055 / WAU-1793944796085 stale tst — SQL 53 pending for the owner; SAN-1794807224485 inactive FATHIMA.HANA). Live version.txt not checked (proxy).
+
 ## 1 Dec 2026, 18:25 IST · automatic check (window 15:23–18:24 IST)
 Healthy: no 5xx in ~30.9k requests; 1 auth 403 expired token + 1 `admin-users` 401 (same `localhost:3000` session, 16:15 IST) are noise; no database/edge-function errors; advisors unchanged; data checks clean (status 0, single-service tst 0, missing links 0, closed without closeAt 0, old pending transfers 0, HR key differences 0) except the known items (SIGMA-1794924415055 / WAU-1793944796085 stale tst — SQL 53 pending for the owner; SAN-1794807224485 inactive FATHIMA.HANA). Live version.txt not checked (proxy).
 
