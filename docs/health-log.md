@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 2 Dec 2026, 06:25 IST · automatic check (window 03:23–06:23 IST)
+Healthy: no 5xx in ~770 requests (quiet night); 8 × 401 in one burst at 05:36 IST (one Mac Chrome session's delta sync on an expired token after wake) are noise; no database/edge-function/login errors, advisors unchanged; data checks clean (status 0, single-service tst 0, missing links 0, closed without closeAt 0, old pending transfers 0, HR key differences 0) except the known items (SIGMA-1794924415055 / WAU-1793944796085 stale tst — SQL 53 pending for the owner; SAN-1794807224485 inactive FATHIMA.HANA). Live version.txt not checked (proxy).
+
 ## 2 Dec 2026, 03:25 IST · automatic check (window 00:22–03:22 IST)
 Healthy: no 4xx/5xx in ~1.6k requests (quiet night), no database/edge-function/login errors (the 1 ERROR at 00:24 IST was the last check's own query), advisors unchanged; data checks clean (status 0, single-service tst 0, missing links 0, closed without closeAt 0, old pending transfers 0, HR key differences 0) except the known items (SIGMA-1794924415055 / WAU-1793944796085 stale tst — SQL 53 pending for the owner; SAN-1794807224485 inactive FATHIMA.HANA). Live version.txt not checked (proxy).
 
