@@ -4877,7 +4877,7 @@ class Core2 extends Core {
   putAdsBlock(d, date, staffList, heading, summary) {
     const P = putOf(d), all = P.ads || [], draft = this.state.putAdDraft || {};
     const rows = staffList.map(st => { const c = st.id, ex = all.find(x => x.staff === c && x.date === date), dr = draft[c] || {};
-      const m = dr.messages ?? (ex ? ex.messages : ''), ae = dr.aed ?? (ex ? (adUae(ex) || '') : ''), ii = dr.inInr ?? (ex ? (adIn(ex) || '') : '');
+      const m = dr.messages ?? (ex && ex.messages != null ? String(ex.messages) : ''), ae = dr.aed ?? (ex ? String(adUae(ex)) : ''), ii = dr.inInr ?? (ex ? String(adIn(ex)) : ''); /* a saved 0 shows as 0, not blank (2 Dec) */
       const dirty = dr.messages !== undefined || dr.aed !== undefined || dr.inInr !== undefined, stt = dirty ? ['Unsaved', 'amber'] : ex ? ['Saved', 'green'] : ['Not entered', 'gray'];
       const setD = k => e => { const val = e.target.value; this.setState(ss => ({ putAdDraft: { ...(ss.putAdDraft || {}), [c]: { ...((ss.putAdDraft || {})[c] || {}), [k]: val } } })); };
       const tot = (+ii || 0) * GST_IN + (+ae || 0) * AD_UAE;
@@ -4886,12 +4886,14 @@ class Core2 extends Core {
     return { rows, entered: rows.filter(r => r.has).length, enq: day.reduce((a, x) => a + (+x.messages || 0), 0), spend: day.reduce((a, x) => a + (+x.aed || 0) * AD_UAE, 0),
       ads: { date, rows, heading, who: 'Career Consultant', summary, tabs: [], hasTabs: false,
         setDate: e => this.setState({ opsAdDate: e.target.value, putAdDraft: {} }),
-        saveAll: () => { const ok = rows.filter(r => r.dirty && r.m !== '' && (r.ae !== '' || r.ii !== '') && +r.m >= 0 && +(r.ae || 0) >= 0 && +(r.ii || 0) >= 0);
-          if (!ok.length) return this.toast(rows.some(r => r.dirty) ? 'Not saved: each row needs Enquiries (0 is fine) and at least one ad account amount.' : 'Nothing new to save.');
+        saveAll: () => { /* blank = not entered; 0 = a real amount (2 Dec): explicit checks, never truthiness */
+          const blank = x => x == null || String(x).trim() === '', okN = x => !blank(x) && isFinite(Number(x)) && Number(x) >= 0, okA = x => blank(x) || okN(x);
+          const valid = r => okN(r.m) && (!blank(r.ae) || !blank(r.ii)) && okA(r.ae) && okA(r.ii), ok = rows.filter(r => r.dirty && valid(r)), bad = rows.filter(r => r.dirty && !valid(r));
+          if (!ok.length) return this.toast(bad.length ? 'Not saved: ' + bad.map(r => r.code).join(', ') + ' — fill Enquiries and at least one ad account amount (0 is fine for both; type 0 to clear a wrong amount).' : 'Nothing new to save.');
           const by = (this.state.user || {}).id;
-          this.setData(dd => { const Q = putOf(dd); return { ...dd, puttur: { ...Q, ads: [...(Q.ads || []).filter(x => !(x.date === date && ok.some(r => r.c === x.staff))), ...ok.map(r => ({ id: 'PA-' + r.c + '-' + date, staff: r.c, date, messages: +r.m, by, at: Date.now(), ...adMake(r.ii, r.ae) }))] } }; });
+          this.setData(dd => { const Q = putOf(dd); return { ...dd, puttur: { ...Q, ads: [...(Q.ads || []).filter(x => !(x.date === date && ok.some(r => r.c === x.staff))), ...ok.map(r => ({ id: 'PA-' + r.c + '-' + date, staff: r.c, date, messages: Number(r.m), by, at: Date.now(), ...adMake(blank(r.ii) ? 0 : Number(r.ii), blank(r.ae) ? 0 : Number(r.ae)) }))] } }; });
           const okC = new Set(ok.map(r => r.c)), left = rows.filter(r => r.dirty && !okC.has(r.c)), keep = {}; left.forEach(r => { keep[r.c] = (this.state.putAdDraft || {})[r.c]; });
-          this.setState({ putAdDraft: keep }); this.toast('Saved Puttur ads for ' + ok.length + (ok.length > 1 ? ' consultants' : ' consultant') + ' · ' + fD(date) + (left.length ? '. ' + left.length + ' row' + (left.length > 1 ? 's' : '') + ' not saved: fill Enquiries (0 is fine) and at least one ad account.' : '')); } } };
+          this.setState({ putAdDraft: keep }); this.toast('Saved Puttur ads for ' + ok.length + (ok.length > 1 ? ' consultants' : ' consultant') + ' · ' + fD(date) + (left.length ? '. Not saved: ' + left.map(r => r.code).join(', ') + ' — fill Enquiries and at least one ad account amount (0 is fine).' : '')); } } };
   }
   pCopyFields(f, set, inp, sel) { const n = Math.max(1, Math.min(5, Math.round(+f.copies || 1))), area = (key, label, ph) => ({ key, label, isArea: true, value: f[key] ?? '', onChange: e => set(key, e.target.value), placeholder: ph }), PH = 'Target role, country, experience to highlight, anything the customer asked for. Several lines are fine.';
     const out = [{ key: 'copies', label: 'How many CVs in this one payment?', isChips: true, hasHint: true, hint: n > 1 ? 'Price = one CV × ' + n + '. Creates ' + n + ' separate orders sharing this payment and screenshot; the total is split equally, so revenue is counted once. Discount and top-up apply once to the whole payment.' : 'Pick 2 or more if the customer paid once for several CVs.', options: [1, 2, 3, 4, 5].map(k => ({ label: k === 1 ? '1 CV' : k + ' CVs', cls: n === k ? 'btn-primary' : 'btn-secondary', pick: () => set('copies', k) })) },
@@ -6889,7 +6891,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1796026990312';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1796195659494';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return; if (this.state.dialog) return; if (LIVE_MODE && (this._pushing || this.state.liveUnsaved || (this._lastPushed && this.state.data && this._lastPushed !== this.state.data))) { this.outboxSave(this._lastPushed, this.state.data);
           // A save that keeps failing (e.g. a refused change re-sent in a loop) used to block the update forever, so the fixed build never arrived. After 3 tries, reload anyway: unsaved changes are in this device's outbox and are saved again after the reload.
           this._verWait = (this._verWait || 0) + 1; if (this._verWait < 3) { this.livePush(); return; } } this.toast('Updating to the latest version…'); setTimeout(() => { try { location.reload(); } catch (e) {} }, 1500); }).catch(() => {});
