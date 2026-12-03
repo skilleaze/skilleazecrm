@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 3 Dec 2026, 15:25 IST · automatic check (window 12:23–15:23 IST)
+Healthy: no 5xx in ~70.9k requests; 18 × 401/403 in one 13 s burst at 15:01 IST (one sales session's expired token after wake) and 6 × 401 at 14:38 IST (one expert's expired token) are noise; 1 `set_task_status` refusal ("Balance not received yet", business rule, one click) and 1 SQL error from an outside MCP query (not the app) are noise; no edge-function/login errors, advisors unchanged; data checks clean (status 0, single-service tst 0, missing links 0, closed without closeAt 0, old pending transfers 0, HR key differences 0) except the known items (SIGMA-1794924415055 / WAU-1793944796085 stale tst — SQL 53 pending for the owner; SAN-1794807224485 inactive FATHIMA.HANA). Live version.txt not checked (proxy).
+
 ## 3 Dec 2026, 12:25 IST · automatic check (window 09:23–12:24 IST)
 Healthy: no 5xx in ~45.4k requests; 1 auth 400 wrong password (`localhost:3000`, 11:51 IST) is noise; no database/edge-function errors, advisors unchanged; data checks clean (status 0, single-service tst 0, missing links 0, closed without closeAt 0, old pending transfers 0, HR key differences 0) except the known items (SIGMA-1794924415055 / WAU-1793944796085 stale tst — SQL 53 pending for the owner; SAN-1794807224485 inactive FATHIMA.HANA). Live version.txt not checked (proxy).
 
