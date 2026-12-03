@@ -759,6 +759,7 @@ table[data-stack] td:empty{display:none !important;}
                 <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #e3e4e8;">
                   <div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;">
                     <span style="font-weight:900;font-size:15px;">{{ o.name }}</span>
+                    <sc-if value="{{ o.hasPhone }}"><a href="{{ o.tel }}" style="font-size:13px;color:#2c3e50;text-decoration:none;font-variant-numeric:tabular-nums;width:fit-content;">{{ o.phone }}</a></sc-if>
                     <span style="font-size:12px;color:#5f6f7f;">{{ o.sub }}</span>
                   </div>
                   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;">
@@ -4253,7 +4254,7 @@ class Core extends Base {
       const urgs = mineAll.filter(o => isUrgent(o) && o.status !== 'CLOSED' && o.pay !== 'REFUNDED').sort((a, b) => a.payAt - b.payAt);
       const due = parts.reduce((x, o) => x + o.price - o.paid, 0);
       v.dashPartial = { count: num(parts.length), bg: parts.length ? '#fdf6e6' : '#ebf6ee', fg: parts.length ? '#8a5300' : '#1e6b3f', hint: parts.length ? inr(due) + ' still to collect' : '', empty: !parts.length, more: parts.length > 5, viewAll: () => this.go('orders', { of: 'PARTIAL', range: 'all' }),
-        items: parts.slice(0, 5).map(o => ({ name: o.name, sub: svcText(o) + ' · ' + stName(o) + ' · ' + ago(o), right: inr(o.price - o.paid) + ' due', fg: '#8a5300', hasAction: true, actionLabel: 'Balance received', action: () => this.openDialog('balance', o.id) })) };
+        items: parts.slice(0, 5).map(o => ({ name: o.name, phone: String(o.phone || '').trim(), hasPhone: /\d/.test(String(o.phone || '')), tel: 'tel:' + String(o.phone || '').replace(/[^\d+]/g, ''), sub: svcText(o) + ' · ' + stName(o) + ' · ' + ago(o), right: inr(o.price - o.paid) + ' due', fg: '#8a5300', hasAction: true, actionLabel: 'Balance received', action: () => this.openDialog('balance', o.id) })) };
       v.dashUrgent = { count: num(urgs.length), bg: urgs.length ? '#fdeeec' : '#ebf6ee', fg: urgs.length ? '#a3321f' : '#1e6b3f', hint: urgs.length ? 'Open urgent works, oldest first' : '', empty: !urgs.length, more: urgs.length > 5, viewAll: () => this.go('orders', { of: 'urgent', range: 'all' }),
         items: urgs.slice(0, 5).map(o => ({ name: o.name, sub: svcText(o) + ' · ' + (o.expert ? tc(o.expert) : 'No expert yet') + ' · ' + ago(o), right: stName(o), fg: '#a3321f', hasAction: false })) };
       const K = v.kpis;
@@ -6891,7 +6892,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1796281411881';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1796284355974';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return; if (this.state.dialog) return; if (LIVE_MODE && (this._pushing || this.state.liveUnsaved || (this._lastPushed && this.state.data && this._lastPushed !== this.state.data))) { this.outboxSave(this._lastPushed, this.state.data);
           // A save that keeps failing (e.g. a refused change re-sent in a loop) used to block the update forever, so the fixed build never arrived. After 3 tries, reload anyway: unsaved changes are in this device's outbox and are saved again after the reload.
           this._verWait = (this._verWait || 0) + 1; if (this._verWait < 3) { this.livePush(); return; } } this.toast('Updating to the latest version…'); setTimeout(() => { try { location.reload(); } catch (e) {} }, 1500); }).catch(() => {});
