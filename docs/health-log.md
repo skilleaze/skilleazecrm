@@ -2,6 +2,12 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 4 Dec 2026, 00:25 IST · automatic check (window 21:22–00:22 IST)
+**Found:** Sazna is blocked on **DJANDJA-1796104519945** — 4 × `set_task_status` 400 "Pick which service of this order you are updating" (00:07 IST). Same root cause as SIGMA-1794924415055: the agent took LinkedIn off the order on 3 Dec 16:17 IST (activity_log), but `extra.tst` still holds `linkedin: PENDING`, so the server treats it as a combined order while the app sends no service name. Stale-tst orders now: SIGMA-1794924415055, WAU-1793944796085, DJANDJA-1796104519945.
+**Not fixed — blocked again:** the forced-rollback test of SQL 53 (now also repairs DJANDJA; tests as sazna, hafsath.muyeena and agent sampi) was sent, but the Supabase connector asked for an approval nobody was there to give and timed out, so nothing ran or was applied. Test block saved as `docs/pending-sql/53_test.sql`; `docs/pending-sql/53_prune_removed_service_status.sql` updated with the third order.
+**For the owner:** run 53 (test block first, then the file) in a live session, or let this scheduled task's Supabase connector run SQL without asking. Until then operations/management can move DJANDJA-1796104519945 for Sazna (and SIGMA-1794924415055 for Hafsath).
+Otherwise healthy: no 5xx in ~27.4k requests; 10 wrong passwords from one device (`localhost:3000`, 22:49–22:54 IST) and 2 outside MCP query errors are noise; no edge-function errors. Other data checks and advisors not run this time (connector blocked / advisors returned Bad Gateway). Live version.txt not checked (proxy).
+
 ## 3 Dec 2026, 21:25 IST · automatic check (window 18:22–21:22 IST)
 Healthy: no 5xx in ~32.5k requests; 1 `set_task_status` 400 (one click, 19:33 IST) is noise; no database/edge-function/login errors, advisors unchanged; data checks clean (status 0, single-service tst 0, missing links 0, closed without closeAt 0, old pending transfers 0, HR key differences 0) except the known items (SIGMA-1794924415055 / WAU-1793944796085 stale tst — SQL 53 pending for the owner; SAN-1794807224485 inactive FATHIMA.HANA). Live version.txt not checked (proxy).
 

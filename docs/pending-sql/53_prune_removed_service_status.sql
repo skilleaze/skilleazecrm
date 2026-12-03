@@ -5,7 +5,9 @@
 -- combined order on the server (overall status = least advanced service = the removed one, stuck at
 -- PENDING), while the app saw a single-service order and sent no service name, so set_task_status
 -- refused every expert update with "Pick which service of this order you are updating"
--- (SIGMA-1794924415055, hafsath.muyeena, 28 Nov 13:52–14:18 IST).
+-- (SIGMA-1794924415055, hafsath.muyeena, 28 Nov 13:52–14:18 IST; again DJANDJA-1796104519945,
+-- sazna, 4 Dec 00:07 IST, after the agent took LinkedIn off on 3 Dec 16:17 IST).
+-- NOT applied yet: the 4 Dec 00:25 IST health check tried the rollback-only test again; the Supabase connector asked for an approval nobody was there to give.
 --
 -- Fix: a BEFORE UPDATE trigger keeps extra.tst to the services the order still has (same mapping as
 -- the app's svcType) and recomputes the overall status from what is left. It runs after
@@ -60,7 +62,8 @@ create trigger trg_h_prune_tst before update on public.orders
 -- activity_log: the service was taken off by the agent; both dated after 2 Nov 2026).
 --   SIGMA-1794924415055  LinkedIn removed 28 Nov 13:51 IST → tst {cv: DRAFT SHARED}, status DRAFT SHARED
 --   WAU-1793944796085    Job portal removed → tst {cv: CLOSED, linkedin: PENDING}, status stays PENDING
+--   DJANDJA-1796104519945 LinkedIn removed 3 Dec 16:17 IST → tst {cv: DRAFT SHARED}, status DRAFT SHARED
 alter table public.orders disable trigger trg_guard_orders;
 update public.orders set extra = extra
- where id in ('SIGMA-1794924415055', 'WAU-1793944796085') and date >= '2026-11-02';
+ where id in ('SIGMA-1794924415055', 'WAU-1793944796085', 'DJANDJA-1796104519945') and date >= '2026-11-02';
 alter table public.orders enable trigger trg_guard_orders;
