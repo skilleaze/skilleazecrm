@@ -2,6 +2,10 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 4 Dec 2026, 03:25 IST · automatic check (window 00:23–03:23 IST)
+**Still open — needs the owner:** SQL 53 not applied. The forced-rollback test (`docs/pending-sql/53_test.sql`) was sent again; the Supabase connector again asked for an approval nobody was there to give and timed out after 180 s, so nothing ran. The three stale-tst orders are unchanged (all still `PENDING`, `tst` holds the removed `linkedin`/`jobportal`): DJANDJA-1796104519945 (Sazna), SIGMA-1794924415055 (Hafsath), WAU-1793944796085. Until 53 runs, operations/management must move these for the experts.
+Otherwise healthy: no 4xx/5xx in ~1.3k requests (quiet night); no edge-function errors (admin-users 200); auth only routine token refreshes; 2 database errors at 00:24 IST were the previous health check's own MCP queries (mgmt-api), not the app; advisors unchanged (search_path ×4, SECURITY DEFINER executable lints — known). Other data checks not run (connector blocked after the approval timeout). Live version.txt not checked (proxy).
+
 ## 4 Dec 2026, 00:25 IST · automatic check (window 21:22–00:22 IST)
 **Found:** Sazna is blocked on **DJANDJA-1796104519945** — 4 × `set_task_status` 400 "Pick which service of this order you are updating" (00:07 IST). Same root cause as SIGMA-1794924415055: the agent took LinkedIn off the order on 3 Dec 16:17 IST (activity_log), but `extra.tst` still holds `linkedin: PENDING`, so the server treats it as a combined order while the app sends no service name. Stale-tst orders now: SIGMA-1794924415055, WAU-1793944796085, DJANDJA-1796104519945.
 **Not fixed — blocked again:** the forced-rollback test of SQL 53 (now also repairs DJANDJA; tests as sazna, hafsath.muyeena and agent sampi) was sent, but the Supabase connector asked for an approval nobody was there to give and timed out, so nothing ran or was applied. Test block saved as `docs/pending-sql/53_test.sql`; `docs/pending-sql/53_prune_removed_service_status.sql` updated with the third order.

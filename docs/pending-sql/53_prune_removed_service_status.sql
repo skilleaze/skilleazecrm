@@ -7,7 +7,7 @@
 -- refused every expert update with "Pick which service of this order you are updating"
 -- (SIGMA-1794924415055, hafsath.muyeena, 28 Nov 13:52–14:18 IST; again DJANDJA-1796104519945,
 -- sazna, 4 Dec 00:07 IST, after the agent took LinkedIn off on 3 Dec 16:17 IST).
--- NOT applied yet: the 4 Dec 00:25 IST health check tried the rollback-only test again; the Supabase connector asked for an approval nobody was there to give.
+-- NOT applied yet: the 4 Dec 00:25 and 03:25 IST health checks tried the rollback-only test; each time the Supabase connector asked for an approval nobody was there to give.
 --
 -- Fix: a BEFORE UPDATE trigger keeps extra.tst to the services the order still has (same mapping as
 -- the app's svcType) and recomputes the overall status from what is left. It runs after
