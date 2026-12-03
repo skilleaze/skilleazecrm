@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 3 Dec 2026, 21:25 IST · automatic check (window 18:22–21:22 IST)
+Healthy: no 5xx in ~32.5k requests; 1 `set_task_status` 400 (one click, 19:33 IST) is noise; no database/edge-function/login errors, advisors unchanged; data checks clean (status 0, single-service tst 0, missing links 0, closed without closeAt 0, old pending transfers 0, HR key differences 0) except the known items (SIGMA-1794924415055 / WAU-1793944796085 stale tst — SQL 53 pending for the owner; SAN-1794807224485 inactive FATHIMA.HANA). Live version.txt not checked (proxy).
+
 ## 3 Dec 2026, 18:25 IST · automatic check (window 15:23–18:24 IST)
 Healthy: no 5xx in ~57.8k requests (first window after the "Cloud revenue = money received" build b1796299643950, no new errors); 8 × 403/401 from one expert's expired token on `localhost:3000` and 3 `set_task_status` refusals in 8 s (one expert, saved fine on the next try at 17:07 IST) are noise; no database/edge-function errors, advisors unchanged; data checks clean (status 0, single-service tst 0, missing links 0, closed without closeAt 0, old pending transfers 0, HR key differences 0) except the known items (SIGMA-1794924415055 / WAU-1793944796085 stale tst — SQL 53 pending for the owner; SAN-1794807224485 inactive FATHIMA.HANA). Live version.txt not checked (proxy).
 
