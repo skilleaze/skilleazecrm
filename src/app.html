@@ -2934,7 +2934,7 @@ const PX_USD = { 'ATS CV': 6, 'EUROPASS CV': 9, 'COVER LETTER': 2, 'MODIFICATION
 const PX = { 'ATS CV': [490, 20, 980, 40], 'EUROPASS CV': [590, 25, 1180, 50], 'COVER LETTER': [100, 5, 200, 10], 'MODIFICATION': [100, 5, 200, 10], 'LINKEDIN OPTIMIZATION': [690, 30, 1380, 60], 'JOB PORTAL OPTIMISATION': [690, 30, 1380, 60], 'PORTFOLIO WEBSITE': [990, 39, 1980, 78], 'INTERVIEW TRAINING SESSION': [2000, 79, 4000, 158] };
 const IT = 'INTERVIEW TRAINING SESSION';
 const itHours = o => (o.services || []).includes(IT) ? Math.max(1, +o.hours || 1) : 0;
-const itHalf = o => { const h = itHours(o); if (!h || o.pay === 'REFUNDED') return 0; return (o.services.length === 1 ? (+o.price || 0) : 2000 * h) / 2; };
+const itHalf = o => { const h = itHours(o); if (!h || o.pay === 'REFUNDED') return 0; return (o.services.length === 1 ? (+o.price || 0) : 2000 * h * (o._f ?? 1)) / 2; }; /* _f: share of the order collected (payment rows, Cloud) */
 const JP = 'JOB PORTAL OPTIMISATION', JP_OLD = { 'NAUKRI OPTIMISATION': 'Naukri', 'INDEED OPTIMISATION': 'Indeed' };
 const svcText = o => (o.services || []).map(x => { const old = JP_OLD[x]; if (x === JP || old) { const p = o.portal || old; return 'Other job portal optimisation' + (p ? ' (' + p + ')' : ''); } if (x === 'INTERVIEW TRAINING SESSION') { const h = Math.max(1, +o.hours || 1); return 'Interview training (' + h + (h === 1 ? ' hour' : ' hours') + ')'; } const N = { 'ATS CV': 'ATS CV', 'EUROPASS CV': 'Europass CV', 'COVER LETTER': 'Cover letter', 'MODIFICATION': 'Modification', 'LINKEDIN OPTIMIZATION': 'LinkedIn optimisation', 'LINKEDIN OPTIMISATION': 'LinkedIn optimisation', 'PORTFOLIO WEBSITE': 'Portfolio website' }; return N[String(x).toUpperCase()] || tc(x).replace(/\bCv\b/g, 'CV').replace(/\bAts\b/g, 'ATS').replace(/Linkedin/g, 'LinkedIn'); }).join(', ');
 const EXP_TYPES = ['Subscription','Bill Payment','Salary','Ad Payment','M-Cost Payment','Rent','Marketing','Office supplies','Travel','Other'];
@@ -3483,7 +3483,7 @@ class Base extends DCLogic {
     const buildBoard = () => {
       const rows = AG.map(a => {
         const c = a[0];
-        const g = agg(d.orders.filter(o => o.agent === c && inM(o)), d.ads.filter(x => x.agent === c && inM(x)), a[4]);
+        const g = agg(PR(d.orders).filter(o => o.agent === c && inM(o)), d.ads.filter(x => x.agent === c && inM(x)), a[4]);
         return { c, g };
       }).filter(r => r.g.sales || r.g.adINR);
       const maxP = Math.max(1, ...rows.map(r => r.g.company)), maxC = Math.max(0.0001, ...rows.map(r => r.g.cr));
@@ -3492,7 +3492,7 @@ class Base extends DCLogic {
       return rows.map((r, i) => ({ rank: i + 1, code: agentLabel(r.c), name: agentName(r.c) === agentLabel(r.c) ? '' : agentName(r.c), sales: num(r.g.sales), revenue: inr(r.g.revenue), ad: inr(r.g.adINR), enq: num(r.g.enq), cpl: inr(r.g.cpl), cps: inr(r.g.cps), cr: r.g.cr.toFixed(2), mcost: inr(r.g.mcost), mcAll: inr(r.g.mcAll), coShare: inr(r.g.coShare), csColor: neg(r.g.coShare), profit: inr(r.g.company), color: neg(r.g.company), score: r.score.toFixed(1), go: () => this.go('orders', { af: r.c, of: 'all' }) }));
     };
     const cashOf = c => {
-      const g = agg(d.orders.filter(o => o.agent === c), d.ads.filter(x => x.agent === c), AGM[c].deal);
+      const g = agg(PR(d.orders).filter(o => o.agent === c), d.ads.filter(x => x.agent === c), AGM[c].deal);
       const received = d.orders.filter(o => o.agent === c).reduce((a, o) => a + personalAmt(o), 0);
       const transferred = d.transfers.filter(t => t.agent === c).reduce((a, t) => a + t.amount, 0);
       return { g, received, transferred, pending: received - g.share - transferred };
@@ -3506,16 +3506,17 @@ class Base extends DCLogic {
       if (view === 'dash') {
         const mEnd = ym0 => { const [y, m] = ym0.split('-').map(Number); return ym0 + '-' + String(new Date(y, m, 0).getDate()).padStart(2, '0'); };
         const fullM = x => { const ym0 = String(x.date || '').slice(0, 7); return !!(RG && RG.from && RG.to && RG.from <= ym0 + '-01' && RG.to >= mEnd(ym0)); };
-        const poAll = mine.filter(inP), po = poAll.filter(o => !o.summary || fullM(o)), poAdj = poAll.filter(o => o.summary && !fullM(o)), paAll = myAds.filter(inP), pa = paAll.filter(x => !x.summary || fullM(x)), g = agg(po, pa, me.deal);
+        const poAll = mine.filter(inP), po = poAll.filter(o => !o.summary || fullM(o)), poAdj = poAll.filter(o => o.summary && !fullM(o)), paAll = myAds.filter(inP), pa = paAll.filter(x => !x.summary || fullM(x)), g = agg(PR(d.orders).filter(o => o.agent === u.id && inP(o) && (!o.summary || fullM(o))), pa, me.deal); /* revenue & share from money received in the dates (3 Dec) */
+        const ovP = po.filter(o => !o.summary && o.pay !== 'REFUNDED').reduce((x, o) => x + (+o.price || 0), 0), dueP = po.filter(o => !o.summary && o.pay !== 'REFUNDED').reduce((x, o) => x + Math.max(0, (+o.price || 0) - collectedOf(o)), 0);
         const gAdj = poAdj.length ? agg(poAdj, paAll.filter(x => x.summary && !fullM(x)), me.deal) : null;
         const hasToday = myAds.some(x => x.date === TODAY);
         Object.assign(V, {
           title: 'Dashboard · ' + (s.period === 'today' ? 'Today, ' + fD(TODAY) : RG.label), showPeriod: true, showMonth: s.period === 'month', hasPrimary: true, primary: newOrder,
           banner: { show: !hasToday, text: 'Today’s ad spend and enquiries are not logged yet.', cta: 'Log today', fn: () => this.go('ads') },
           hasKpis: true, isSalesDash: true,
-          kpis: [k('Revenue', inr(g.revenue), num(g.sales) + (g.sales === 1 ? ' sale' : ' sales')), k('Ad spent', inr(g.adINR), 'incl. VAT'), k('Net profit', inr(g.net), 'revenue − ad spent', neg(g.net)), k('Your share', inr(g.share), '50% of gross profit', neg(g.share)), k('Enquiries', num(g.enq), 'messages'), k('Cost per sale', inr(g.cps)), k('Cost per enquiry', inr(g.cpl)), k('Conversion', g.cr.toFixed(2), 'sales per 10 enquiries')],
+          kpis: [k('Revenue received', inr(g.revenue), num(g.sales) + (g.sales === 1 ? ' sale' : ' sales') + ' · order value ' + inr(ovP) + (dueP > 0 ? ' · ' + inr(dueP) + ' pending' : '')), k('Ad spent', inr(g.adINR), 'incl. VAT'), k('Net profit', inr(g.net), 'revenue received − ad spent', neg(g.net)), k('Your share', inr(g.share), '50% of gross profit on money received', neg(g.share)), k('Enquiries', num(g.enq), 'messages'), k('Cost per sale', inr(g.cps)), k('Cost per enquiry', inr(g.cpl)), k('Conversion', g.cr.toFixed(2), 'sales per 10 enquiries')],
           split: [
-            { label: 'Revenue', value: inr(g.revenue), w: 400, color: 'inherit' }, { label: '− Ad spent (incl. VAT)', value: inr(g.adINR), w: 400, color: 'inherit' },
+            { label: 'Revenue received', value: inr(g.revenue), w: 400, color: 'inherit' }, { label: '− Ad spent (incl. VAT)', value: inr(g.adINR), w: 400, color: 'inherit' },
             { label: '= Net profit', value: inr(g.net), w: 800, color: neg(g.net) }, { label: '− M-cost (' + Math.round(me.deal * 100) + '% of net)', value: inr(g.mcost), w: 400, color: 'inherit' },
             { label: '= Gross profit', value: inr(g.gross), w: 800, color: neg(g.gross) }, { label: 'Your share (50%)', value: inr(g.share), w: 800, color: 'var(--color-accent-700)' }, { label: 'Company profit (50%)', value: inr(g.company), w: 400, color: 'inherit' },
             ...(gAdj ? [{ label: 'Sheet adjustments in this period (shown separately, not part of the figures above)', value: inr(gAdj.share) + ' to your share', w: 400, color: '#5f6f7f' }] : [])
@@ -3624,10 +3625,10 @@ class Base extends DCLogic {
     } else {
       V.kicker = 'Management · ' + u.id;
       const mo = d.orders.filter(inM), ma = d.ads.filter(inM);
-      const tot = AG.reduce((acc, a) => { const g = agg(mo.filter(o => o.agent === a[0]), ma.filter(x => x.agent === a[0]), a[4]); ['sales', 'revenue', 'adINR', 'enq', 'mcost', 'share', 'company'].forEach(key => acc[key] += g[key]); return acc; }, { sales: 0, revenue: 0, adINR: 0, enq: 0, mcost: 0, share: 0, company: 0 });
+      const moR = PR(d.orders).filter(inM), tot = AG.reduce((acc, a) => { const g = agg(moR.filter(o => o.agent === a[0]), ma.filter(x => x.agent === a[0]), a[4]); ['sales', 'revenue', 'adINR', 'enq', 'mcost', 'share', 'company'].forEach(key => acc[key] += g[key]); return acc; }, { sales: 0, revenue: 0, adINR: 0, enq: 0, mcost: 0, share: 0, company: 0 });
       if (view === 'overview') {
         const live = [...new Set(d.orders.map(o => o.date.slice(0, 7)))].filter(m => m <= iso(new Date()).slice(0, 7)).sort().map(m => {
-          const r = AG.reduce((acc, a) => { const g = agg(d.orders.filter(o => o.agent === a[0] && o.date.startsWith(m)), d.ads.filter(x => x.agent === a[0] && x.date.startsWith(m)), a[4]); acc[0] += g.revenue; acc[1] += g.company; return acc; }, [0, 0]);
+          const r = AG.reduce((acc, a) => { const g = agg(PR(d.orders).filter(o => o.agent === a[0] && o.date.startsWith(m)), d.ads.filter(x => x.agent === a[0] && x.date.startsWith(m)), a[4]); acc[0] += g.revenue; acc[1] += g.company; return acc; }, [0, 0]);
           return [m, r[0], r[1]];
         });
         const series = live.slice(-9), maxR = Math.max(...series.map(x => x[1]));
@@ -3637,7 +3638,7 @@ class Base extends DCLogic {
         let chartSeries, unit;
         if (RG.rk !== 'all' && spanD <= 62) {
           unit = 'day'; chartSeries = [];
-          const os = d.orders.filter(o => o.date >= RG.from && o.date <= cTo), as = d.ads.filter(x => x.date >= RG.from && x.date <= cTo);
+          const os = PR(d.orders).filter(o => o.date >= RG.from && o.date <= cTo), as = d.ads.filter(x => x.date >= RG.from && x.date <= cTo);
           for (let dt = RG.from; dt <= cTo && chartSeries.length < 70; dt = dAddG(dt, 1)) {
             const r = AG.reduce((acc, a) => { const g = agg(os.filter(o => o.agent === a[0] && o.date === dt), as.filter(x => x.agent === a[0] && x.date === dt), a[4]); acc[0] += g.revenue; acc[1] += g.company; return acc; }, [0, 0]);
             chartSeries.push([dt, +dt.slice(8) + ' ' + MN[+dt.slice(5, 7) - 1], r[0], r[1]]);
@@ -3648,7 +3649,7 @@ class Base extends DCLogic {
         while (chartSeries.length > 1 && !chartSeries[chartSeries.length - 1][2]) chartSeries.pop();
         const pTo0 = RG.to > TODAY ? TODAY : RG.to, pDays = Math.round((new Date(pTo0) - new Date(RG.from)) / 864e5) + 1;
         const pFrom = dAddG(RG.from, -pDays), pTo = dAddG(RG.from, -1);
-        const prevTot = RG.rk === 'all' ? null : AG.reduce((acc, a) => { const g = agg(d.orders.filter(o => o.agent === a[0] && o.date >= pFrom && o.date <= pTo), d.ads.filter(x => x.agent === a[0] && x.date >= pFrom && x.date <= pTo), a[4]); acc.revenue += g.revenue; acc.company += g.company; return acc; }, { revenue: 0, company: 0 });
+        const prevTot = RG.rk === 'all' ? null : AG.reduce((acc, a) => { const g = agg(PR(d.orders).filter(o => o.agent === a[0] && o.date >= pFrom && o.date <= pTo), d.ads.filter(x => x.agent === a[0] && x.date >= pFrom && x.date <= pTo), a[4]); acc.revenue += g.revenue; acc.company += g.company; return acc; }, { revenue: 0, company: 0 });
         const prevLbl = pDays === 1 ? fD(pFrom) : fD(pFrom) + ' – ' + fD(pTo);
         if (!chartSeries.length) chartSeries = [[RG.from, '–', 0, 0]];
         const pendOld = d.orders.filter(o => isStart(o) && Date.now() - o.payAt > 864e5);
@@ -3793,15 +3794,28 @@ const fitsType = (e, o) => { const s = skillsOf(e); return orderTypes(o).some(t 
 const skillText = e => skillsOf(e).map(k => k === 'cv' && SKILLS[e + '#cv'] && SKILLS[e + '#cv'].length < CV_SUB.length ? CV_SUB.filter(x => SKILLS[e + '#cv'].includes(x[0])).map(x => x[1]).join(' + ') : SKILL_LABEL[k]).join(' · ');
 const TINTS = { PENDING: ['#f5f6f8', '#e3e4e8', '#2c3e50'], URGENT: ['#fdeeec', '#f6cdc7', '#a3321f'], 'DRAFT SHARED': ['#f4effb', '#ded0f1', '#5b2a86'], 'CV SUBMITTED': ['#eef2fa', '#cfdaf0', '#042d7c'], REVISION: ['#fdf6e6', '#f1e2b8', '#8a5300'], CLOSED: ['#ebf6ee', '#c6e6cf', '#1e6b3f'], REFUNDED: ['#f5f6f8', '#e3e4e8', '#5f6f7f'] };
 const AED_RATE = 26;
-const firstAmt = o => o.balanceVia ? (o.firstPaid ?? o.paid) : o.paid;
-const chAmt = o => { const out = { personal: 0, uae: 0, gateway: 0, gwuae: 0, inco: 0, haseeb: 0, paypal: 0 }; if (o.pay === 'REFUNDED') return out; const fa = firstAmt(o); out[o.via || 'personal'] += fa; if (o.balanceVia) out[o.balanceVia] += o.price - fa; return out; };
+const firstAmt = o => (o.balanceVia || (Array.isArray(o.bals) && o.bals.length)) ? (o.firstPaid ?? o.paid) : o.paid;
+/* Payments on an order (3 Dec): first payment, the old single balance (balanceVia…), and balance instalments (o.bals = [{ id, amt, via, at, ref, proof, proofStatus… }]). */
+const PAY_CUT = '2026-11-02', istDayMs = ms => new Date(+ms + 19800000).toISOString().slice(0, 10);
+const payEvents = o => { if (!o || o.pay === 'REFUNDED') return []; const fa = +firstAmt(o) || 0, ev = [{ part: 'first', amt: fa, via: o.via || 'personal', day: o.date, at: o.payAt || o.createdAt || null, st: o.proofStatus || null, ref: o.payRef || '' }];
+  if (o.balanceVia) ev.push({ part: 'balance', amt: Math.max(0, (+o.price || 0) - fa), via: o.balanceVia, day: o.balanceAt ? istDayMs(o.balanceAt) : o.date, at: o.balanceAt || null, st: o.balanceProofStatus || null, ref: o.balanceRef || '' });
+  (Array.isArray(o.bals) ? o.bals : []).forEach(b => ev.push({ part: 'b:' + b.id, amt: +b.amt || 0, via: b.via || 'personal', day: b.at ? istDayMs(b.at) : o.date, at: b.at || null, st: b.proofStatus || null, ref: b.ref || '', bal: b }));
+  return ev; };
+/* Revenue rows (Cloud, orders from 2 Nov): one row per payment actually received, dated the day it came in; rejected payments count 0. Sales count stays on the order's first row. Pre-CRM, summary and Puttur orders are unchanged. */
+const payRowsOf = os => os.flatMap(o => { if (!o || o.summary || o.branch === 'puttur' || !o.date || o.date < PAY_CUT || o.pay === 'REFUNDED') return [o];
+  const P = +o.price || 0, ev = payEvents(o).filter(e => e.st !== 'rejected' && e.amt > 0), fr = x => P > 0 ? x / P : 0, first = ev.find(e => e.part === 'first');
+  const row = x => ({ ...o, price: x, _f: fr(x), _full: P, comm: o.comm != null ? (+o.comm || 0) * fr(x) : o.comm });
+  return [row(first ? first.amt : 0), ...ev.filter(e => e.part !== 'first').map(e => ({ ...row(e.amt), date: e.day, qty: 0, _bal: true }))]; });
+const _prMemo = new WeakMap(); const PR = os => { if (!Array.isArray(os)) return []; let r = _prMemo.get(os); if (!r) { r = payRowsOf(os); _prMemo.set(os, r); } return r; };
+const collectedOf = o => payEvents(o).filter(e => e.st !== 'rejected').reduce((a, e) => a + e.amt, 0);
+const chAmt = o => { const out = { personal: 0, uae: 0, gateway: 0, gwuae: 0, inco: 0, haseeb: 0, paypal: 0 }; payEvents(o).forEach(e => { out[e.via] = (out[e.via] || 0) + e.amt; }); return out; };
 const personalAmt = o => chAmt(o).personal;
 const T_OK = t => !t.status || t.status === 'verified';
 let _vtS = null, _vtO = null;
 const vT = data => { if (!data || !data.transfers) return data; if (data === _vtS) return _vtO; _vtS = data; _vtO = { ...data, transfers: data.transfers.filter(T_OK) }; return _vtO; };
 const isHeadOps = u => !!u && u.role === 'ops' && !(Object.values(ACCOUNTS).find(a => a.role === 'ops' && a.id === u.id) || {}).ordersOnly;
 function cashOfG(d, c) {
-  const os = d.orders.filter(o => o.agent === c), g = agg(os, d.ads.filter(x => x.agent === c), AGM[c].deal);
+  const os = d.orders.filter(o => o.agent === c), g = agg(PR(d.orders).filter(o => o.agent === c), d.ads.filter(x => x.agent === c), AGM[c].deal);
   const received = os.reduce((a, o) => a + personalAmt(o), 0), trs = d.transfers.filter(t => t.agent === c && t.status !== 'rejected');
   const trVerified = trs.filter(T_OK).reduce((a, t) => a + t.amount, 0), trPending = trs.filter(t => t.status === 'pending').reduce((a, t) => a + t.amount, 0), transferred = trVerified + trPending;
   return { received, share: g.share, transferred, trVerified, trPending, pending: received - g.share - transferred };
@@ -3815,6 +3829,7 @@ function payChecks(d, status) {
     if (o.via && o.via !== 'personal' && (o.proofStatus || 'confirmed') === status) { if (o.payGroup) { if (seenG.has(o.payGroup)) return; seenG.add(o.payGroup); const G = grp[o.payGroup] || [o]; out.push({ o, part: 'first', via: o.via, amount: G.reduce((a, x) => a + firstAmt(x), 0), proof: o.proof, at: o.payAt, groupN: G.length }); }
       else out.push({ o, part: 'first', via: o.via, amount: firstAmt(o), proof: o.proof, at: o.payAt }); }
     if (o.balanceVia && o.balanceVia !== 'personal' && (o.balanceProofStatus || 'confirmed') === status) out.push({ o, part: 'balance', via: o.balanceVia, amount: o.price - firstAmt(o), proof: o.balanceProof, at: o.balanceAt || o.payAt });
+    (Array.isArray(o.bals) ? o.bals : []).forEach(b => { if (b.via && b.via !== 'personal' && (b.proofStatus || 'confirmed') === status) out.push({ o: balView(o, b), part: 'b:' + b.id, via: b.via, amount: +b.amt || 0, proof: b.proof, at: b.at }); });
   });
   return out.sort((a, b) => a.at - b.at);
 }
@@ -3959,7 +3974,8 @@ class Core extends Base {
   setTr(id, st) { const u = this.state.user, now = Date.now(); this.setData(d => ({ ...d, transfers: d.transfers.map(t => t.id !== id ? t : st === 'pending' ? { ...t, status: 'pending', verifiedBy: undefined, verifiedAt: undefined, edits: [...(t.edits || []), { at: now, by: u.id, d: 'Moved back to pending (was ' + (t.status || 'verified') + ')' }] } : { ...t, status: st, verifiedBy: u.id, verifiedAt: now, edits: [...(t.edits || []), { at: now, by: u.id, d: st === 'verified' ? 'Verified' : 'Rejected' }] }) })); this.toast(st === 'verified' ? 'Transfer verified. It now counts in cash flow.' : st === 'pending' ? 'Moved back to Not verified.' : 'Transfer rejected. It will not count.'); }
   trDelete(id) { this.setData(d => ({ ...d, transfers: d.transfers.filter(t => t.id !== id) })); this.toast('Transfer deleted'); }
   openDialog(type, extra) {
-    if (type === 'balance') { const o = this.state.data.orders.find(q => q.id === extra); return this.setState({ dialog: 'balance', form: { id: extra, via: '', currency: o.currency || curOfVia(o.via), proof: null, name: o.name, due: o.price - o.paid }, err: '' }); }
+    if (type === 'payPart') { const o = this.state.data.orders.find(q => q.id === extra); return this.setState({ dialog: 'payPart', form: { id: extra, name: o.name, price: +o.price || 0, amt: '' }, err: '' }); }
+    if (type === 'balance') { const o = this.state.data.orders.find(q => q.id === extra); const due0 = Math.max(0, (+o.price || 0) - (+o.paid || 0)); return this.setState({ dialog: 'balance', form: { id: extra, via: '', currency: o.currency || curOfVia(o.via), proof: null, name: o.name, due: due0, amt: String(due0), ref: '', put: o.branch === 'puttur' }, err: '' }); }
     if (type === 'proof') return this.setState({ dialog: 'proof', form: extra, err: '' });
     if (type === 'trEdit') return this.setState({ dialog: 'trEdit', form: { id: extra.id, amount: String(extra.amount ?? ''), date: extra.date || '', to: extra.to || '', note: extra.note || '', agentL: agentLabel(extra.agent), stL: extra.status === 'pending' ? 'Not verified' : extra.status === 'rejected' ? 'Rejected' : 'Verified' }, err: '' });
     if (type === 'salary') return this.setState({ dialog: 'salary', form: { ...extra, amount: String(extra.override ?? extra.base) }, err: '' });
@@ -4006,7 +4022,9 @@ class Core extends Base {
           onFile: e => { const fl = [...(e.target.files || [])].slice(0, 6); if (!fl.length) return; this._pendDocs = [...(this._pendDocs || []), ...fl]; this.setState(s => ({ form: { ...s.form, docs: [...(s.form.docs || []), ...fl.map(x => ({ name: x.name }))] }, err: '' })); } });
       return base;
     }
-    if (t === 'balance') return { title: 'Balance received', cta: 'Confirm payment', hasError: !!err, error: err, fields: this.payFields(f, f.name + ' · ' + inr(f.due) + ' balance') };
+    if (t === 'payPart') return { title: 'Part payment', cta: 'Save', hasError: !!err, error: err, fields: [{ key: 'amt', label: 'How much has the customer paid in total? (₹)', isInput: true, inputType: 'number', value: f.amt ?? '', onChange: e => this.setForm('amt', e.target.value), placeholder: '0', hasHint: true, hint: f.name + ' · order value ' + inr(f.price) + '. Only this amount counts as revenue until the rest is paid.' }] };
+    if (t === 'balance') return f.put ? { title: 'Balance received', cta: 'Confirm payment', hasError: !!err, error: err, fields: this.payFields(f, f.name + ' · ' + inr(f.due) + ' balance') }
+      : { title: 'Payment received', cta: 'Record payment', hasError: !!err, error: err, fields: [{ key: 'amt', label: 'Amount received now (₹)', isInput: true, inputType: 'number', value: f.amt ?? '', onChange: e => this.setForm('amt', e.target.value), placeholder: String(f.due), hasHint: true, hint: f.name + ' · ' + inr(f.due) + ' still due. Enter only what the customer paid now; part payments are fine.' }, ...this.payFields(f), { key: 'ref', label: 'Transaction reference (optional)', isInput: true, inputType: 'text', value: f.ref || '', onChange: e => this.setForm('ref', e.target.value), placeholder: 'UPI / bank reference' }] }; /* Cloud: balance in one or more payments (3 Dec) */
     if (t === 'proof') return { title: f.title || 'Payment screenshot', cta: 'Done', hasError: false, error: '', fields: (f.items || []).map((p, i) => !p.img ? { key: 'inf' + i, label: p.label, isInfo: true, info: p.info || '' } : ({ key: 'img' + i, label: p.label, isImage: true, imgEl: React.createElement('img', { src: p.img, alt: 'Payment screenshot', style: { width: '100%', borderRadius: 14, border: '1px solid #e3e4e8', display: 'block' } }) })) };
     if (t === 'salary' || t === 'extraPay') {
       const inp2 = (key, label, type, extra) => ({ key, label, isInput: true, inputType: type, value: f[key] ?? '', onChange: e => this.setForm(key, e.target.value), placeholder: '', ...(extra || {}) });
@@ -4071,8 +4089,22 @@ class Core extends Base {
   submitDialog2() {
     const { dialog: t, form: f, user } = this.state;
     if (t === 'order' || t === 'balance') { const via = f.via || 'personal'; if (via !== 'personal' && !f.proof) return this.setState({ err: 'Upload the payment screenshot for ' + VIA_L[via] + '.' }); }
+    if (t === 'payPart') { const o = this.state.data.orders.find(q => q.id === f.id), raw = String(f.amt ?? '').trim(), amt = Number(raw);
+      if (!o) return this.setState({ dialog: null });
+      if (raw === '' || !isFinite(amt) || amt < 0) return this.setState({ err: 'Enter the amount received so far (0 if nothing yet).' });
+      if (amt >= (+o.price || 0)) return this.setState({ err: 'That is the full order value. Choose Paid instead.' });
+      if (o.balanceVia || (Array.isArray(o.bals) && o.bals.length)) return this.setState({ err: 'This order already has later payments recorded. Ask operations to correct it.' });
+      this.setState({ dialog: null }); return this.updOrder(o.id, { pay: 'PARTIAL', paid: Math.round(amt * 100) / 100 }, o.name + ' → part paid · ' + inr(amt) + ' received'); }
     if (t === 'balance') {
       const o = this.state.data.orders.find(q => q.id === f.id);
+      if (!f.put) { /* Cloud: record this payment as its own transaction; only the new amount is added (3 Dec) */
+        const raw = String(f.amt ?? '').trim(), amt = Number(raw), due = Math.max(0, (+o.price || 0) - (+o.paid || 0));
+        if (raw === '' || !isFinite(amt) || amt <= 0) return this.setState({ err: 'Enter the amount the customer paid now.' });
+        if (amt > due + 0.5) return this.setState({ err: 'That is more than the ' + inr(due) + ' still due.' });
+        const via = f.via || 'personal', b = { id: 'P' + Date.now().toString(36), amt: Math.round(amt * 100) / 100, via, at: Date.now(), ref: String(f.ref || '').trim(), proof: f.proof || null, proofStatus: via !== 'personal' ? 'pending' : null, by: (this.state.user || {}).id || '' };
+        let left = 0; this.setData(d => ({ ...d, orders: d.orders.map(q => { if (q.id !== f.id) return q; const paid = Math.min(+q.price || 0, (+q.paid || 0) + b.amt); left = Math.max(0, (+q.price || 0) - paid); return { ...q, firstPaid: q.firstPaid ?? q.paid, bals: [...(Array.isArray(q.bals) ? q.bals : []), b], paid, pay: left > 0.5 ? 'PARTIAL' : 'PAID' }; }) }));
+        this.setState({ dialog: null }); return this.toast(inr(b.amt) + ' received from ' + o.name + (left > 0.5 ? ' · ' + inr(left) + ' still due' : ' · fully paid'));
+      }
       this.setData(d => ({ ...d, orders: d.orders.map(q => q.id === f.id ? { ...q, pay: 'PAID', firstPaid: q.paid, paid: q.price, balanceAt: Date.now(), balanceVia: f.via || 'personal', balanceProof: f.proof || null, balanceProofStatus: (f.via || 'personal') !== 'personal' ? 'pending' : null } : q) }));
       this.setState({ dialog: null }); return this.toast('Balance received: ' + o.name);
     }
@@ -4295,15 +4327,15 @@ class Core extends Base {
         if (x === q.pay) return;
         if (x === 'PAID' && q.pay === 'PARTIAL') return this.openDialog('balance', o.id);
         if (x === 'PAID') return this.updOrder(o.id, { pay: 'PAID', paid: q.price }, o.name + ' → Payment completed');
-        if (x === 'PARTIAL') return this.updOrder(o.id, { pay: 'PARTIAL', paid: Math.round(q.price / 20) * 10 }, o.name + ' → Partial payment received');
+        if (x === 'PARTIAL') { if (q.branch !== 'puttur') return this.openDialog('payPart', o.id); return this.updOrder(o.id, { pay: 'PARTIAL', paid: Math.round(q.price / 20) * 10 }, o.name + ' → Partial payment received'); } /* Cloud: ask what was actually received (3 Dec) */
         this.updOrder(o.id, { pay: 'REFUNDED', paid: 0 }, o.name + ' → Refunded'); };
       const urgent = isUrgent(ord) && ord.status !== 'CLOSED', canUrgent = (u.role === 'sales' || u.role === 'management') && ord.status !== 'CLOSED';
       const actions = o.actions.filter(a => a.label !== 'Mark fully paid');
       if (ord.pay === 'PARTIAL' && (u.role === 'sales' || u.role === 'management')) actions.unshift({ label: 'Balance received', fn: () => this.openDialog('balance', o.id) });
       if (canUrgent) actions.push({ label: urgent ? 'Remove urgent' : 'Mark urgent', fn: () => this.updOrder(o.id, { urgent: !urgent, status: ord.status === 'URGENT' ? 'PENDING' : ord.status }, urgent ? 'Urgent removed' : o.name + ' marked urgent') });
       const stT = (via, st) => via && via !== 'personal' && st ? ' (' + STATUS_TXT[st] + ')' : '';
-      const viaText = ord.pay === 'REFUNDED' ? '' : VIA_L[ord.via || 'personal'] + stT(ord.via, ord.proofStatus) + (ord.balanceVia ? ' + ' + VIA_L[ord.balanceVia] + stT(ord.balanceVia, ord.balanceProofStatus) : '');
-      const proofs = [...proofItems(ord, 'first', 'Payment · ' + VIA_L[ord.via]), ...proofItems(ord, 'balance', 'Balance · ' + VIA_L[ord.balanceVia])];
+      const viaText = ord.pay === 'REFUNDED' ? '' : VIA_L[ord.via || 'personal'] + stT(ord.via, ord.proofStatus) + (ord.balanceVia ? ' + ' + VIA_L[ord.balanceVia] + stT(ord.balanceVia, ord.balanceProofStatus) : '') + (Array.isArray(ord.bals) ? ord.bals.map(b => ' + ' + inr(b.amt) + ' ' + VIA_L[b.via] + stT(b.via, b.proofStatus)).join('') : '');
+      const proofs = [...proofItems(ord, 'first', 'Payment · ' + VIA_L[ord.via]), ...proofItems(ord, 'balance', 'Balance · ' + VIA_L[ord.balanceVia]), ...(Array.isArray(ord.bals) ? ord.bals.flatMap((b, i) => proofItems(ord, 'b:' + b.id, 'Payment ' + (i + 2) + ' · ' + inr(b.amt) + ' · ' + VIA_L[b.via])) : [])];
       const aedNote = ord.currency === 'AED' ? 'AED ' + ord.aed + ' × ' + AED_RATE : '';
       return { ...o, aedNote, viaText, hasProof: proofs.length > 0, viewProof: () => this.openDialog('proof', { items: proofs }), isUrgentRow: urgent, payKey, payText: (PAY_ST.find(p => p[0] === payKey) || PAY_ST[0])[1], payOpts, canPayDd: canPay, noPayDd: !canPay, setPayS: setPay, pBg: pc[0], pFg: pc[1], isPartial: ord.pay === 'PARTIAL', partialDue: inr(ord.price - ord.paid) + ' due', actions, hasActions: actions.length > 0, pipe: cur, pipeText: mNote || SL(cur, tRow), pipeOpts: opts, canPipe, noPipe: !canPipe, setPipe, stBg: c[0], stFg: c[1] };
     });
@@ -4653,10 +4685,10 @@ class Core extends Base {
       const unconf = payChecks(d, 'pending');
       const rowsAll = AG.map(a => { const c = a[0], os = d.orders.filter(o => o.agent === c), ads = d.ads.filter(x => x.agent === c), trs = d.transfers.filter(t => t.agent === c);
         const L0 = cashOfG(d, c), gAll = { share: L0.share }, recAll = L0.received, trOk = L0.transferred, trPend = L0.trPending;
-        const osR = os.filter(inR), gR = agg(osR, ads.filter(inR), AGM[c].deal), un = unconf.filter(p => p.o.agent === c).reduce((x, p) => x + p.amount, 0);
+        const osR = os.filter(inR), gR = agg(PR(d.orders).filter(o => o.agent === c && inR(o)), ads.filter(inR), AGM[c].deal), un = unconf.filter(p => p.o.agent === c).reduce((x, p) => x + p.amount, 0);
         const bal = recAll - gAll.share - trOk;
         return { c, name: a[1] ? tc(a[1]) : '', team: a[5] || '', bal, trPend, un,
-          rev: gR.revenue, rec: osR.reduce((x, o) => x + personalAmt(o), 0), com: gR.share, tr: trs.filter(t => T_OK(t) && inR(t)).reduce((x, t) => x + t.amount, 0) }; });
+          rev: gR.revenue, rec: os.reduce((x, o) => x + payEvents(o).filter(e => e.via === 'personal' && e.day >= lo && e.day <= hi).reduce((y, e) => y + e.amt, 0), 0), com: gR.share, tr: trs.filter(t => T_OK(t) && inR(t)).reduce((x, t) => x + t.amount, 0) }; });
       const teams = [...new Set(rowsAll.map(r => r.team).filter(Boolean))].sort();
       const rows = rowsAll.filter(r => (team === 'all' || r.team === team) && (fl === 'all' || (fl === 'pending' ? r.bal > 1 : r.bal <= 1)) && (!q || (agentLabel(r.c) + ' ' + r.name).toLowerCase().includes(q))).sort((x, y) => y.bal - x.bal);
       const sum = k => rows.reduce((x, r) => x + r[k], 0), holding = rows.filter(r => r.bal > 1).reduce((x, r) => x + r.bal, 0), owed = rows.filter(r => r.bal < -1).reduce((x, r) => x - r.bal, 0);
@@ -4674,9 +4706,9 @@ class Core extends Base {
             bal: inr(Math.abs(r.bal)), balLbl: r.bal > 1 ? 'Agent holds' : r.bal < -1 ? 'Company owes' : 'Settled', balFg: r.bal > 1 ? 'var(--color-accent-700)' : r.bal < -1 ? '#1e6b3f' : '#5f6f7f',
             open: () => this.setState({ acOpen: s.acOpen === r.c ? null : r.c }), isOpen: s.acOpen === r.c })) } });
       if (s.acOpen) { const c = s.acOpen, os = d.orders.filter(o => o.agent === c), ads = d.ads.filter(x => x.agent === c), lines = [];
-        os.filter(inR).forEach(o => { const p = personalAmt(o); if (p) lines.push({ date: o.date, t: 'Received · ' + (o.summary ? 'sheet adjustment' : (o.name || 'order')), ref: o.id, inA: p, outA: 0 }); });
-        const months = [...new Set([...os.filter(inR).map(o => o.date.slice(0, 7)), ...ads.filter(inR).map(x => x.date.slice(0, 7))])].sort();
-        months.forEach(m => { const g = agg(os.filter(o => inR(o) && o.date.startsWith(m)), ads.filter(x => inR(x) && x.date.startsWith(m)), AGM[c].deal); if (g.share) lines.push({ date: m + '-31', t: 'Commission · ' + fMon(m), ref: '', inA: 0, outA: g.share }); });
+        os.forEach(o => payEvents(o).forEach(e => { if (e.via !== 'personal' || !e.amt || e.day < lo || e.day > hi) return; lines.push({ date: e.day, t: 'Received · ' + (o.summary ? 'sheet adjustment' : (o.name || 'order')) + (e.part === 'first' ? '' : ' · balance'), ref: o.id, inA: e.amt, outA: 0 }); }));
+        const osP = PR(d.orders).filter(o => o.agent === c), months = [...new Set([...osP.filter(inR).map(o => o.date.slice(0, 7)), ...ads.filter(inR).map(x => x.date.slice(0, 7))])].sort();
+        months.forEach(m => { const g = agg(osP.filter(o => inR(o) && o.date.startsWith(m)), ads.filter(x => inR(x) && x.date.startsWith(m)), AGM[c].deal); if (g.share) lines.push({ date: m + '-31', t: 'Commission · ' + fMon(m), ref: '', inA: 0, outA: g.share }); });
         d.transfers.filter(t => t.agent === c && inR(t)).forEach(t => lines.push({ date: t.date, t: 'Transfer to company' + (t.status === 'pending' ? ' · awaiting verification' : t.status === 'rejected' ? ' · rejected' : ''), ref: (t.to || (d.transferAcct || {})[t.id] || '') + (t.note ? ' · ' + t.note : ''), inA: 0, outA: T_OK(t) ? t.amount : 0, pend: !T_OK(t) ? t.amount : 0 }));
         lines.sort((x, y) => x.date.localeCompare(y.date));
         const R = rowsAll.find(r => r.c === c) || {};
@@ -4704,7 +4736,7 @@ class Core extends Base {
     }
     if ((u.role === 'management' || u.role === 'ops') && s.view === 'confirm') {
       const tab = s.chkTab || 'pending', list = payChecks(s.data, tab);
-      const setSt = (it, st) => this.setData(dd => ({ ...dd, orders: dd.orders.map(q => !(q.id === it.o.id || (it.part === 'first' && it.o.payGroup && q.payGroup === it.o.payGroup)) ? q : it.part === 'first' ? { ...q, proofStatus: st } : { ...q, balanceProofStatus: st }) }));
+      const setSt = (it, st) => this.proofSet(it, { Status: st, By: u.id, At: Date.now() }, st === 'confirmed' ? 'Confirmed' : st === 'rejected' ? 'Rejected' : st);
       const pend = payChecks(s.data, 'pending');
       Object.assign(v, { title: 'Payment checks', isConfirmPage: true, isMgmtOverview: false, showBoard: false, showOrders: false, showMonth: false, hasPrimary: false, showTopPrimary: false, hasKpis: true,
         kpis: [{ label: 'Awaiting confirmation', value: num(pend.length), sub: inr(pend.reduce((x, p) => x + p.amount, 0)), color: pend.length ? '#8a5300' : INK },
@@ -4718,7 +4750,7 @@ class Core extends Base {
             confirm: () => { setSt(it, 'confirmed'); this.toast('Confirmed ' + inr(it.amount) + ' in ' + VIA_L[it.via]); }, reject: () => { setSt(it, 'rejected'); this.toast('Marked as not received'); } })) } });
     }
     if (u.role === 'management' && s.view === 'cash') {
-      const acc = ch => { let c = 0, p = 0, n = 0; s.data.orders.forEach(o => { if (o.pay === 'REFUNDED') return; const fa = firstAmt(o); [[o.via, fa, o.proofStatus], [o.balanceVia, o.balanceVia ? o.price - fa : 0, o.balanceProofStatus]].forEach(([vv, amt, st]) => { if (vv !== ch) return; if ((st || 'confirmed') === 'confirmed') { c += amt; n++; } else if (st === 'pending' || st === 'changes') p += amt; }); }); return { c, p, n }; };
+      const acc = ch => { let c = 0, p = 0, n = 0; s.data.orders.forEach(o => { if (o.pay === 'REFUNDED') return; payEvents(o).map(e => [e.via, e.amt, e.st]).forEach(([vv, amt, st]) => { if (vv !== ch) return; if ((st || 'confirmed') === 'confirmed') { c += amt; n++; } else if (st === 'pending' || st === 'changes') p += amt; }); }); return { c, p, n }; };
       const U = acc('uae'), G = acc('gateway'), GU = acc('gwuae'), IC = acc('inco'), HS = acc('haseeb'), cA = (name, sub, x) => ({ name, sub, confirmed: inr(x.c), pending: inr(x.p), count: num(x.n) + ' payments', hasPending: x.p > 0 });
       v.companyAccts = [cA('Indian company account', 'paid straight in', IC), cA('UAE company account', 'paid straight in', U), cA('Indian payment gateway', 'into the Indian company account', G), cA('Skilleaze Pay UAE', 'into the UAE company account', GU), ...(acc('paypal').c || acc('paypal').p ? [cA('PayPal', 'PayPal account', acc('paypal'))] : []), ...(HS.c || HS.p ? [cA('Skilleaze account - 1', 'Puttur office', HS)] : [])];
       v.goChecks = () => this.go('confirm');
@@ -5727,15 +5759,17 @@ class ComponentBase extends HRMix {
     const rv = o => o.pay === 'REFUNDED' ? 0 : (+o.price || 0);
     const SVN = k => { const t = String(k || '').toUpperCase().replace(/\s+/g, ' ').trim(); if (/NAUKRI|INDEED|JOB ?PORTAL|MONSTER|BAYT|GULF ?TALENT/.test(t)) return 'Other job portal optimisation'; if (/LINKED ?IN/.test(t)) return 'LinkedIn optimisation'; if (/EUROPASS/.test(t)) return 'Europass CV'; if (/COVER/.test(t)) return 'Cover letter'; if (/MODIF/.test(t)) return 'Modification'; if (/PORTFOLIO/.test(t)) return 'Portfolio website'; if (/INTERVIEW/.test(t)) return 'Interview training session'; if (/ATS|^CV$/.test(t)) return 'ATS CV'; return tc(t); };
     const OS = d.orders.filter(o => inR(o) && (PUT ? o.branch === 'puttur' : !o.branch)), real = OS.filter(o => !o.summary), AD = PUT ? [] : (d.ads || []).filter(x => inR(x) && !x.branch);
+    /* Cloud (3 Dec): revenue = money received, on the day it came in (payment rows); per-order figures use what each order has collected. Puttur unchanged. */
+    const OSX = PUT ? OS : PR(d.orders).filter(o => inR(o) && !o.branch), rvO = PUT ? rv : o => (!o.summary && o.date >= PAY_CUT && o.pay !== 'REFUNDED') ? collectedOf(o) : rv(o);
     const adOf = L => L.reduce((a, x) => a + (+x.aed || 0) * RATE, 0), enqOf = L => L.reduce((a, x) => a + (+x.messages || 0), 0), cnt = L => L.reduce((a, o) => a + (o.qty != null ? o.qty : 1), 0);
     const PENQ = PUT ? ((d.puttur || {}).enquiries || []).filter(q => !q.deleted).map(q => ({ ...q, date: q.createdAt ? istDay(q.createdAt) : (q.date || '') })).filter(inR) : [];
-    const rev = OS.reduce((a, o) => a + rv(o), 0), ad = adOf(AD), enq = PUT ? PENQ.length : enqOf(AD), sales = cnt(OS), refunds = real.filter(o => o.pay === 'REFUNDED');
+    const rev = OSX.reduce((a, o) => a + rv(o), 0), ad = adOf(AD), enq = PUT ? PENQ.length : enqOf(AD), sales = cnt(OS), refunds = real.filter(o => o.pay === 'REFUNDED');
     const pc = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '–', per = (a, b) => b ? inr(Math.round(a / b)) : '–', W = (a, mx) => (mx ? Math.max(2, Math.round(a / mx * 100)) : 0) + '%';
     const keyOf = o => { const dg = String(o.phone || '').replace(/\D/g, ''); return dg.length >= 7 ? dg.slice(-10) : 'N:' + (o.name || '').trim().toLowerCase() + ':' + o.agent; };
-    const C = {}; real.forEach(o => { const k = keyOf(o), c = C[k] = C[k] || { name: '', phone: o.phone || '', country: country(o.phone), n: 0, ltv: 0, first: o.date, last: o.date, sv: {}, ag: {} }; c.n++; c.ltv += rv(o); if (o.name && !c.name) c.name = o.name; if (o.date < c.first) c.first = o.date; if (o.date > c.last) c.last = o.date; (o.services || []).forEach(x => c.sv[x] = 1); c.ag[PUT ? 'P:' + (o.bde || 'MGR') : o.agent] = 1; });
+    const C = {}; real.forEach(o => { const k = keyOf(o), c = C[k] = C[k] || { name: '', phone: o.phone || '', country: country(o.phone), n: 0, ltv: 0, first: o.date, last: o.date, sv: {}, ag: {} }; c.n++; c.ltv += rvO(o); if (o.name && !c.name) c.name = o.name; if (o.date < c.first) c.first = o.date; if (o.date > c.last) c.last = o.date; (o.services || []).forEach(x => c.sv[x] = 1); c.ag[PUT ? 'P:' + (o.bde || 'MGR') : o.agent] = 1; });
     const CL = Object.values(C), rep2 = CL.filter(c => c.n > 1), repRev = rep2.reduce((a, c) => a + c.ltv, 0), custRev = CL.reduce((a, c) => a + c.ltv, 0);
-    v.kpis = [kk('Revenue', inr(rev), num(sales) + (sales === 1 ? ' sale' : ' sales')), kk('Customers', num(CL.length), num(rep2.length) + ' came back (' + pc(rep2.length, CL.length) + ')'), kk('Lifetime value', per(custRev, CL.length), 'average per customer'), kk('Average order', per(rev, sales), 'refunds count ₹0'), ...(PUT ? [kk('Enquiries', num(enq), 'added by Career Consultants'), (() => { const E0 = ((d.puttur || {}).enquiries || []).filter(q => !q.deleted), bo = new Map(E0.filter(q => q.orderId).map(q => [q.orderId, q.id])), cv = new Set(real.filter(o => o.pay !== 'REFUNDED').map(o => o.enqId || bo.get(o.id) || '').filter(Boolean)).size; return kk('Conversion', pc(cv, enq), num(cv) + ' enquiries turned into orders ÷ enquiries added'); })(), (() => { const lk = new Set(((d.puttur || {}).enquiries || []).filter(q => q.orderId && !q.deleted).map(q => q.orderId)), fe = real.filter(o => lk.has(o.id) || o.enqId).length; return kk('Orders by origin', num(fe) + ' · ' + num(real.length - fe), 'from enquiries · direct'); })(), (() => { const pa = ((d.puttur || {}).ads || []).filter(x => x && x.date && inR(x)), A = pa.reduce((s2, x) => s2 + (+x.aed || 0) * AD_UAE, 0); return kk('Ad spend', pa.length ? inr(Math.round(A)) : 'Not recorded', pa.length ? (sales ? inr(Math.round(A / sales)) + ' per sale' : 'no sales yet') : 'add it in Daily ads'); })()] : [kk('Ad spend', inr(Math.round(ad)), num(enq) + ' enquiries'), kk('Cost per sale', ad ? per(ad, sales) : '–', 'ad spend ÷ sales'), kk('Conversion', pc(sales, enq), 'sales ÷ enquiries'), kk('Return on ads', ad ? (rev / ad).toFixed(2) + '×' : '–', 'revenue ÷ ad spend')])];
-    const svc = {}; real.forEach(o => { const L = (o.services && o.services.length) ? o.services : ['ATS CV'], r = rv(o) / L.length; [...new Set(L.map(SVN))].forEach((x, _, U) => { const t = svc[x] = svc[x] || { n: 0, r: 0 }; t.n++; t.r += rv(o) / U.length; }); });
+    v.kpis = [kk(PUT ? 'Revenue' : 'Revenue received', inr(rev), num(sales) + (sales === 1 ? ' sale' : ' sales')), kk('Customers', num(CL.length), num(rep2.length) + ' came back (' + pc(rep2.length, CL.length) + ')'), kk('Lifetime value', per(custRev, CL.length), 'average per customer'), kk('Average order', per(rev, sales), 'refunds count ₹0'), ...(PUT ? [kk('Enquiries', num(enq), 'added by Career Consultants'), (() => { const E0 = ((d.puttur || {}).enquiries || []).filter(q => !q.deleted), bo = new Map(E0.filter(q => q.orderId).map(q => [q.orderId, q.id])), cv = new Set(real.filter(o => o.pay !== 'REFUNDED').map(o => o.enqId || bo.get(o.id) || '').filter(Boolean)).size; return kk('Conversion', pc(cv, enq), num(cv) + ' enquiries turned into orders ÷ enquiries added'); })(), (() => { const lk = new Set(((d.puttur || {}).enquiries || []).filter(q => q.orderId && !q.deleted).map(q => q.orderId)), fe = real.filter(o => lk.has(o.id) || o.enqId).length; return kk('Orders by origin', num(fe) + ' · ' + num(real.length - fe), 'from enquiries · direct'); })(), (() => { const pa = ((d.puttur || {}).ads || []).filter(x => x && x.date && inR(x)), A = pa.reduce((s2, x) => s2 + (+x.aed || 0) * AD_UAE, 0); return kk('Ad spend', pa.length ? inr(Math.round(A)) : 'Not recorded', pa.length ? (sales ? inr(Math.round(A / sales)) + ' per sale' : 'no sales yet') : 'add it in Daily ads'); })()] : [kk('Ad spend', inr(Math.round(ad)), num(enq) + ' enquiries'), kk('Cost per sale', ad ? per(ad, sales) : '–', 'ad spend ÷ sales'), kk('Conversion', pc(sales, enq), 'sales ÷ enquiries'), kk('Return on ads', ad ? (rev / ad).toFixed(2) + '×' : '–', 'revenue ÷ ad spend')])];
+    const svc = {}; real.forEach(o => { const L = (o.services && o.services.length) ? o.services : ['ATS CV'], r = rvO(o) / L.length; [...new Set(L.map(SVN))].forEach((x, _, U) => { const t = svc[x] = svc[x] || { n: 0, r: 0 }; t.n++; t.r += rvO(o) / U.length; }); });
     const svL = Object.entries(svc).sort((a, b) => b[1].r - a[1].r), svMx = svL.length ? svL[0][1].r : 0;
     v.anaSvc = svL.map(([k, x]) => ({ name: k, orders: num(x.n), revenue: inr(Math.round(x.r)), share: pc(x.r, rev), avg: per(x.r, x.n), w: W(x.r, svMx) }));
     const co = {}; CL.forEach(c => { const t = co[c.country] = co[c.country] || { c: 0, n: 0, r: 0, rp: 0 }; t.c++; t.n += c.n; t.r += c.ltv; if (c.n > 1) t.rp++; });
@@ -5746,10 +5780,10 @@ class ComponentBase extends HRMix {
       const SF = SF0.filter(st => !junk(st) && !(st.left && (act.has(nk(st.name)) || (!OS.some(x => x.bde === st.id) && !PENQ.some(q => q.by === st.id))))); const lnk = new Set(((d.puttur || {}).enquiries || []).filter(q => q.orderId && !q.deleted).map(q => q.orderId)); const PADS = ((d.puttur || {}).ads || []).filter(x => x && x.date && inR(x)), padOf = L => L.reduce((s2, x) => s2 + (+x.aed || 0) * AD_UAE, 0);
       v._anaStaffIds = SF.map(st => st.id); const oneM = RG.from.slice(0, 7) === RG.to.slice(0, 7); v.anaAgents = SF.map(st => { const S = this.putStaff(st.id, RG.from, RG.to, d), o = S.os, r = S.billed, n = cnt(o), fe = S.fromEnq, dr = S.direct, aL = PADS.filter(x => x.staff === st.id), A = padOf(aL); return { name: st.name, sales: num(n) + (o.length ? ' · ' + num(fe) + ' from enquiries' + (dr ? ', ' + num(dr) + ' direct' : '') : ''), revenue: inr(r), ad: aL.length ? inr(Math.round(A)) : 'Not recorded', enq: num(S.enquiries), _col: S.collected, _n: S.orders, _pct: oneM ? S.pct : null, col: inr(S.collected), due: S.due ? inr(S.due) + ((k => ' · ' + num(k) + (k === 1 ? ' order' : ' orders'))(S.live.filter(x => x.pay === 'PARTIAL').length)) : inr(0), dueC: S.due ? '#a3321f' : '#2c3e50', tgt: inr(S.target) + (oneM ? '' : ' a month'), ach: oneM ? S.pct + '%' : 'Pick one month', bar: oneM ? Math.min(100, S.pct) : 0, hasTgt: true, cps: !aL.length ? 'Not recorded' : n ? inr(Math.round(A / n)) : inr(Math.round(A)) + ' · no sales', conv: S.convPct != null ? S.convPct.toFixed(1) + '% · ' + num(S.converted) : (S.converted ? num(S.converted) + ' converted' : '–'), roas: A ? (r / A).toFixed(2) + '×' : '–', rc: A && r / A < 1 ? '#a3321f' : A ? '#1e6b3f' : '#2c3e50', rbg: A && r / A < 1 ? '#fdecea' : A ? '#e8f4ec' : '#f1f3f6', aov: per(r, n) }; });
       const unA = PADS.filter(x => !x.staff || !SF.some(st => st.id === x.staff)); if (unA.length) { const A = padOf(unA); v.anaAgents.push({ name: 'Office / campaign (not linked to a consultant)', sales: '–', revenue: '–', hasTgt: false, ad: inr(Math.round(A)), enq: num(enqOf(unA)), cps: '–', conv: '–', roas: '–', rc: '#2c3e50', rbg: '#f1f3f6', aov: '–' }); } }
-    else v.anaAgents = (d.agents || []).map(a => { const o = OS.filter(x => x.agent === a[0]), ax = AD.filter(x => x.agent === a[0]), r = o.reduce((s2, x) => s2 + rv(x), 0), ads2 = adOf(ax), n = cnt(o), e = enqOf(ax); return { r, row: { name: agentLabel(a[0]), sales: num(n), revenue: inr(r), ad: inr(Math.round(ads2)), enq: num(e), cps: per(ads2, n), conv: pc(n, e), roas: ads2 ? (r / ads2).toFixed(2) + '×' : '–', rc: ads2 && r / ads2 < 1 ? '#a3321f' : '#1e6b3f', rbg: ads2 && r / ads2 < 1 ? '#fdecea' : '#e8f4ec', aov: per(r, n) } }; }).filter(x => x.r || x.row.enq !== '0').sort((a, b) => b.r - a.r).map(x => x.row);
-    const months = [...new Set([...OS.map(o => o.date.slice(0, 7)), ...AD.map(x => x.date.slice(0, 7))])].filter(m => PUT || m <= iso(new Date()).slice(0, 7)).sort(), firstOf = {}; CL.forEach(c => { const m = c.first.slice(0, 7); firstOf[m] = (firstOf[m] || 0) + 1; });
-    v.anaMonths = months.map(m => { const o = OS.filter(x => x.date.startsWith(m)), ax = AD.filter(x => x.date.startsWith(m)), r = o.reduce((a, x) => a + rv(x), 0), a2 = adOf(ax), n = cnt(o), e = PUT ? PENQ.filter(q => q.date.startsWith(m)).length : enqOf(ax); return { rr: r, short: MN[+m.slice(5) - 1], month: MN[+m.slice(5) - 1] + ' ' + m.slice(0, 4), sales: num(n), revenue: inr(r), ...(PUT ? (() => { const pa = ((d.puttur || {}).ads || []).filter(x => x && x.date && x.date.startsWith(m)), A = pa.reduce((s2, x) => s2 + (+x.aed || 0) * AD_UAE, 0); return { ad: pa.length ? inr(Math.round(A)) : 'Not recorded', cps: !pa.length ? 'Not recorded' : n ? inr(Math.round(A / n)) : '–' }; })() : { ad: inr(Math.round(a2)), cps: !a2 ? '–' : per(a2, n) }), enq: num(e), conv: PUT ? (() => { const E0 = ((d.puttur || {}).enquiries || []).filter(q => !q.deleted), bo = new Map(E0.filter(q => q.orderId).map(q => [q.orderId, q.id])), cv = new Set(o.filter(x => !x.summary && x.pay !== 'REFUNDED').map(x => x.enqId || bo.get(x.id) || '').filter(Boolean)).size; return e ? (cv / e * 100).toFixed(1) + '%' : '–'; })() : e ? Math.min(100, n / e * 100).toFixed(1) + '%' : '–', aov: per(r, n), fresh: num(firstOf[m] || 0) }; });
-    const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], wd = WD.map(() => ({ n: 0, r: 0 })); real.forEach(o => { const t = wd[new Date(o.date + 'T12:00:00').getDay()]; t.n++; t.r += rv(o); }); const wdMx = Math.max(...wd.map(x => x.r));
+    else v.anaAgents = (d.agents || []).map(a => { const o = OS.filter(x => x.agent === a[0]), ax = AD.filter(x => x.agent === a[0]), r = OSX.filter(x => x.agent === a[0]).reduce((s2, x) => s2 + rv(x), 0), ads2 = adOf(ax), n = cnt(o), e = enqOf(ax); return { r, row: { name: agentLabel(a[0]), sales: num(n), revenue: inr(r), ad: inr(Math.round(ads2)), enq: num(e), cps: per(ads2, n), conv: pc(n, e), roas: ads2 ? (r / ads2).toFixed(2) + '×' : '–', rc: ads2 && r / ads2 < 1 ? '#a3321f' : '#1e6b3f', rbg: ads2 && r / ads2 < 1 ? '#fdecea' : '#e8f4ec', aov: per(r, n) } }; }).filter(x => x.r || x.row.enq !== '0').sort((a, b) => b.r - a.r).map(x => x.row);
+    const months = [...new Set([...OSX.map(o => o.date.slice(0, 7)), ...AD.map(x => x.date.slice(0, 7))])].filter(m => PUT || m <= iso(new Date()).slice(0, 7)).sort(), firstOf = {}; CL.forEach(c => { const m = c.first.slice(0, 7); firstOf[m] = (firstOf[m] || 0) + 1; });
+    v.anaMonths = months.map(m => { const o = OS.filter(x => x.date.startsWith(m)), ax = AD.filter(x => x.date.startsWith(m)), r = OSX.filter(x => x.date.startsWith(m)).reduce((a, x) => a + rv(x), 0), a2 = adOf(ax), n = cnt(o), e = PUT ? PENQ.filter(q => q.date.startsWith(m)).length : enqOf(ax); return { rr: r, short: MN[+m.slice(5) - 1], month: MN[+m.slice(5) - 1] + ' ' + m.slice(0, 4), sales: num(n), revenue: inr(r), ...(PUT ? (() => { const pa = ((d.puttur || {}).ads || []).filter(x => x && x.date && x.date.startsWith(m)), A = pa.reduce((s2, x) => s2 + (+x.aed || 0) * AD_UAE, 0); return { ad: pa.length ? inr(Math.round(A)) : 'Not recorded', cps: !pa.length ? 'Not recorded' : n ? inr(Math.round(A / n)) : '–' }; })() : { ad: inr(Math.round(a2)), cps: !a2 ? '–' : per(a2, n) }), enq: num(e), conv: PUT ? (() => { const E0 = ((d.puttur || {}).enquiries || []).filter(q => !q.deleted), bo = new Map(E0.filter(q => q.orderId).map(q => [q.orderId, q.id])), cv = new Set(o.filter(x => !x.summary && x.pay !== 'REFUNDED').map(x => x.enqId || bo.get(x.id) || '').filter(Boolean)).size; return e ? (cv / e * 100).toFixed(1) + '%' : '–'; })() : e ? Math.min(100, n / e * 100).toFixed(1) + '%' : '–', aov: per(r, n), fresh: num(firstOf[m] || 0) }; });
+    const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], wd = WD.map(() => ({ n: 0, r: 0 })); real.forEach(o => { const t = wd[new Date(o.date + 'T12:00:00').getDay()]; t.n++; t.r += rvO(o); }); const wdMx = Math.max(...wd.map(x => x.r));
     v.anaDays = WD.map((n, i) => ({ name: n, orders: num(wd[i].n), revenue: inr(wd[i].r), w: W(wd[i].r, wdMx) }));
     const hr = Array.from({ length: 6 }, () => ({ n: 0 })), HL = ['12am–4am', '4am–8am', '8am–12pm', '12pm–4pm', '4pm–8pm', '8pm–12am']; real.forEach(o => { if (o.payAt) hr[Math.floor(new Date(o.payAt).getHours() / 4)].n++; }); const hrMx = Math.max(...hr.map(x => x.n));
     v.anaHours = HL.map((n, i) => ({ name: n, orders: num(hr[i].n), share: pc(hr[i].n, real.length), w: W(hr[i].n, hrMx) }));
@@ -5769,7 +5803,7 @@ class ComponentBase extends HRMix {
     v.anaCountryMore = v.anaCountry.length > 10 ? '+ ' + (v.anaCountry.length - 10) + ' more countries' : ''; v.anaHasCountryMore = v.anaCountry.length > 10;
     v.anaDays = v.anaDays.map(r => ({ ...r, meta: r.orders + (String(r.orders) === '1' ? ' order' : ' orders') })); v.anaHours = v.anaHours.map(r => ({ ...r, meta: r.share + ' of orders' }));
     v.anaCust = v.anaCust.map(c => ({ ...c, meta: c.orders + (c.orders === '1' ? ' order' : ' orders') + ' · ' + c.first + (c.first !== c.last ? ' → ' + c.last : ''), sub: [c.services, c.agent].filter(Boolean).join(' · ') }));
-    const bestAg = (d.agents || []).map(a => { const o = OS.filter(x => x.agent === a[0]), ax = AD.filter(x => x.agent === a[0]), r = o.reduce((s2, x) => s2 + rv(x), 0), A = adOf(ax); return { a: a[0], n: cnt(o), ro: A ? r / A : 0 }; }).filter(x => x.n >= 20).sort((a, b) => b.ro - a.ro)[0];
+    const bestAg = (d.agents || []).map(a => { const o = OS.filter(x => x.agent === a[0]), ax = AD.filter(x => x.agent === a[0]), r = OSX.filter(x => x.agent === a[0]).reduce((s2, x) => s2 + rv(x), 0), A = adOf(ax); return { a: a[0], n: cnt(o), ro: A ? r / A : 0 }; }).filter(x => x.n >= 20).sort((a, b) => b.ro - a.ro)[0];
     const bestM = v.anaMonths.slice().sort((a, b) => b.rr - a.rr)[0];
     v.anaHi = [
       { label: 'Top service', value: svL[0] ? svL[0][0] : '–', sub: svL[0] ? inr(Math.round(svL[0][1].r)) + ' · ' + pc(svL[0][1].r, rev) + ' of revenue' : '', bg: '#eef2fa', fg: '#042d7c' },
@@ -5831,7 +5865,7 @@ class ComponentBase extends HRMix {
   accountsVals(v) {
     const s = this.state, d = { ...s.data, orders: s.data.orders.filter(o => o.branch !== 'puttur') }, RG = rangeOf(s, istToday(), 'month'), inR = x => x.date >= RG.from && x.date <= RG.to;
     Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch', 'showMonth'].includes(k)) v[k] = false; });
-    const trade = (pred) => AG.reduce((acc, a) => { const g = agg(d.orders.filter(o => o.agent === a[0] && pred(o)), d.ads.filter(x => x.agent === a[0] && pred(x)), a[4]); ['revenue', 'adINR', 'mcost', 'share', 'company'].forEach(k => acc[k] += g[k]); return acc; }, { revenue: 0, adINR: 0, mcost: 0, share: 0, company: 0 });
+    const trade = (pred) => AG.reduce((acc, a) => { const g = agg(PR(d.orders).filter(o => o.agent === a[0] && pred(o)), d.ads.filter(x => x.agent === a[0] && pred(x)), a[4]); ['revenue', 'adINR', 'mcost', 'share', 'company'].forEach(k => acc[k] += g[k]); return acc; }, { revenue: 0, adINR: 0, mcost: 0, share: 0, company: 0 });
     const exIn = pred => (d.expenses || []).filter(pred), cat = e => expCat(e);
     const salKind = n => { const t = (n || '').toUpperCase(); if (/SHARE PAID TO AGENT/.test(t)) return null; if (/^DIYA (M COST )?PAID$/.test(t.trim()) || /DIYA M ?COST/.test(t)) return 'diya'; if (/SAL+A?R[YI]|SALERY|SALRY/.test(t)) return 'staff'; return null; };
     const ALIAS = { 'ISHAFANA': 'Fathimath Ishfana', 'ISHFANA': 'Fathimath Ishfana', 'ISHFA': 'Fathimath Ishfana', 'MUYEENA': 'Hafsath Muyeena', 'MUSINA': 'Musaina', 'AYSHATH MUSAINA': 'Musaina', 'MUSAINA': 'Musaina', 'SHAHANAN': 'Shahana', 'FAKRU': 'Fakru · video editor', 'IRFAD': 'Irfad · video editor', 'HISHAM': 'Hisham · video editor' };
@@ -5905,7 +5939,7 @@ class ComponentBase extends HRMix {
       accReport.secs = [SEC('Expenses by category · ' + RG.label, 'Ad spend is not here: it is already taken out with each agent\'s daily ads.', [H_('Category', 'left'), H_('Entries'), H_('Amount'), H_('Share')], all.map(([k, n, a]) => [L_(k === 'Bill Payment' ? 'Bills' : k, { fw: '700' }), C_(num(n)), C_(inr(a), { fw: '700' }), C_(tot ? (a / tot * 100).toFixed(1) + '%' : '–')]), [L_('Total', { fw: '900' }), C_(num(all.reduce((a, x) => a + x[1], 0)), { fw: '900' }), C_(inr(tot), { fw: '900' }), C_('100%', { fw: '900' })]),
         ...Object.entries(by).filter(([k]) => k !== 'Salary').sort((a, b) => b[1].reduce((s2, e) => s2 + e.amount, 0) - a[1].reduce((s2, e) => s2 + e.amount, 0)).map(([k, L]) => SEC(k === 'Bill Payment' ? 'Bills' : k, L.length + ' entries', [H_('Date', 'left'), H_('Paid to / for', 'left'), H_('Paid by', 'left'), H_('Amount')], L.slice().sort((a, b) => a.date.localeCompare(b.date)).map(e => [L_(fD(e.date) + ' ' + e.date.slice(0, 4)), L_(tc(e.name)), L_(e.paidBy || '–'), C_(inr(e.amount))]), [L_('Total', { fw: '900' }), L_(''), L_(''), C_(inr(L.reduce((a, e) => a + e.amount, 0)), { fw: '900' })]))]; }
     if (tab === 'daybook') { const DB = {}; const dd = k => DB[k] = DB[k] || { s: 0, n: 0, a: 0, t: 0, e: 0 };
-      d.orders.filter(o => inR(o) && !o.branch).forEach(o => { const x = dd(o.date); x.s += o.pay === 'REFUNDED' ? 0 : (+o.price || 0); x.n += o.qty != null ? o.qty : 1; });
+      PR(d.orders).filter(o => inR(o) && !o.branch).forEach(o => { const x = dd(o.date); x.s += o.pay === 'REFUNDED' ? 0 : (+o.price || 0); x.n += o.qty != null ? o.qty : 1; }); /* revenue on the day money came in (3 Dec) */
       (d.ads || []).filter(x => inR(x) && !x.branch).forEach(a => { dd(a.date).a += (+a.aed || 0) * 29.4; });
       TRr.forEach(t => { dd(t.date).t += t.amount; }); othEx.forEach(e => { dd(e.date).e += e.amount; }); salEntries(inR).forEach(x => { dd(x.date).e += x.amount; });
       const days = Object.keys(DB).filter(k => k <= iso(new Date())).sort().reverse(), sm = k => days.reduce((a, x) => a + DB[x][k], 0);
@@ -6892,7 +6926,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1796284355974';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1796299643950';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return; if (this.state.dialog) return; if (LIVE_MODE && (this._pushing || this.state.liveUnsaved || (this._lastPushed && this.state.data && this._lastPushed !== this.state.data))) { this.outboxSave(this._lastPushed, this.state.data);
           // A save that keeps failing (e.g. a refused change re-sent in a loop) used to block the update forever, so the fixed build never arrived. After 3 tries, reload anyway: unsaved changes are in this device's outbox and are saved again after the reload.
           this._verWait = (this._verWait || 0) + 1; if (this._verWait < 3) { this.livePush(); return; } } this.toast('Updating to the latest version…'); setTimeout(() => { try { location.reload(); } catch (e) {} }, 1500); }).catch(() => {});
@@ -6990,7 +7024,7 @@ class AppCore extends PayFromMix {
     const inB = it => brK === 'all' || (brK === 'puttur' ? it.o.branch === 'puttur' : it.o.branch !== 'puttur');
     const list = payChecks(d, tab).filter(inB), pend = payChecks(d, 'pending').filter(inB), allPend = payChecks(d, 'pending');
     const P = putOf(d), who = o => o.branch === 'puttur' ? 'Puttur · ' + tc(((P.staff || []).find(st => st.id === o.bde) || {}).name || 'consultant') : agentLabel(o.agent);
-    const setSt = (it, st) => this.setData(dd => ({ ...dd, orders: dd.orders.map(q => !(q.id === it.o.id || (it.part === 'first' && it.o.payGroup && q.payGroup === it.o.payGroup)) ? q : it.part === 'first' ? { ...q, proofStatus: st, proofBy: u.id, proofAt: Date.now() } : { ...q, balanceProofStatus: st, balanceProofBy: u.id, balanceProofAt: Date.now() }) }));
+    const setSt = (it, st) => this.proofSet(it, { Status: st, By: u.id, At: Date.now() }, st === 'confirmed' ? 'Confirmed' : st === 'rejected' ? 'Rejected' : st);
     const sum = (L, vv) => L.filter(p => !vv || p.via === vv).reduce((x, p) => x + p.amount, 0), cnt = (L, vv) => L.filter(p => p.via === vv).length;
     const nB = k => allPend.filter(it => k === 'all' || (k === 'puttur' ? it.o.branch === 'puttur' : it.o.branch !== 'puttur')).length;
     Object.assign(v, { title: 'Payment checks', isConfirmPage: true, hasKpis: true,
@@ -7062,7 +7096,7 @@ class AppCore extends PayFromMix {
     const dim = ym => new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate(), pad2 = n => String(n).padStart(2, '0');
     const calc = (a, b) => { const inR = x => x && x >= a && x <= b;
       const cOS = d.orders.filter(o => !o.branch && inR(o.date)), cAD = d.ads.filter(x => inR(x.date));
-      const rows = AG.map(ag => ({ a: ag, g: agg(cOS.filter(o => o.agent === ag[0]), cAD.filter(x => x.agent === ag[0]), ag[4]) }));
+      const cR = PR(d.orders).filter(o => !o.branch && inR(o.date)), rows = AG.map(ag => ({ a: ag, g: agg(cR.filter(o => o.agent === ag[0]), cAD.filter(x => x.agent === ag[0]), ag[4]) }));
       const C = rows.reduce((t, r) => { ['sales', 'revenue', 'adINR', 'enq', 'company', 'share', 'mcost'].forEach(k => t[k] += r.g[k] || 0); return t; }, { sales: 0, revenue: 0, adINR: 0, enq: 0, company: 0, share: 0, mcost: 0 });
       const pOS = d.orders.filter(o => o.branch === 'puttur' && inR(o.date)), pAD = (P.ads || []).filter(x => inR(x.date)), pEX = (P.expenses || []).filter(e => inR(e.date));
       const rv = o => o.pay === 'REFUNDED' ? 0 : (+o.price || 0), pd = o => o.pay === 'REFUNDED' ? 0 : (+o.paid || 0);
@@ -7193,12 +7227,17 @@ const PROOF_MAX = 3;
 // Every screenshot for one payment. proof = first (all older code and orders), proofs = all of them when there are more.
 const proofItems = (o, part, label) => { const L = proofsOf(o, part); return L.map((img, i) => ({ label: label + (L.length > 1 ? ' · screenshot ' + (i + 1) + ' of ' + L.length : ''), img })); };
 const proofThumb = (o, part) => { const L = proofsOf(o, part); return React.createElement('span', { style: { position: 'relative', display: 'block', width: '100%', height: '100%' } }, React.createElement('img', { src: L[0], alt: '', style: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' } }), L.length > 1 ? React.createElement('span', { style: { position: 'absolute', right: 3, bottom: 3, background: '#042d7c', color: '#fff', fontSize: 11, fontWeight: 800, borderRadius: 999, padding: '2px 6px', lineHeight: 1.2 } }, '×' + L.length) : null); };
-const proofsOf = (o, part) => { if (!o) return []; if (part === 'balance') return [o.balanceProof].filter(Boolean); const L = Array.isArray(o.proofs) ? o.proofs.filter(Boolean) : []; return L.length > 1 && L[0] === o.proof ? L : [o.proof].filter(Boolean); };
+/* A balance instalment shown as a payment item: the order with that instalment's account, screenshot and check fields (3 Dec). */
+const balView = (o, b) => { const v = { ...o, payGroup: undefined, via: b.via, payAt: b.at, proof: b.proof || null, proofs: b.proofs }; Object.keys(o).forEach(k => { if (/^proof[A-Z]/.test(k)) delete v[k]; }); Object.keys(b).forEach(k => { if (/^proof[A-Z]/.test(k)) v[k] = b[k]; }); v._balId = b.id; return v; };
+const proofsOf = (o, part) => { if (!o) return []; if (String(part || '').startsWith('b:')) { const b = (o.bals || []).find(x => 'b:' + x.id === part); if (!b) return []; const L = Array.isArray(b.proofs) ? b.proofs.filter(Boolean) : []; return L.length > 1 && L[0] === b.proof ? L : [b.proof].filter(Boolean); } if (part === 'balance') return [o.balanceProof].filter(Boolean); const L = Array.isArray(o.proofs) ? o.proofs.filter(Boolean) : []; return L.length > 1 && L[0] === o.proof ? L : [o.proof].filter(Boolean); };
 class V3A extends AppCore {
   meLabel() { const u = this.state.user || {}, lp = this.state.liveProfile; if (u.role === 'sales') return agentLabel(u.id); if (lp && lp.full_name) return lp.full_name; const a = Object.values(ACCOUNTS).find(x => x.id === u.id && x.role === u.role); return (a && a.name) || tc(u.id || 'Management'); }
-  proofItem(ref) { const o = ((this.state.data || {}).orders || []).find(x => x.id === (ref && ref.oid)); if (!o) return null; const part = ref.part === 'balance' ? 'balance' : 'first';
+  proofItem(ref) { const o = ((this.state.data || {}).orders || []).find(x => x.id === (ref && ref.oid)); if (!o) return null; if (String(ref.part || '').startsWith('b:')) { const b = (o.bals || []).find(x => 'b:' + x.id === ref.part); return b ? { o: balView(o, b), part: ref.part, via: b.via, amount: +b.amt || 0, proof: b.proof } : null; } const part = ref.part === 'balance' ? 'balance' : 'first';
     return { o, part, via: part === 'balance' ? o.balanceVia : o.via, amount: part === 'balance' ? o.price - firstAmt(o) : firstAmt(o), proof: part === 'balance' ? o.balanceProof : o.proof }; }
   proofSet(it, fields, what, msg) { const K = pfK(it.part), now = Date.now(), me = this.meLabel();
+    if (String(it.part || '').startsWith('b:')) { /* a balance instalment: write on that instalment only */
+      this.setData(dd => ({ ...dd, orders: dd.orders.map(q => q.id !== it.o.id ? q : { ...q, bals: (q.bals || []).map(b => { if ('b:' + b.id !== it.part) return b; const n = { ...b }; Object.entries(fields).forEach(([k, val]) => { const key = k === 'via' ? 'via' : k === 'img' ? 'proof' : k === 'imgs' ? 'proofs' : 'proof' + k; if (val === undefined) delete n[key]; else n[key] = val; }); if (fields.By) n.proofByName = me; n.proofHist = [...(b.proofHist || []), { at: now, by: me, st: n.proofStatus || '', what: what || '' }].slice(-20); return n; }) }) }));
+      if (msg) this.toast(msg); return; }
     this.setData(dd => ({ ...dd, orders: dd.orders.map(q => { if (!(q.id === it.o.id || (it.part === 'first' && it.o.payGroup && q.payGroup === it.o.payGroup))) return q;
       const n = { ...q }; Object.entries(fields).forEach(([k, val]) => { const key = k === 'via' ? (it.part === 'balance' ? 'balanceVia' : 'via') : k === 'img' ? K : k === 'imgs' ? 'proofs' : K + k; if (val === undefined) delete n[key]; else n[key] = val; });
       if (fields.By) n[K + 'ByName'] = me;
@@ -7286,7 +7325,8 @@ class V3A extends AppCore {
     const pc = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '–', per = (a, b) => b ? inr(Math.round(a / b)) : '–', yr = x => +x.slice(8, 10) + ' ' + MN[+x.slice(5, 7) - 1] + ' ' + x.slice(0, 4);
     const P = putOf(d), OS = d.orders.filter(o => inR(o) && (PUT ? o.branch === 'puttur' : !o.branch)), real = OS.filter(o => !o.summary), live = real.filter(o => o.pay !== 'REFUNDED');
     const ADS = PUT ? (P.ads || []).filter(inR) : (d.ads || []).filter(x => inR(x) && !x.branch), RATE = PUT ? AD_UAE : 29.4, adA = x => (+x.aed || 0) * RATE;
-    const rev = sum(OS, rv), sales = cnt(OS), collected = sum(live, o => o.paid), billedLive = sum(live, o => o.price), due = sum(live.filter(o => o.pay === 'PARTIAL'), o => Math.max(0, (+o.price || 0) - (+o.paid || 0)));
+    const OSR = PUT ? OS : PR(d.orders).filter(o => inR(o) && !o.branch); /* Cloud: money received on the day it came in (3 Dec) */
+    const rev = sum(OSR, rv), sales = cnt(OS), collected = PUT ? sum(live, o => o.paid) : rev, billedLive = sum(live, o => o.price), due = PUT ? sum(live.filter(o => o.pay === 'PARTIAL'), o => Math.max(0, (+o.price || 0) - (+o.paid || 0))) : sum(live.filter(o => !o.summary), o => Math.max(0, (+o.price || 0) - collectedOf(o)));
     const refunds = real.filter(o => o.pay === 'REFUNDED'), refVal = sum(refunds, o => o.price), partials = live.filter(o => o.pay === 'PARTIAL').length, adT = sum(ADS, adA), msgs = sum(ADS, x => x.messages);
     const E0 = (P.enquiries || []).filter(q => !q.deleted), bo = new Map(E0.filter(q => q.orderId).map(q => [q.orderId, q.id])), EM = new Map(E0.map(q => [q.id, q])), enqOf = o => o.enqId || bo.get(o.id) || '';
     const PENQ = PUT ? E0.map(q => ({ ...q, date: q.createdAt ? istDay(q.createdAt) : (q.date || '') })).filter(inR) : [], enqN = PUT ? PENQ.length : msgs;
@@ -7294,8 +7334,8 @@ class V3A extends AppCore {
     const days = Math.round((new Date(to + 'T12:00:00') - new Date(from + 'T12:00:00')) / 864e5) + 1, byDay = days <= 62;
     const keys = []; if (byDay) { for (let x = from; x <= to; x = dAddG(x, 1)) keys.push(x); } else { for (let m = from.slice(0, 7); m <= to.slice(0, 7); m = ymAdd(m, 1)) keys.push(m); }
     const kOf = x => byDay ? x : x.slice(0, 7), lab = k => byDay ? +k.slice(8, 10) + ' ' + MN[+k.slice(5, 7) - 1] : MN[+k.slice(5, 7) - 1] + ' ' + k.slice(2, 4);
-    const ser = keys.map(k => { const o = OS.filter(x => kOf(x.date) === k), lv = o.filter(x => !x.summary && x.pay !== 'REFUNDED'), e = PUT ? PENQ.filter(q => kOf(q.date) === k).length : sum(ADS.filter(x => kOf(x.date) === k), x => x.messages);
-      const c0 = PUT ? new Set(lv.map(enqOf).filter(Boolean)).size : cnt(o); return { k, rev: sum(o, rv), sales: cnt(o), ad: sum(ADS.filter(x => kOf(x.date) === k), adA), enq: e, conv: e ? c0 / e * 100 : 0, col: sum(lv, x => x.paid) }; });
+    const ser = keys.map(k => { const o = OS.filter(x => kOf(x.date) === k), oR = OSR.filter(x => kOf(x.date) === k), lv = o.filter(x => !x.summary && x.pay !== 'REFUNDED'), e = PUT ? PENQ.filter(q => kOf(q.date) === k).length : sum(ADS.filter(x => kOf(x.date) === k), x => x.messages);
+      const c0 = PUT ? new Set(lv.map(enqOf).filter(Boolean)).size : cnt(o); return { k, rev: sum(oR, rv), sales: cnt(o), ad: sum(ADS.filter(x => kOf(x.date) === k), adA), enq: e, conv: e ? c0 / e * 100 : 0, col: PUT ? sum(lv, x => x.paid) : sum(oR, rv) }; });
     const checks = [], chk = (ok, label) => checks.push({ ok, label });
     chk(inr(rev) === (A.kpis && A.kpis[0] && A.kpis[0].value), 'Revenue ' + inr(rev) + ' is the same figure Business analysis shows for these dates.');
     chk(Math.round(sum(ser, x => x.rev)) === Math.round(rev), 'Revenue by ' + (byDay ? 'day' : 'month') + ' adds up to the total.');
@@ -7559,16 +7599,16 @@ class V3C extends V3B {
     const T0 = iso(new Date()), mS = T0.slice(0, 8) + '01', lmE = dAddG(mS, -1), lmS = lmE.slice(0, 8) + '01', R = s.agR || { k: 'month' };
     const first = d.orders.filter(o => o.agent === c).reduce((m, o) => o.date && o.date < m ? o.date : m, T0);
     let A = mS, B = T0; if (R.k === 'lastmonth') { A = lmS; B = lmE; } else if (R.k === 'all') { A = first; } else if (R.k === 'week') A = dAddG(T0, -6); else if (R.k === 'today') A = T0; else if (R.k === 'yesterday') A = B = dAddG(T0, -1); else if (R.k === 'custom') { A = R.from || mS; B = R.to || T0; if (A > B) A = B; }
-    const inR = x => x.date >= A && x.date <= B, os = d.orders.filter(o => o.agent === c && inR(o)), ads = d.ads.filter(x => x.agent === c && inR(x)), g = agg(os, ads, A0[4]);
+    const inR = x => x.date >= A && x.date <= B, os = d.orders.filter(o => o.agent === c && inR(o)), ads = d.ads.filter(x => x.agent === c && inR(x)), osR = PR(d.orders).filter(o => o.agent === c && inR(o)), g = agg(osR, ads, A0[4]); /* money received in the dates (3 Dec) */
     const real = os.filter(o => !o.summary), live = real.filter(o => o.pay !== 'REFUNDED');
     const adIn0 = ads.reduce((a, x) => a + (typeof adIn === 'function' ? adIn(x) * GST_IN : 0), 0), adUa0 = ads.reduce((a, x) => a + (typeof adUae === 'function' ? adUae(x) * AD_UAE : 0), 0);
     const rates = [...new Set(os.map(o => o.t || ''))].map(t => t === 'M0' ? 0 : t && t[0] === 'D' ? +t.slice(1) : t === 'L' ? null : A0[4]).filter(x => x != null).sort((x, y) => x - y);
     const pc = x => Math.round(x * 100) + '%', rateTxt = !rates.length ? pc(A0[4]) : rates.length === 1 ? pc(rates[0]) : pc(rates[0]) + '–' + pc(rates[rates.length - 1]);
     const disc = real.reduce((a, o) => a + (+o.discount || 0), 0), discN = real.filter(o => +o.discount > 0).length, top = real.reduce((a, o) => a + (+o.topup || 0), 0);
-    const due = real.filter(o => o.pay === 'PARTIAL').reduce((a, o) => a + Math.max(0, (+o.price || 0) - (+o.paid || 0)), 0), dueN = real.filter(o => o.pay === 'PARTIAL').length;
+    const ovA = live.reduce((a, o) => a + (+o.price || 0), 0), due = real.filter(o => o.pay === 'PARTIAL').reduce((a, o) => a + Math.max(0, (+o.price || 0) - collectedOf(o)), 0), dueN = real.filter(o => o.pay === 'PARTIAL').length;
     const fg = n => n < 0 ? '#b42318' : '#2c3e50', RL = { today: 'Today', yesterday: 'Yesterday', week: 'Last 7 days', month: 'This month', lastmonth: 'Last month', all: 'All time', custom: 'Picked dates' }[R.k] || 'This month';
     const kp = [
-      { label: 'Total generated', value: inr(g.revenue), sub: num(g.sales) + ' orders · refunds count ₹0' }, { label: 'Ad spend', value: inr(g.adINR), sub: 'India ' + inr(adIn0) + ' (incl. GST) · UAE ' + inr(adUa0) + ' (AED × 29.4)' },
+      { label: 'Revenue received', value: inr(g.revenue), sub: num(g.sales) + ' orders · order value ' + inr(ovA) + (due ? ' · ' + inr(due) + ' pending' : '') }, { label: 'Ad spend', value: inr(g.adINR), sub: 'India ' + inr(adIn0) + ' (incl. GST) · UAE ' + inr(adUa0) + ' (AED × 29.4)' },
       { label: 'Net', value: inr(g.net), sub: 'Revenue − ad spend', fg: fg(g.net) }, { label: 'M-cost', value: inr(g.mcAll), sub: 'Net × ' + rateTxt + ' · rate saved on each order' },
       { label: 'Agent share', value: inr(g.share), sub: '50% of (net − M-cost)' }, { label: 'Company share', value: inr(g.company), sub: '50% of (net − M-cost), incl. trainer fund', fg: fg(g.company) },
       { label: 'Company income', value: inr(g.company + g.mcAll), sub: 'Company share + M-cost', fg: fg(g.company + g.mcAll) }, { label: 'Enquiries', value: num(g.enq), sub: g.enq ? (g.sales / g.enq * 10).toFixed(1) + ' sales per 10 enquiries' : '–' },
@@ -7576,11 +7616,11 @@ class V3C extends V3B {
       { label: 'Partial due', value: inr(due), sub: num(dueN) + ' orders still to collect', fg: due ? '#9a5b00' : '#2c3e50' } ].map(k => ({ fg: '#2c3e50', ...k }));
     const M = Math.max(1, g.revenue), P = x => Math.max(0, Math.min(100, x / M * 100)).toFixed(1) + '%';
     let at = g.revenue; const step = (label, val, bg) => { const l = at - val; const r = { label, v: '− ' + inr(val), left: P(Math.max(0, l)), width: P(Math.max(0, val)), bg, fg: '#2c3e50', fw: 400 }; at = l; return r; };
-    const wf = [{ label: 'Total generated', v: inr(g.revenue), left: '0%', width: P(g.revenue), bg: '#042d7c', fg: '#2c3e50', fw: 700 }, step('Ad spend', g.adINR, '#9a5b00'), step('M-cost', g.mcAll, '#5b3aa0'), step('Agent share', g.share, '#053ba0'),
+    const wf = [{ label: 'Revenue received', v: inr(g.revenue), left: '0%', width: P(g.revenue), bg: '#042d7c', fg: '#2c3e50', fw: 700 }, step('Ad spend', g.adINR, '#9a5b00'), step('M-cost', g.mcAll, '#5b3aa0'), step('Agent share', g.share, '#053ba0'),
       { label: 'Company share', v: inr(g.company), left: '0%', width: P(Math.max(0, g.company)), bg: g.company < 0 ? '#b42318' : '#11734b', fg: fg(g.company), fw: 700 }, { label: 'Company income', v: inr(g.company + g.mcAll), left: '0%', width: P(Math.max(0, g.company + g.mcAll)), bg: '#042d7c', fg: fg(g.company + g.mcAll), fw: 700 }];
     const dayN = Math.round((new Date(B + 'T00:00:00') - new Date(A + 'T00:00:00')) / 864e5) + 1, monthly = dayN > 62;
     const bucket = monthly ? (x => x.slice(0, 7)) : (x => x), keys = []; if (monthly) { let m = A.slice(0, 7); while (m <= B.slice(0, 7)) { keys.push(m); m = ymAdd(m, 1); } } else { for (let x = A; x <= B; x = dAddG(x, 1)) keys.push(x); }
-    const rv = {}; live.forEach(o => { const k = bucket(o.date); rv[k] = (rv[k] || 0) + (+o.price || 0); }); const mx = Math.max(1, ...keys.map(k => rv[k] || 0));
+    const rv = {}; osR.filter(o => !o.summary && o.pay !== 'REFUNDED').forEach(o => { const k = bucket(o.date); rv[k] = (rv[k] || 0) + (+o.price || 0); }); const mx = Math.max(1, ...keys.map(k => rv[k] || 0));
     const days = keys.map(k => ({ h: ((rv[k] || 0) / mx * 100).toFixed(1) + '%', bg: rv[k] ? '#042d7c' : '#e3e4e8', t: (monthly ? fMon(k) : fD(k)) + ' · ' + inr(rv[k] || 0) }));
     const fl = s.agF || 'all', FL = [['all', 'All', () => true], ['open', 'Not closed', o => o.status !== 'CLOSED' && o.pay !== 'REFUNDED'], ['PENDING', 'Not started', o => o.status === 'PENDING'], ['DRAFT SHARED', 'Draft shared', o => o.status === 'DRAFT SHARED'], ['CV SUBMITTED', 'CV submitted', o => o.status === 'CV SUBMITTED'], ['REVISION', 'Revision', o => o.status === 'REVISION'], ['CLOSED', 'Closed', o => o.status === 'CLOSED'], ['PARTIAL', 'Partial payment', o => o.pay === 'PARTIAL'], ['REFUNDED', 'Refunded', o => o.pay === 'REFUNDED']];
     const fn = (FL.find(x => x[0] === fl) || FL[0])[2], OL = real.filter(fn).sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0) || y.date.localeCompare(x.date)), N = s.agN || 30;
@@ -7589,10 +7629,10 @@ class V3C extends V3B {
     const chips = FL.map(([k, l, f]) => ({ label: l + ' · ' + num(real.filter(f).length), bg: fl === k ? '#042d7c' : '#fff', fg: fl === k ? '#fff' : '#2c3e50', bd: fl === k ? '#042d7c' : '#e3e4e8', pick: () => this.setState({ agF: k, agN: 30 }) }));
     const CS = cashOfG(d, c), cash = [{ k: 'Received in personal account', v: inr(CS.received) }, { k: '− Agent share', v: inr(CS.share) }, { k: '− Sent to the company (verified)', v: inr(CS.trVerified) }, { k: '− Sent, waiting for verification', v: inr(CS.trPending) }, { k: 'Still with the agent', v: inr(CS.pending), fw: 800, fg: CS.pending < 0 ? '#b42318' : CS.pending > 1000 ? '#9a5b00' : '#11734b' }].map(x => ({ fw: 400, fg: '#2c3e50', ...x }));
     const trs = (d.transfers || []).filter(t => t.agent === c).sort((x, y) => y.date.localeCompare(x.date)).slice(0, 6).map(t => ({ k: fD(t.date) + ' · ' + (t.to || t.note || 'Transfer'), v: inr(t.amount) + (t.status === 'pending' ? ' · pending' : t.status === 'rejected' ? ' · rejected' : ''), fg: t.status === 'rejected' ? '#b42318' : t.status === 'pending' ? '#9a5b00' : '#2c3e50' }));
-    const sv = {}; live.forEach(o => { const L = [...new Set(o.services || [])]; L.forEach(k => { const x = sv[k] = sv[k] || { n: 0, r: 0 }; x.n++; x.r += (+o.price || 0) / (L.length || 1); }); });
+    const sv = {}; live.forEach(o => { const L = [...new Set(o.services || [])]; L.forEach(k => { const x = sv[k] = sv[k] || { n: 0, r: 0 }; x.n++; x.r += collectedOf(o) / (L.length || 1); }); });
     const svc = Object.entries(sv).sort((x, y) => y[1].r - x[1].r).map(([k, x]) => ({ k: SVC_NICE[k] || tc(k), n: num(x.n), r: inr(x.r) }));
     const allO = d.orders.filter(o => o.agent === c), allA = d.ads.filter(x => x.agent === c), ms = [...new Set([...allO.map(o => o.date.slice(0, 7)), ...allA.map(a => a.date.slice(0, 7))])].sort().reverse();
-    const months = ms.map(m => { const go = agg(allO.filter(o => o.date.startsWith(m)), allA.filter(a => a.date.startsWith(m)), A0[4]); const rs0 = [...new Set(allO.filter(o => o.date.startsWith(m)).map(o => o.t || ''))].map(t => t === 'M0' ? 0 : t && t[0] === 'D' ? +t.slice(1) : t === 'L' ? null : A0[4]).filter(x => x != null);
+    const allR = PR(d.orders).filter(o => o.agent === c), months = ms.map(m => { const go = agg(allR.filter(o => o.date.startsWith(m)), allA.filter(a => a.date.startsWith(m)), A0[4]); const rs0 = [...new Set(allO.filter(o => o.date.startsWith(m)).map(o => o.t || ''))].map(t => t === 'M0' ? 0 : t && t[0] === 'D' ? +t.slice(1) : t === 'L' ? null : A0[4]).filter(x => x != null);
       return { m: fMon(m), n: num(go.sales), r: inr(go.revenue), a: inr(go.adINR), rate: rs0.length ? [...new Set(rs0.map(pc))].join(', ') : '–', mc: inr(go.mcAll), sh: inr(go.share), cs: inr(go.company), ci: inr(go.company + go.mcAll), fg: go.company < 0 ? '#b42318' : '#11734b' }; });
     const joined = A0[3] ? fD(serialDate(A0[3])) + ' ' + serialDate(A0[3]).slice(0, 4) : '–', ph = A0[2] || '–';
     const setR = r => this.setState({ agR: r, agN: 30 }), RK = [['today', 'Today'], ['yesterday', 'Yesterday'], ['week', '7 days'], ['month', 'This month'], ['lastmonth', 'Last month'], ['all', 'All time'], ['custom', 'Pick dates']];
@@ -7623,7 +7663,7 @@ class V3D extends V3C {
     else if (R.k === 'custom') { A = R.from || mS; B = R.to || T0; if (B > T0) B = T0; if (A > B) A = B; } else { A = B = Y; } return { A, B }; }
   ovData(A, B) { const d = this.state.data, P = putOf(d), inR = x => x && x >= A && x <= B, PS = (P.staff || []).filter(st => st.role === 'bde');
     const cOS = d.orders.filter(o => !o.branch && inR(o.date)), cAD = d.ads.filter(x => inR(x.date)), pOS = d.orders.filter(o => o.branch === 'puttur' && inR(o.date)), pAD = (P.ads || []).filter(x => inR(x.date));
-    const rows = AG.map(a => ({ a, g: agg(cOS.filter(o => o.agent === a[0]), cAD.filter(x => x.agent === a[0]), a[4]) }));
+    const cR = PR(d.orders).filter(o => !o.branch && inR(o.date)), rows = AG.map(a => ({ a, g: agg(cR.filter(o => o.agent === a[0]), cAD.filter(x => x.agent === a[0]), a[4]) }));
     const C = rows.reduce((t, r) => { ['sales', 'revenue', 'adINR', 'enq', 'company', 'share', 'mcAll', 'net'].forEach(k => t[k] += r.g[k] || 0); return t; }, { sales: 0, revenue: 0, adINR: 0, enq: 0, company: 0, share: 0, mcAll: 0, net: 0 });
     const rv = o => o.pay === 'REFUNDED' ? 0 : (+o.price || 0), pad2 = n => String(n).padStart(2, '0'), dim = ym => new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate();
     const Pu = { sales: pOS.length, revenue: pOS.reduce((x, o) => x + rv(o), 0), adINR: pAD.reduce((x, y) => x + (+y.aed || 0) * AD_UAE, 0), enq: pAD.reduce((x, y) => x + (+y.messages || 0), 0), expert: 0, bonus: 0, profit: 0 };
@@ -7851,17 +7891,17 @@ class V3H extends V3G {
     const oPre = os.filter(pre), aPre = ad.filter(pre), months = [...new Set([...oPre.map(o => mk(o.date)), ...aPre.map(x => mk(x.date))])].sort();
     const preRows = months.map(m => fr(ml(m), cut(agg(oPre.filter(o => mk(o.date) === m), aPre.filter(x => mk(x.date) === m), deal)))), gPre = cut(agg(oPre, aPre, deal));
     const recvPre = oPre.reduce((a, o) => a + personalAmt(o), 0), trPreL = tr.filter(t => pre(t) && t.status !== 'rejected').sort((x, y) => String(x.date).localeCompare(String(y.date))), trPre = trPreL.reduce((a, t) => a + (+t.amount || 0), 0), open = recvPre - gPre.sh - trPre;
-    const oP = os.filter(post), aP = ad.filter(post), gP = agg(oP, aP, deal), CH = { personal: 0, co: 0 };
+    const oP = os.filter(post), oR = PR(d.orders).filter(o => o.agent === c && post(o)), aP = ad.filter(post), gP = agg(oR, aP, deal), CH = { personal: 0, co: 0 }; /* from 2 Nov: revenue and share on money received, on the day it came in (3 Dec) */
     oP.forEach(o => { const ch = chAmt(o); Object.entries(ch).forEach(([k, x]) => { if (k === 'personal') CH.personal += x; else CH.co += x; }); });
-    const unpaid = Math.max(0, gP.revenue - CH.personal - CH.co), trP = tr.filter(post).sort((x, y) => String(x.date).localeCompare(String(y.date)));
+    const unpaid = oP.filter(o => !o.summary && o.pay !== 'REFUNDED').reduce((a, o) => a + Math.max(0, (+o.price || 0) - collectedOf(o)), 0), trP = tr.filter(post).sort((x, y) => String(x.date).localeCompare(String(y.date)));
     const ver = trP.filter(t => T_OK(t) && t.status !== 'rejected').reduce((a, t) => a + (+t.amount || 0), 0), pend = trP.filter(t => t.status === 'pending').reduce((a, t) => a + (+t.amount || 0), 0), rej = trP.filter(t => t.status === 'rejected').reduce((a, t) => a + (+t.amount || 0), 0);
     const now = open + CH.personal - gP.share - ver - pend, live = cashOfG(d, c).pending, diff = live - now;
-    const dates = [...new Set([...oP.map(o => o.date), ...aP.map(x => x.date), ...trP.filter(t => t.status !== 'rejected').map(t => t.date)])].sort();
-    let run = open; const led = dates.map(dt => { const od = oP.filter(o => o.date === dt), g = agg(od, aP.filter(x => x.date === dt), deal), inY = od.reduce((a, o) => a + personalAmt(o), 0), sent = trP.filter(t => t.date === dt && t.status !== 'rejected').reduce((a, t) => a + (+t.amount || 0), 0);
+    const pEv = oP.flatMap(o => payEvents(o).filter(e => e.via === 'personal' && e.amt)), dates = [...new Set([...oR.map(o => o.date), ...pEv.map(e => e.day), ...aP.map(x => x.date), ...trP.filter(t => t.status !== 'rejected').map(t => t.date)])].sort();
+    let run = open; const led = dates.map(dt => { const od = oR.filter(o => o.date === dt), g = agg(od, aP.filter(x => x.date === dt), deal), inY = pEv.filter(e => e.day === dt).reduce((a, e) => a + e.amt, 0), sent = trP.filter(t => t.date === dt && t.status !== 'rejected').reduce((a, t) => a + (+t.amount || 0), 0);
       run += inY - g.share - sent; return { date: dl(dt), n: num(g.sales), rev: inr(g.revenue), inY: inr(inY), ad: inr(g.adINR), sh: sg(g.share), shFg: fgS(g.share), sent: sent ? inr(sent) : '–', bal: sg(run) }; });
     const pc = r => (Math.round(r * 1000) / 10) + '%', rateOf = k => k === 'M0' ? 0 : k && k[0] === 'D' ? +k.slice(1) : k === 'L' ? null : deal;
-    const keys = [...new Set([...oP.map(o => o.t || ''), ...aP.map(x => x.t || '')])], L = (k, val, w, fg) => ({ k, v: val, w: w || 400, fg: fg || '#2c3e50' });
-    const how = keys.map(k => { const g0 = oP.filter(o => (o.t || '') === k), a0 = aP.filter(x => (x.t || '') === k), r = rateOf(k), rev = g0.reduce((a, o) => a + (o.pay === 'REFUNDED' ? 0 : (+o.price || 0)), 0), ads = a0.reduce((a, x) => a + (+x.aed || 0) * RATE, 0), ih = g0.reduce((a, o) => a + itHalf(o), 0), net = rev - ih - ads;
+    const keys = [...new Set([...oR.map(o => o.t || ''), ...aP.map(x => x.t || '')])], L = (k, val, w, fg) => ({ k, v: val, w: w || 400, fg: fg || '#2c3e50' });
+    const how = keys.map(k => { const g0 = oR.filter(o => (o.t || '') === k), a0 = aP.filter(x => (x.t || '') === k), r = rateOf(k), rev = g0.reduce((a, o) => a + (o.pay === 'REFUNDED' ? 0 : (+o.price || 0)), 0), ads = a0.reduce((a, x) => a + (+x.aed || 0) * RATE, 0), ih = g0.reduce((a, o) => a + itHalf(o), 0), net = rev - ih - ads;
       if (r == null) { const cm = g0.reduce((a, o) => a + (o.comm || 0), 0); return { title: 'Fixed commission orders', lines: [L('Revenue', inr(rev)), L('− Ad spend', inr(ads)), L('Your commission (fixed)', sg(cm), 800, fgS(cm))] }; }
       const mc = net * r, sh = (net - mc) / 2, lines = [L('Revenue', inr(rev)), L('− Ad spend', inr(ads))];
       if (ih) lines.push(L('− Interview training (half of the session price goes to the company)', inr(ih)));
