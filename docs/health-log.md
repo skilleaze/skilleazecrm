@@ -2,6 +2,10 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 4 Dec 2026, 06:25 IST · automatic check (window 03:22–06:22 IST)
+**Still open — needs the owner (no change since 00:25):** SQL 53 not applied. Read-only SQL ran fine this time, but the forced-rollback test (`docs/pending-sql/53_test.sql`) again stopped at the connector's approval question (timed out after 180 s, nothing ran). DJANDJA-1796104519945, SIGMA-1794924415055 and WAU-1793944796085 are still `PENDING` with the removed service's status in `tst`. Not notified again (same item as the last two runs).
+Otherwise healthy: no 4xx/5xx in 758 requests (quiet night); no database or edge-function errors; auth only logins and routine token revocations; advisors unchanged (search_path ×4, SECURITY DEFINER executable lints — known). Other data checks not run (connector blocked after the approval timeout). Live version.txt not checked (proxy).
+
 ## 4 Dec 2026, 03:25 IST · automatic check (window 00:23–03:23 IST)
 **Still open — needs the owner:** SQL 53 not applied. The forced-rollback test (`docs/pending-sql/53_test.sql`) was sent again; the Supabase connector again asked for an approval nobody was there to give and timed out after 180 s, so nothing ran. The three stale-tst orders are unchanged (all still `PENDING`, `tst` holds the removed `linkedin`/`jobportal`): DJANDJA-1796104519945 (Sazna), SIGMA-1794924415055 (Hafsath), WAU-1793944796085. Until 53 runs, operations/management must move these for the experts.
 Otherwise healthy: no 4xx/5xx in ~1.3k requests (quiet night); no edge-function errors (admin-users 200); auth only routine token refreshes; 2 database errors at 00:24 IST were the previous health check's own MCP queries (mgmt-api), not the app; advisors unchanged (search_path ×4, SECURITY DEFINER executable lints — known). Other data checks not run (connector blocked after the approval timeout). Live version.txt not checked (proxy).
