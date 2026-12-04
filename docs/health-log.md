@@ -2,6 +2,10 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 4 Dec 2026, 09:25 IST · automatic check (window 06:22–09:22 IST)
+**Still open — needs the owner (no change since 00:25):** SQL 53 not applied. Read-only checks ran; the forced-rollback test (`docs/pending-sql/53_test.sql`) again stopped at the connector's approval question (timed out after 180 s, nothing ran). DJANDJA-1796104519945, SIGMA-1794924415055 and WAU-1793944796085 still `PENDING` with the removed service's status in `tst`; operations/management must move them for the experts until 53 runs. Not notified again (same item).
+Otherwise healthy: no 4xx/5xx in ~3.2k requests; no database errors (only checkpoints/replication LOG lines); edge functions all 200 (admin-users); auth only logins and routine token refreshes/revocations; data checks clean (status 0, single-service tst 0, missing expert links 0, closed without closeAt 0, old pending transfers 0, HR key differences 0) except the known items (three stale-tst orders above; SAN-1794807224485 inactive FATHIMA.HANA). Advisors not re-run (connector blocked after the approval timeout). Live version.txt not checked (proxy).
+
 ## 4 Dec 2026, 06:25 IST · automatic check (window 03:22–06:22 IST)
 **Still open — needs the owner (no change since 00:25):** SQL 53 not applied. Read-only SQL ran fine this time, but the forced-rollback test (`docs/pending-sql/53_test.sql`) again stopped at the connector's approval question (timed out after 180 s, nothing ran). DJANDJA-1796104519945, SIGMA-1794924415055 and WAU-1793944796085 are still `PENDING` with the removed service's status in `tst`. Not notified again (same item as the last two runs).
 Otherwise healthy: no 4xx/5xx in 758 requests (quiet night); no database or edge-function errors; auth only logins and routine token revocations; advisors unchanged (search_path ×4, SECURITY DEFINER executable lints — known). Other data checks not run (connector blocked after the approval timeout). Live version.txt not checked (proxy).
