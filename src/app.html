@@ -4216,7 +4216,9 @@ class Core extends Base {
       : uu && uu.role === 'expert' && this.state.data ? { ...this.state.data, orders: this.state.data.orders.map(o => { const myT = taskTypes(o).filter(T => exN(getExpert(o, T)) === exN(uu.id)); if (!myT.length) return o; const sv = (o.services || []).filter(x => myT.includes(svcType(x)) || (myT.includes('cv') && !ALL_T.includes(svcType(x))));
           // A combined order shown with only this expert's service must also show this expert's task status,
           // not the overall status (which stays "Not started" until every service moves).
-          let tx = {}; if (myT.length === 1 && taskTypes(o).length > 1) { const T = myT[0], st = taskSt(o, T), c = (o.tAt || {})[T] || {}; tx = { status: st, _overall: o.status, closeAt: st === 'CLOSED' ? (c.CLOSED || o.closeAt || o.submitAt || o.payAt) : null, submitAt: ST_RANK[st] >= 3 ? (c['CV SUBMITTED'] || o.submitAt || c.CLOSED || o.payAt) : o.submitAt }; }
+          /* An expert holding several services on one order (e.g. LinkedIn + Naukri) sees one card at the least advanced of THEIR tasks; its buttons move all of them (setSt, 4 Dec). */
+          const myS = EXP_WS !== 'all' && myT.includes(EXP_WS) ? [EXP_WS] : myT;
+          let tx = {}; if (taskTypes(o).length > 1) { const T = myS.slice().sort((a, b) => (ST_RANK[taskSt(o, a)] ?? 0) - (ST_RANK[taskSt(o, b)] ?? 0))[0], st = taskSt(o, T), c = (o.tAt || {})[T] || {}; tx = { status: st, _overall: o.status, closeAt: st === 'CLOSED' ? (c.CLOSED || o.closeAt || o.submitAt || o.payAt) : null, submitAt: ST_RANK[st] >= 3 ? (c['CV SUBMITTED'] || o.submitAt || c.CLOSED || o.payAt) : o.submitAt }; }
           return { ...o, expert: uu.id, services: sv.length ? sv : o.services, allServices: o.services, ...tx }; }) } : null;
     if (this.state.data && !this._acctSync) { this._acctSync = true; loadReal().then(j => { const B0 = (j && j.transferAcct) || {}; const cur = this.state.data.transferAcct || {}; const add = {}; Object.entries(B0).forEach(([k, v]) => { if (v && v !== 'none' && (!cur[k] || cur[k] === 'none')) add[k] = v; }); if (Object.keys(add).length) this.setData(dd => ({ ...dd, transferAcct: { ...(dd.transferAcct || {}), ...add } })); }).catch(() => {}); }
     if (this._pendSess && this.state.data && !this.state.user) { const ss = this._pendSess; this._pendSess = null; if (Object.values(ACCOUNTS).some(a => a.role === ss.role && a.id === ss.id)) setTimeout(() => this.login(ss.role, ss.id), 0); else { try { localStorage.removeItem(SESSION); } catch (e) {} } }
@@ -4968,7 +4970,11 @@ class Core2 extends Core {
     if (!live) return this.updOrder(o.id, patch, msg);
     const ord = (this.state.data.orders || []).find(q => q.id === o.id) || o, types = taskTypes(ord);
     this._stBusy = this._stBusy || {}; if (this._stBusy[o.id]) return; this._stBusy[o.id] = true; this.setState({ liveSaving: true });
-    try { const row = await L.setTaskStatus(o.id, patch.status, types.length > 1 ? (T || null) : null, types);
+    /* Several of this expert's own services on one order: move every one that is at the card's status (4 Dec). Each closed service then earns its own points. */
+    const me0 = this.state.user || {}; let Ts = [T || null];
+    if (me0.role === 'expert' && types.length > 1) { const myT = types.filter(t => exN(getExpert(ord, t)) === exN(me0.id)), scope = EXP_WS !== 'all' && myT.includes(EXP_WS) ? [EXP_WS] : myT;
+      if (scope.length > 1) { const hit = scope.filter(t => taskSt(ord, t) === o.status); if (hit.length) Ts = hit; } }
+    try { let row = null; for (const t of Ts) row = await L.setTaskStatus(o.id, patch.status, types.length > 1 ? t : null, types);
       const put = list => (list || []).map(x => x.id === row.id ? row : x);
       if (this._lastPushed) this._lastPushed = { ...this._lastPushed, orders: put(this._lastPushed.orders) };
       this.setState(s => ({ liveSaving: false, data: { ...s.data, orders: put(s.data.orders) } }), () => this.liveCache && this.liveCache());
@@ -6930,7 +6936,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1796322487593';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1796366004610';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return; if (this.state.dialog) return; if (LIVE_MODE && (this._pushing || this.state.liveUnsaved || (this._lastPushed && this.state.data && this._lastPushed !== this.state.data))) { this.outboxSave(this._lastPushed, this.state.data);
           // A save that keeps failing (e.g. a refused change re-sent in a loop) used to block the update forever, so the fixed build never arrived. After 3 tries, reload anyway: unsaved changes are in this device's outbox and are saved again after the reload.
           this._verWait = (this._verWait || 0) + 1; if (this._verWait < 3) { this.livePush(); return; } } this.toast('Updating to the latest version…'); setTimeout(() => { try { location.reload(); } catch (e) {} }, 1500); }).catch(() => {});
