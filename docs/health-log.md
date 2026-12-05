@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 5 Dec 2026, 21:25 IST · automatic check (window 18:22–21:22 IST)
+Healthy (~24.7k requests): no 4xx/5xx at all, no database errors, edge functions 200, one refresh-token "unexpected EOF" (single, noise), advisors unchanged; data checks clean except the known items — SQL 53 still not applied (DJANDJA-1796104519945, SIGMA-1794924415055, WAU-1793944796085 keep a removed service's status in `tst`; test not retried, needs the owner) and SAN-1794807224485 linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
+
 ## 5 Dec 2026, 18:25 IST · automatic check (window 15:22–18:22 IST)
 **Still open — needs the owner (no change):** SQL 53 not applied; the forced-rollback test (`docs/pending-sql/53_test.sql`) again stopped at the connector's approval question (timed out after 180 s, nothing ran). DJANDJA-1796104519945, SIGMA-1794924415055, WAU-1793944796085 still `PENDING` with the removed service's status in `tst`. Not notified again (same item).
 Otherwise healthy (~28.3k requests): no 5xx; one user had expired-token bursts (9 × 403 `/auth/v1/user` + 8 × 401 profiles at 15:31 and 17:03 IST), refreshed fine — noise; 3 wrong-password attempts + 1 missing refresh token at 16:40 IST (one-off); no database errors; edge functions all 200; advisors unchanged (search_path ×4, SECURITY DEFINER executable lints); data checks clean (status 0, single-service tst 0, missing expert links 0, closed without closeAt 0, old pending transfers 0, HR key differences 0) except the known items (three stale-tst orders above; SAN-1794807224485 inactive FATHIMA.HANA). Live version.txt not checked (proxy).
