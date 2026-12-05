@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 6 Dec 2026, 00:25 IST · automatic check (window 21:22–00:22 IST)
+Healthy (~17.4k requests): no 5xx; only 3 × `set_task_status` "This order is not assigned to you" (22:38 IST, one user) and one expired-token pair (2 × 401 at 21:37 IST, refreshed fine) — noise; no other database errors; logins/edge functions clean; advisors unchanged; data checks clean except the known items — SQL 53 still not applied (DJANDJA-1796104519945, SIGMA-1794924415055, WAU-1793944796085 stale `tst`; needs the owner) and SAN-1794807224485 linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
+
 ## 5 Dec 2026, 21:25 IST · automatic check (window 18:22–21:22 IST)
 Healthy (~24.7k requests): no 4xx/5xx at all, no database errors, edge functions 200, one refresh-token "unexpected EOF" (single, noise), advisors unchanged; data checks clean except the known items — SQL 53 still not applied (DJANDJA-1796104519945, SIGMA-1794924415055, WAU-1793944796085 keep a removed service's status in `tst`; test not retried, needs the owner) and SAN-1794807224485 linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
 
