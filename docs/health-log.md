@@ -2,6 +2,10 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 5 Dec 2026, 12:25 IST · automatic check (window 09:22–12:22 IST)
+**Still open — needs the owner (no change):** SQL 53 not applied; the forced-rollback test (repair part of `docs/pending-sql/53_test.sql`) again stopped at the connector's approval question (timed out after 180 s, nothing ran). DJANDJA-1796104519945, SIGMA-1794924415055, WAU-1793944796085 still `PENDING` with the removed service's status in `tst`. Not notified again (same item).
+Otherwise healthy (~20.3k requests): no 5xx; one expired-token burst (8 REST 401s at 11:53 IST, refreshed fine) is noise; no database errors; logins/token refreshes clean; edge functions (admin-users, push-send) all 200; advisors unchanged (search_path ×4, SECURITY DEFINER executable lints); data checks clean (status 0, single-service tst 0, missing expert links 0, closed without closeAt 0, old pending transfers 0, HR key differences 0) except the known items (three stale-tst orders above; SAN-1794807224485 inactive FATHIMA.HANA). Live version.txt not checked (proxy).
+
 ## 5 Dec 2026, 09:22 IST · automatic check (window 06:22–09:22 IST)
 **Still open — needs the owner (no change):** SQL 53 not applied; the forced-rollback test (`docs/pending-sql/53_test.sql`) again stopped at the connector's approval question (timed out after 180 s, nothing ran). DJANDJA-1796104519945, SIGMA-1794924415055, WAU-1793944796085 still `PENDING` with the removed service's status in `tst`. Not notified again (same item).
 Otherwise healthy (~4.9k requests): no 4xx/5xx at all; no database errors; logins/token refreshes clean; edge functions (admin-users) all 200; advisors unchanged (search_path ×4, SECURITY DEFINER executable lints); data checks clean (status 0, single-service tst 0, missing expert links 0, closed without closeAt 0, old pending transfers 0, HR key differences 0) except the known items (three stale-tst orders above; SAN-1794807224485 inactive FATHIMA.HANA). Live version.txt not checked (proxy).
