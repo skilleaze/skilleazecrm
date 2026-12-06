@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 6 Dec 2026, 15:25 IST · automatic check (window 12:22–15:23 IST)
+Healthy (~13.7k requests): no 4xx/5xx at all (only websocket upgrades), no database errors, no auth or edge function errors, advisors unchanged; data checks clean except the known items — SQL 53 still not applied (DJANDJA-1796104519945, SIGMA-1794924415055, WAU-1793944796085 stale `tst`; needs the owner) and SAN-1794807224485 linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
+
 ## 6 Dec 2026, 12:25 IST · automatic check (window 09:22–12:23 IST)
 Healthy (~4.8k requests): no 5xx; one expired-token burst (8 REST 401s at 10:13 IST, one user, refreshed fine) is noise; no database errors, logins and edge functions clean, advisors unchanged; data checks clean except the known items — SQL 53 still not applied (DJANDJA-1796104519945, SIGMA-1794924415055, WAU-1793944796085 stale `tst`; needs the owner) and SAN-1794807224485 linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
 
