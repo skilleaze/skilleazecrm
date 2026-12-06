@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 7 Dec 2026, 00:25 IST · automatic check (window 21:22–00:23 IST)
+Healthy (~14.3k requests): no 4xx/5xx at all, no database errors, edge functions clean, one refresh-token "unexpected EOF" (single, noise), advisors unchanged; data checks clean except the known items — SQL 53 still not applied (DJANDJA-1796104519945, SIGMA-1794924415055, WAU-1793944796085 stale `tst`; needs the owner) and SAN-1794807224485 linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
+
 ## 6 Dec 2026, 21:25 IST · automatic check (window 18:22–21:23 IST)
 Healthy (~6.6k requests): no 5xx; only 1 × `set_task_status` 400 "Pick which service of this order you are updating" (20:38 IST) — the known SQL 53 cause; no other database errors (two "column does not exist" at 18:23 IST were the previous health check's own queries), logins and edge functions (admin-users) clean, advisors unchanged; data checks clean except the known items — SQL 53 still not applied (DJANDJA-1796104519945, SIGMA-1794924415055, WAU-1793944796085 stale `tst`; needs the owner) and SAN-1794807224485 linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
 
