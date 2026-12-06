@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 6 Dec 2026, 18:25 IST · automatic check (window 15:22–18:23 IST)
+Healthy (~6.8k requests): no 5xx; only 2 × `set_task_status` 400 "Pick which service of this order you are updating" (16:48 and 17:07 IST) — the known SQL 53 cause; no other database errors, logins and edge functions (admin-users) clean, advisors unchanged; data checks clean except the known items — SQL 53 still not applied (DJANDJA-1796104519945, SIGMA-1794924415055, WAU-1793944796085 stale `tst`; needs the owner) and SAN-1794807224485 linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
+
 ## 6 Dec 2026, 15:25 IST · automatic check (window 12:22–15:23 IST)
 Healthy (~13.7k requests): no 4xx/5xx at all (only websocket upgrades), no database errors, no auth or edge function errors, advisors unchanged; data checks clean except the known items — SQL 53 still not applied (DJANDJA-1796104519945, SIGMA-1794924415055, WAU-1793944796085 stale `tst`; needs the owner) and SAN-1794807224485 linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
 
