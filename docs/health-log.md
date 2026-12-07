@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 7 Dec 2026, 12:25 IST · automatic check (window 09:22–12:23 IST)
+Healthy (~56k requests): one isolated 503 (transfers list, 10 s gateway timeout at 11:36 IST, no database error, next sync fine) is noise; 1 × `set_task_status` "not assigned to you" and 1 × `patch_extra` refusal (expert ayishath.shifa on RILWANA's PUT-1796447755906, self-healed) — one-off; no other database errors, edge functions/logins clean, advisors unchanged; data checks clean except the known items — SQL 53 still not applied (DJANDJA-1796104519945, SIGMA-1794924415055, WAU-1793944796085 stale `tst`; needs the owner) and SAN-1794807224485 linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
+
 ## 7 Dec 2026, 09:25 IST · automatic check (window 06:22–09:22 IST)
 Healthy (quiet morning, ~2.2k requests): only 1 wrong-password 400 (noise); no 5xx, no database errors, edge functions (admin-users) all 200, advisors unchanged; data checks clean except the known items — SQL 53 still not applied (DJANDJA-1796104519945, SIGMA-1794924415055, WAU-1793944796085 stale `tst`; needs the owner) and SAN-1794807224485 linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
 
