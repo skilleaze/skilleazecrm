@@ -1,8 +1,8 @@
--- 58 · Puttur payroll: never lose a salary payment or a salary-setting revision (7 Dec 2026)
+-- 58 · Puttur payroll: never lose a salary payment, a salary-setting revision, a company account or an account entry (7 Dec 2026)
 -- The app saves the whole app_kv 'payroll' value at once. If two people save at the same time,
 -- the later save could drop a payment the other one just recorded. This trigger merges
--- payroll.putturPay.pays and payroll.putturPay.struct[*] by id, so records are only ever added
--- (a cancelled payment keeps its "void" mark). Safe to run more than once.
+-- payroll.putturPay.pays, .moves, .accts and .struct[*] by id, so records are only ever added
+-- (a reversed payment or entry keeps its "void" mark). Safe to run more than once.
 
 create or replace function public.payroll_keep_records()
  returns trigger
@@ -11,7 +11,7 @@ create or replace function public.payroll_keep_records()
  set search_path to 'public'
 as $fn$
 declare
-  op jsonb; np jsonb; pays jsonb; st jsonb; k text;
+  op jsonb; np jsonb; pays jsonb; st jsonb; k text; mv jsonb; ac jsonb;
 begin
   if new.key <> 'payroll' or old.value is null then return new; end if;
   op := old.value->'putturPay';
@@ -31,6 +31,34 @@ begin
     order by x.p->>'id', ((x.p->>'void') is not null) desc, x.src
   ) z;
   np := jsonb_set(np, array['pays'], pays);
+
+  -- account entries: union by id; a reversed version wins
+  select coalesce(jsonb_agg(z.p order by z.p->>'date', z.p->>'id'), '[]'::jsonb) into mv
+  from (
+    select distinct on (x.p->>'id') x.p
+    from (
+      select t.p, 1 as src from jsonb_array_elements(case when jsonb_typeof(np->'moves') = 'array' then np->'moves' else '[]'::jsonb end) t(p)
+      union all
+      select t.p, 2 as src from jsonb_array_elements(case when jsonb_typeof(op->'moves') = 'array' then op->'moves' else '[]'::jsonb end) t(p)
+    ) x
+    where (x.p->>'id') is not null
+    order by x.p->>'id', ((x.p->>'void') is not null) desc, x.src
+  ) z;
+  np := jsonb_set(np, array['moves'], mv);
+
+  -- company accounts: union by id; the version being saved wins (edits keep their own history)
+  select coalesce(jsonb_agg(z.p order by (z.p->>'at')::numeric nulls first, z.p->>'id'), '[]'::jsonb) into ac
+  from (
+    select distinct on (x.p->>'id') x.p
+    from (
+      select t.p, 1 as src from jsonb_array_elements(case when jsonb_typeof(np->'accts') = 'array' then np->'accts' else '[]'::jsonb end) t(p)
+      union all
+      select t.p, 2 as src from jsonb_array_elements(case when jsonb_typeof(op->'accts') = 'array' then op->'accts' else '[]'::jsonb end) t(p)
+    ) x
+    where (x.p->>'id') is not null
+    order by x.p->>'id', x.src
+  ) z;
+  np := jsonb_set(np, array['accts'], ac);
 
   -- salary-setting revisions: union by id per employee
   st := case when jsonb_typeof(np->'struct') = 'object' then np->'struct' else '{}'::jsonb end;
