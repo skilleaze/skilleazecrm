@@ -190,6 +190,56 @@
     const url = cv.toDataURL('image/jpeg', 0.9), bytes = Uint8Array.from(atob(url.split(',')[1]), ch => ch.charCodeAt(0)), img = await doc.embedJpg(bytes), pg = doc.addPage([595.28, 841.89]); pg.drawImage(img, { x: 0, y: 0, width: 595.28, height: 841.89 });
     return { bytes: await doc.save(), pages: 1 };
   }
+
+  // ── salary payment advice for the Accounts Department (People & payroll, 7 Dec 2026) ──
+  async function advice(m, opt) {
+    opt = opt || {}; const base = opt.base || 'assets/report/';
+    if (!window.PDFLib) await loadScript(base + 'pdf-lib.min.js?v=' + (opt.v || '1'));
+    try { await Promise.all(['400 14px Lato', '700 14px Lato', '800 14px Lato', '600 30px "Cormorant Garamond"'].map(f => document.fonts.load(f))); } catch (e) { /* system fonts */ }
+    const [logo, word] = await Promise.all([loadImg(opt.logo || 'assets/skilleaze-logo-mark.png'), loadImg(opt.word || 'assets/skilleaze-wordmark-sm.png')]);
+    const cv = document.createElement('canvas'); cv.width = W * SC; cv.height = H * SC; const c = cv.getContext('2d');
+    c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.setTransform(SC, 0, 0, SC, 0, 0); c.textBaseline = 'alphabetic';
+    const L = 40, CWW = W - 2 * L;
+    c.fillStyle = NAVY; c.fillRect(0, 0, W, 108);
+    if (word) { const ww = 150, wh = word.height / word.width * ww; c.save(); c.filter = 'brightness(0) invert(1)'; c.drawImage(word, L, 22, ww, wh); c.restore(); } else { font(c, 26, 700, SERIF); c.fillStyle = '#fff'; c.fillText('Skilleaze', L, 50); }
+    font(c, 11, 700); c.fillStyle = '#c9d4ea'; c.fillText('SALARY PAYMENT ADVICE · ACCOUNTS DEPARTMENT', L, 78);
+    font(c, 22, 600, SERIF); c.fillStyle = '#fff'; c.fillText(m.month + ' · Puttur office', L, 100);
+    const stamp = m.final ? (m.paid ? 'PAID' : 'APPROVED') : m.hold ? 'ON HOLD' : 'DRAFT';
+    c.textAlign = 'right'; font(c, 10.5, 700); c.fillStyle = '#c9d4ea'; c.fillText('Advice ' + m.advId, W - L, 34); c.fillText('Generated ' + m.generated, W - L, 50);
+    font(c, 18, 800); c.fillStyle = m.final ? '#9fe0b8' : '#ffd08a'; c.fillText(stamp, W - L, 96); c.textAlign = 'left';
+    let y = 120;
+    if (!m.final) { c.fillStyle = '#fbe9e5'; c.fillRect(L, y, CWW, 34); font(c, 12.5, 800); c.fillStyle = RED; c.fillText(fit(c, 'DRAFT — NOT FOR PAYMENT. ' + m.why, CWW - 20), L + 10, y + 22); y += 44;
+      c.save(); c.translate(W / 2, H / 2); c.rotate(-Math.PI / 6); font(c, 120, 800); c.fillStyle = 'rgba(163,50,31,0.07)'; c.textAlign = 'center'; c.fillText('DRAFT', 0, 0); c.restore(); c.textAlign = 'left'; }
+    const head = (t) => { font(c, 11, 800); c.fillStyle = NAVY; c.fillText(t.toUpperCase(), L, y + 12); c.fillStyle = GOLD; c.fillRect(L, y + 17, 40, 2); y += 26; };
+    const grid = (rows, cols, rh) => { const cw = CWW / cols; rows.forEach((r, i) => { const x = L + (i % cols) * cw, yy = y + Math.floor(i / cols) * rh; font(c, 9.5, 700); c.fillStyle = MUTED; c.fillText(String(r[0]).toUpperCase(), x, yy + 10); font(c, 12.5, 700); c.fillStyle = r[1] === 'Not provided' ? RED : INK; c.fillText(fit(c, r[1], cw - 14), x, yy + 26); }); y += Math.ceil(rows.length / cols) * rh + 4; };
+    head('Employee'); grid(m.emp, 3, 36);
+    head('Bank details (from the employee profile)'); c.fillStyle = SOFT; c.fillRect(L - 6, y - 4, CWW + 12, Math.ceil(m.bank.length / 3) * 36 + 6); grid(m.bank, 3, 36);
+    if (m.bankMissing) { font(c, 11.5, 700); c.fillStyle = RED; c.fillText('No account number or UPI ID saved: confirm the bank details with the employee before paying.', L, y + 6); y += 18; }
+    y += 4; const top = y, lw = CWW * 0.58, rx = L + lw + 16, rw = CWW - lw - 16;
+    head('Salary calculation (approved payroll)');
+    m.sal.forEach((r, i) => { const h = 21; if (r[2]) { c.fillStyle = '#eef3fb'; c.fillRect(L, y, lw, h); } font(c, 11.5, r[2] ? 800 : 400); c.fillStyle = INK; c.fillText(fit(c, r[0], lw - 110), L + 8, y + 15); c.textAlign = 'right'; c.fillText(r[1], L + lw - 8, y + 15); c.textAlign = 'left'; c.fillStyle = LINE; c.fillRect(L, y + h, lw, 1); y += h; });
+    const ly = y; y = top; font(c, 11, 800); c.fillStyle = NAVY; c.fillText('ATTENDANCE', rx, y + 12); c.fillStyle = GOLD; c.fillRect(rx, y + 17, 40, 2); y += 26;
+    m.att.forEach(r => { font(c, 11.5, 400); c.fillStyle = INK; c.fillText(fit(c, r[0], rw - 90), rx, y + 15); c.textAlign = 'right'; font(c, 11.5, 700); c.fillStyle = r[1] === 'Not provided' ? MUTED : INK; c.fillText(fit(c, r[1], 120), rx + rw, y + 15); c.textAlign = 'left'; c.fillStyle = LINE; c.fillRect(rx, y + 21, rw, 1); y += 21; });
+    if (m.corr) { y += 6; font(c, 10.5, 700); c.fillStyle = '#8a5300'; wrap(c, m.corr, rw).slice(0, 7).forEach((l, i) => c.fillText(l, rx, y + 12 + i * 14)); y += Math.min(7, wrap(c, m.corr, rw).length) * 14 + 4; }
+    if (m.dedDetail.length) { y += 6; font(c, 10, 400); c.fillStyle = MUTED; wrap(c, 'Deductions: ' + m.dedDetail.join(' · '), rw).slice(0, 5).forEach((l, i) => c.fillText(l, rx, y + 11 + i * 13)); y += Math.min(5, wrap(c, 'Deductions: ' + m.dedDetail.join(' · '), rw).length) * 13; }
+    y = Math.max(y, ly) + 12;
+    c.fillStyle = m.final ? '#e9f6ee' : '#f4f4f4'; c.fillRect(L, y, CWW, 58); c.fillStyle = m.final ? GREEN : MUTED; c.fillRect(L, y, 5, 58);
+    font(c, 10.5, 800); c.fillStyle = MUTED; c.fillText('NET SALARY PAYABLE', L + 18, y + 20); font(c, 20, 800); c.fillStyle = INK; c.fillText(m.net, L + 18, y + 46);
+    font(c, 10.5, 800); c.fillStyle = MUTED; c.fillText('AMOUNT TO TRANSFER NOW', L + CWW * 0.42, y + 20); font(c, 26, 800); c.fillStyle = m.final ? GREEN : MUTED; c.fillText(m.toPay, L + CWW * 0.42, y + 48); y += 70;
+    head('Payment information'); grid(m.pay, 3, 36);
+    if (m.paidList.length) { const cw = [0.17, 0.17, 0.26, 0.24, 0.16]; c.fillStyle = SOFT; c.fillRect(L, y, CWW, 20); font(c, 9.5, 700); c.fillStyle = MUTED; let x = L; ['PAID ON', 'METHOD', 'FROM ACCOUNT', 'REFERENCE', 'AMOUNT'].forEach((h, i) => { if (i === 4) { c.textAlign = 'right'; c.fillText(h, L + CWW - 8, y + 14); c.textAlign = 'left'; } else c.fillText(h, x + 8, y + 14); x += cw[i] * CWW; }); y += 20;
+      m.paidList.slice(0, 4).forEach(r => { let x2 = L; font(c, 11, 400); c.fillStyle = INK; r.forEach((v, i) => { if (i === 4) { c.textAlign = 'right'; c.fillText(v, L + CWW - 8, y + 14); c.textAlign = 'left'; } else c.fillText(fit(c, v, cw[i] * CWW - 14), x2 + 8, y + 14); x2 += cw[i] * CWW; }); y += 19; });
+      if (m.paidList.length > 4) { font(c, 10, 400); c.fillStyle = MUTED; c.fillText((m.paidList.length - 4) + ' more payment(s) in the CRM.', L, y + 12); y += 16; } }
+    y += 8; head('Instructions for Accounts');
+    const ins = m.final ? (m.paid ? 'This salary is fully paid. No transfer is needed; keep this for the records.' : 'Transfer exactly ' + m.toPay + ' (the remaining approved balance) to the bank account above' + (m.note ? '. ' + m.note : '') + '. After paying, record the payment in the CRM (People & payroll → Pay salary) with the transaction reference, and fill in the box below.') : 'Do not pay from this document. It is a draft: ' + m.why;
+    font(c, 11.5, 400); c.fillStyle = m.final ? INK : RED; wrap(c, ins, CWW).slice(0, 4).forEach((l, i) => c.fillText(l, L, y + 12 + i * 16)); y += Math.min(4, wrap(c, ins, CWW).length) * 16 + 8;
+    head('Approval'); grid(m.appr, 3, 36);
+    const bw = (CWW - 24) / 4; ['Verified by (Accounts)', 'Paid on', 'Transaction reference / UTR', 'Signature'].forEach((t, i) => { const x = L + i * (bw + 8); c.strokeStyle = LINE; c.lineWidth = 1; c.strokeRect(x, y, bw, 46); font(c, 9.5, 700); c.fillStyle = MUTED; c.fillText(t.toUpperCase(), x + 6, y + 13); }); y += 56;
+    c.fillStyle = LINE; c.fillRect(L, H - 40, CWW, 1); font(c, 9.5, 400); c.fillStyle = MUTED; c.fillText(fit(c, 'Advice ' + m.advId + ' · valid only while this payroll approval stands; check the CRM before paying · confidential: bank details', CWW), L, H - 24);
+    const doc = await window.PDFLib.PDFDocument.create(); doc.setTitle('Salary payment advice · ' + m.month + ' · ' + m.emp[0][1]); doc.setAuthor('Skilleaze HQ'); doc.setCreator('Skilleaze HQ CRM');
+    const url = cv.toDataURL('image/jpeg', 0.92), bytes = Uint8Array.from(atob(url.split(',')[1]), ch => ch.charCodeAt(0)), img = await doc.embedJpg(bytes), pg = doc.addPage([595.28, 841.89]); pg.drawImage(img, { x: 0, y: 0, width: 595.28, height: 841.89 });
+    return { bytes: await doc.save(), pages: 1 };
+  }
   function download(bytes, name) { const blob = new Blob([bytes], { type: 'application/pdf' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
-  window.SKZBizReport = { build, download, inr, payslip };
+  window.SKZBizReport = { build, download, inr, payslip, advice };
 })();
