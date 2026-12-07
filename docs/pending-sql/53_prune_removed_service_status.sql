@@ -7,6 +7,7 @@
 -- refused every expert update with "Pick which service of this order you are updating"
 -- (SIGMA-1794924415055, hafsath.muyeena, 28 Nov 13:52–14:18 IST; again DJANDJA-1796104519945,
 -- sazna, 4 Dec 00:07 IST, after the agent took LinkedIn off on 3 Dec 16:17 IST).
+-- Hit again 7 Dec 16:13–17:23 IST: shannon on DIGAMMA-1796222617516 (9 refusals).
 -- NOT applied yet: the 4 Dec 00:25 and 03:25 IST health checks tried the rollback-only test; each time the Supabase connector asked for an approval nobody was there to give.
 --
 -- Fix: a BEFORE UPDATE trigger keeps extra.tst to the services the order still has (same mapping as
@@ -63,7 +64,8 @@ create trigger trg_h_prune_tst before update on public.orders
 --   SIGMA-1794924415055  LinkedIn removed 28 Nov 13:51 IST → tst {cv: DRAFT SHARED}, status DRAFT SHARED
 --   WAU-1793944796085    Job portal removed → tst {cv: CLOSED, linkedin: PENDING}, status stays PENDING
 --   DJANDJA-1796104519945 LinkedIn removed 3 Dec 16:17 IST → tst {cv: DRAFT SHARED}, status DRAFT SHARED
+--   DIGAMMA-1796222617516 LinkedIn removed 7 Dec 15:29 IST (digamma) → tst {cv: DRAFT SHARED}, status DRAFT SHARED
 alter table public.orders disable trigger trg_guard_orders;
 update public.orders set extra = extra
- where id in ('SIGMA-1794924415055', 'WAU-1793944796085', 'DJANDJA-1796104519945') and date >= '2026-11-02';
+ where id in ('SIGMA-1794924415055', 'WAU-1793944796085', 'DJANDJA-1796104519945', 'DIGAMMA-1796222617516') and date >= '2026-11-02';
 alter table public.orders enable trigger trg_guard_orders;

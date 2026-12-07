@@ -47,7 +47,7 @@ create trigger trg_h_prune_tst before update on public.orders
 
 alter table public.orders disable trigger trg_guard_orders;
 update public.orders set extra = extra
- where id in ('SIGMA-1794924415055', 'WAU-1793944796085', 'DJANDJA-1796104519945') and date >= '2026-11-02';
+ where id in ('SIGMA-1794924415055', 'WAU-1793944796085', 'DJANDJA-1796104519945', 'DIGAMMA-1796222617516') and date >= '2026-11-02';
 alter table public.orders enable trigger trg_guard_orders;
   r := r || E'\nREPAIR: ' || (select id||' '||status||' '||coalesce(extra->>'status','-')||' '||coalesce((extra->'tst')::text,'-') from orders where id='SIGMA-1794924415055') || ' | ' || (select id||' '||status||' '||coalesce(extra->>'status','-')||' '||coalesce((extra->'tst')::text,'-') from orders where id='WAU-1793944796085') || ' | ' || (select id||' '||status||' '||coalesce(extra->>'status','-')||' '||coalesce((extra->'tst')::text,'-') from orders where id='DJANDJA-1796104519945');
   begin perform set_config('request.jwt.claims', '{"sub":"85b1f95a-17e7-4774-bc0d-d46bb06daa8a","role":"authenticated"}', true); execute 'set local role authenticated'; perform set_task_status('DJANDJA-1796104519945','CV SUBMITTED',null,array['cv']); execute 'reset role'; r := r || E'\nC sazna DJANDJA ok: ' || (select id||' '||status||' '||coalesce(extra->>'status','-')||' '||coalesce((extra->'tst')::text,'-') from orders where id='DJANDJA-1796104519945');
@@ -60,5 +60,7 @@ alter table public.orders enable trigger trg_guard_orders;
   exception when others then execute 'reset role'; r := r || E'\nF FAIL ' || sqlerrm; end;
   begin perform set_config('request.jwt.claims', '{"sub":"b1862e59-0eaf-43a8-9d5b-f13dfe60a263","role":"authenticated"}', true); execute 'set local role authenticated'; update orders set extra = extra || '{"hcTest":"1"}'::jsonb where id='SAMPI-1795058881172'; get diagnostics n = row_count; execute 'reset role'; r := r || E'\nG sampi plain edit rows=' || n || ': ' || (select id||' '||status||' '||coalesce(extra->>'status','-')||' '||coalesce((extra->'tst')::text,'-') from orders where id='SAMPI-1795058881172');
   exception when others then execute 'reset role'; r := r || E'\nG FAIL ' || sqlerrm; end;
+  begin perform set_config('request.jwt.claims', '{"sub":"ed3f49e5-f389-481b-9928-df1f536e3efd","role":"authenticated"}', true); execute 'set local role authenticated'; perform set_task_status('DIGAMMA-1796222617516','CV SUBMITTED',null,array['cv']); execute 'reset role'; r := r || E'\nH shannon DIGAMMA ok: ' || (select id||' '||status||' '||coalesce(extra->>'status','-')||' '||coalesce((extra->'tst')::text,'-') from orders where id='DIGAMMA-1796222617516');
+  exception when others then execute 'reset role'; r := r || E'\nH FAIL ' || sqlerrm; end;
   raise exception 'TEST RESULTS (forced rollback): %', r;
 end $t$;
