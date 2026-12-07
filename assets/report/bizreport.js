@@ -150,6 +150,46 @@
     for (let i = 0; i < pages.length; i++) await addPage(cc => { chrome(cc, model, i + 2, total); pages[i].forEach(fn => fn(cc)); }, i + 1);
     return { bytes: await doc.save(), pages: total };
   }
+
+  // ── one-page payslip (People & payroll, 7 Dec 2026) ─────────────────────
+  async function payslip(ps, opt) {
+    opt = opt || {}; const base = opt.base || 'assets/report/';
+    if (!window.PDFLib) await loadScript(base + 'pdf-lib.min.js?v=' + (opt.v || '1'));
+    try { await Promise.all(['400 14px Lato', '700 14px Lato', '800 14px Lato', '600 30px "Cormorant Garamond"'].map(f => document.fonts.load(f))); } catch (e) { /* system fonts */ }
+    const [logo, word] = await Promise.all([loadImg(opt.logo || 'assets/skilleaze-logo-mark.png'), loadImg(opt.word || 'assets/skilleaze-wordmark-sm.png')]);
+    const cv = document.createElement('canvas'); cv.width = W * SC; cv.height = H * SC; const c = cv.getContext('2d');
+    c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.setTransform(SC, 0, 0, SC, 0, 0); c.textBaseline = 'alphabetic';
+    c.fillStyle = NAVY; c.fillRect(0, 0, W, 150);
+    if (word) { const ww = 180, wh = word.height / word.width * ww; c.save(); c.filter = 'brightness(0) invert(1)'; c.drawImage(word, M, 40, ww, wh); c.restore(); } else { font(c, 30, 700, SERIF); c.fillStyle = '#fff'; c.fillText(ps.company || 'Skilleaze', M, 74); }
+    if (logo) c.drawImage(logo, W - M - 56, 34, 56, 56);
+    font(c, 12, 700); c.fillStyle = '#c9d4ea'; c.fillText(String(ps.office || '').toUpperCase(), M, 112);
+    font(c, 28, 600, SERIF); c.fillStyle = '#fff'; c.fillText('Payslip · ' + ps.month, M, 136);
+    let y = 182;
+    const kv = [['Employee', ps.name], ['Employee ID', ps.empId], ['Designation', ps.designation], ['Salary month', ps.month], ['Joined', ps.joined], ['Bank', ps.bank], ['PAN', ps.pan], ['Status', ps.status]].filter(x => x[1]);
+    const half = CW / 2; kv.forEach((x, i) => { const cx = M + (i % 2) * half, cy = y + Math.floor(i / 2) * 40; font(c, 10.5, 700); c.fillStyle = MUTED; c.fillText(x[0].toUpperCase(), cx, cy);
+      font(c, 15, 700); c.fillStyle = x[0] === 'Status' ? (ps.statusFg || INK) : INK; c.fillText(fit(c, x[1], half - 16), cx, cy + 19); });
+    y += Math.ceil(kv.length / 2) * 40 + 10;
+    const table = (title, rows, total, x, w) => { let yy = y; c.fillStyle = NAVY; c.fillRect(x, yy, w, 28); font(c, 11.5, 800); c.fillStyle = '#fff'; c.fillText(title.toUpperCase(), x + 10, yy + 18); c.textAlign = 'right'; c.fillText('AMOUNT', x + w - 10, yy + 18); c.textAlign = 'left'; yy += 28;
+      (rows.length ? rows : [['None', '–']]).forEach((r, i) => { font(c, 12.5, 400); const L = wrap(c, r[0], w - 120); const h = Math.max(26, L.length * 16 + 10); if (i % 2) { c.fillStyle = SOFT; c.fillRect(x, yy, w, h); } c.fillStyle = INK; L.forEach((l, k) => c.fillText(l, x + 10, yy + 17 + k * 16)); c.textAlign = 'right'; c.fillText(r[1], x + w - 10, yy + 17); c.textAlign = 'left'; yy += h; });
+      c.fillStyle = LINE; c.fillRect(x, yy, w, 1); font(c, 13, 800); c.fillStyle = INK; c.fillText(total[0], x + 10, yy + 20); c.textAlign = 'right'; c.fillText(total[1], x + w - 10, yy + 20); c.textAlign = 'left'; return yy + 30; };
+    const gw = (CW - 16) / 2, y1 = table('Earnings', ps.earn, ['Gross earnings', ps.gross], M, gw), y2 = table('Deductions', ps.ded, ['Total deductions', ps.dedT], M + gw + 16, gw); y = Math.max(y1, y2) + 10;
+    c.fillStyle = '#eef3fb'; c.fillRect(M, y, CW, 64); c.fillStyle = NAVY; c.fillRect(M, y, 5, 64);
+    font(c, 12, 700); c.fillStyle = MUTED; c.fillText('NET SALARY', M + 18, y + 24); font(c, 26, 800); c.fillStyle = NAVY; c.fillText(ps.net, M + 18, y + 52);
+    const box = (lbl, val, x, fg) => { font(c, 11, 700); c.fillStyle = MUTED; c.fillText(lbl, x, y + 24); font(c, 18, 800); c.fillStyle = fg || INK; c.fillText(val, x, y + 50); };
+    box('AMOUNT PAID', ps.paid, M + CW * 0.38, GREEN); box('REMAINING BALANCE', ps.bal, M + CW * 0.62, ps.bal && ps.bal !== '₹0' ? RED : GREEN); y += 84;
+    font(c, 13, 800); c.fillStyle = INK; c.fillText('Attendance', M, y); y += 10; const aw = CW / Math.max(1, ps.att.length);
+    ps.att.forEach((a, i) => { const x = M + i * aw; c.fillStyle = SOFT; c.fillRect(x + 2, y, aw - 4, 52); font(c, 10, 700); c.fillStyle = MUTED; c.fillText(fit(c, a[0].toUpperCase(), aw - 16), x + 10, y + 19); font(c, 16, 800); c.fillStyle = INK; c.fillText(fit(c, a[1], aw - 16), x + 10, y + 42); }); y += 72;
+    font(c, 13, 800); c.fillStyle = INK; c.fillText('Payments', M, y); y += 8;
+    if (ps.pays.length) { const cw = [0.24, 0.28, 0.28, 0.2]; c.fillStyle = SOFT; c.fillRect(M, y, CW, 24); font(c, 10.5, 700); c.fillStyle = MUTED; let x = M; ['DATE', 'METHOD', 'REFERENCE', 'AMOUNT'].forEach((h, i) => { if (i === 3) { c.textAlign = 'right'; c.fillText(h, M + CW - 10, y + 16); c.textAlign = 'left'; } else c.fillText(h, x + 10, y + 16); x += cw[i] * CW; }); y += 24;
+      ps.pays.forEach(r => { let x2 = M; font(c, 12.5, 400); c.fillStyle = INK; r.forEach((v, i) => { if (i === 3) { c.textAlign = 'right'; c.fillText(v, M + CW - 10, y + 17); c.textAlign = 'left'; } else c.fillText(fit(c, v, cw[i] * CW - 16), x2 + 10, y + 17); x2 += cw[i] * CW; }); c.fillStyle = LINE; c.fillRect(M, y + 25, CW, 1); y += 26; }); }
+    else { font(c, 12.5, 400); c.fillStyle = MUTED; c.fillText('No payment recorded yet.', M, y + 18); y += 26; }
+    y += 14; font(c, 12, 400); c.fillStyle = MUTED; c.fillText('Last payment: ' + ps.lastPaid, M, y);
+    if (ps.note) { y += 26; font(c, 12.5, 700); c.fillStyle = '#8a5300'; wrap(c, ps.note, CW).forEach((l, i) => c.fillText(l, M, y + i * 18)); }
+    c.fillStyle = LINE; c.fillRect(M, H - 60, CW, 1); font(c, 10, 400); c.fillStyle = MUTED; c.fillText('Computer-generated payslip from Skilleaze HQ · no signature needed · generated ' + ps.generated, M, H - 38);
+    const doc = await window.PDFLib.PDFDocument.create(); doc.setTitle('Payslip · ' + ps.name + ' · ' + ps.month); doc.setAuthor('Skilleaze HQ'); doc.setCreator('Skilleaze HQ CRM');
+    const url = cv.toDataURL('image/jpeg', 0.9), bytes = Uint8Array.from(atob(url.split(',')[1]), ch => ch.charCodeAt(0)), img = await doc.embedJpg(bytes), pg = doc.addPage([595.28, 841.89]); pg.drawImage(img, { x: 0, y: 0, width: 595.28, height: 841.89 });
+    return { bytes: await doc.save(), pages: 1 };
+  }
   function download(bytes, name) { const blob = new Blob([bytes], { type: 'application/pdf' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
-  window.SKZBizReport = { build, download, inr };
+  window.SKZBizReport = { build, download, inr, payslip };
 })();
