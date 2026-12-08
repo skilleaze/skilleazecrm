@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 8 Dec 2026, 18:25 IST · automatic check (window 15:22–18:23 IST)
+Healthy apart from known items (~46.6k requests): 10 × 404 `rpc/set_portal_done` (fathimath.shireena 7, rafa 2, digamma 1) = the app's SQL 59 probe, expected until SQL 59 is applied; 6 × `set_task_status` 400 "Pick which service" (shannon, 17:17–17:25 IST) = the known SQL 53 stale-`tst` problem (still WAU-1793944796085, DJANDJA-1796104519945, DIGAMMA-1796222617516, SIGMA-1794924415055; needs the owner); no 5xx, no other database errors, edge functions (admin-users, push-send) all 200, logins clean, health advisor empty; data checks clean (status, single-service tst, closed without closeAt, old pending transfers, missing expert links, HR keys all 0) except SAN-1794807224485 linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
+
 ## 8 Dec 2026, 15:25 IST · automatic check (window 12:22–15:22 IST)
 Healthy (~45k requests): only 2 × 404 `rpc/set_portal_done` (rafa, 12:32 and 13:45 IST) = the app's built-in SQL 59 probe (`portalReady`), expected until SQL 59 is applied; no 5xx, no database errors, edge functions (admin-users) all 200, logins clean, advisors unchanged (health empty); data checks clean except the known items — SQL 53 still not applied (WAU-1793944796085, DJANDJA-1796104519945, DIGAMMA-1796222617516, SIGMA-1794924415055 stale `tst`; needs the owner), SQL 59 not applied yet, and SAN-1794807224485 linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
 
