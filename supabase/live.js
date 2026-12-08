@@ -393,7 +393,19 @@ const patchJob = (k, o, x) => async () => { const ra = ROW[k](o), rb = ROW[k](x)
     if (!r.data || !r.data.id) throw new Error('Not saved: no reply from the server');
     return MAP.orders(r.data);
   }
-  window.SKZLive = { setTaskStatus, subscribeAll, syncState, loadDelta, chatMediaPub, chatDelete, pushTest, chatStorageTest, chatMediaUp, chatMediaUrl, rtStart, rtStop, pushSave, pushRemove, pushSend, chatLoad, chatSend, chatGroupSave, chatGroupDel, issuesFetch, lookupRemote, docUpload, docUrl, docOpen, setPersonKey, on, sb, photosLoad, photoUpload, loadChanges, applyChanges, signIn, session, profile, profiles, signOut, changePassword, touch, load, push, admin, bulkCreate };
+  // Job portal: mark one portal done (SQL 59). Locked on the server; a portal already done stays done.
+  async function setPortalDone(id, key, done) {
+    const args = { p_id: String(id), p_key: String(key), p_done: done !== false };
+    const hs = await haveSession(); if (hs === 'other') throw new Error(SWITCH_MSG); if (!hs) throw signedOut();
+    let r = await sb().rpc('set_portal_done', args);
+    if (r.error && isAuthErr(r.error) && await fixAuth()) r = await sb().rpc('set_portal_done', args);
+    if (r.error) { if (/set_portal_done|PGRST202|does not exist/i.test(String(r.error.message || r.error.code || ''))) throw new Error('Per-portal saving is not switched on yet (SQL 59). Ask management'); throw r.error; }
+    if (!r.data || !r.data.id) throw new Error('Not saved: no reply from the server');
+    return MAP.orders(r.data);
+  }
+  // Is SQL 59 (set_portal_done) installed? Read-only probe: a made-up order id is refused before anything is written.
+  async function portalReady() { try { const r = await sb().rpc('set_portal_done', { p_id: '__probe__', p_key: '1', p_done: true }); if (!r.error) return true; return !/PGRST202|does not exist|Could not find the function/i.test(String(r.error.message || '') + ' ' + String(r.error.code || '')); } catch (e) { return null; } }
+  window.SKZLive = { portalReady, setPortalDone, setTaskStatus, subscribeAll, syncState, loadDelta, chatMediaPub, chatDelete, pushTest, chatStorageTest, chatMediaUp, chatMediaUrl, rtStart, rtStop, pushSave, pushRemove, pushSend, chatLoad, chatSend, chatGroupSave, chatGroupDel, issuesFetch, lookupRemote, docUpload, docUrl, docOpen, setPersonKey, on, sb, photosLoad, photoUpload, loadChanges, applyChanges, signIn, session, profile, profiles, signOut, changePassword, touch, load, push, admin, bulkCreate };
   window.SKZLive.chatLoad = async () => ({ groups: [], msgs: [], messages: [], since: new Date().toISOString(), off: true });
   window.SKZLive.chatSend = async () => { throw new Error('Chat has been removed'); };
   window.SKZLive.chatGroupSave = async () => { throw new Error('Chat has been removed'); };

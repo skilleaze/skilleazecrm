@@ -26,7 +26,7 @@ def rep(a, b):
     s = s.replace(a, b)
 
 rep('const LIVE_MODE = true;', 'let LIVE_MODE = false; window.__skzLiveMode = v => { LIVE_MODE = !!v; };')
-rep('componentDidMount() { if (LIVE_MODE) this.waitLive(0);', 'componentDidMount() { window.__skzApp = this; window.__skzNAV = NAV; window.__skzIC = IC; window.__skzSHORT = SHORT; window.__skzF = { agg, PR, AGM, payChecks, chAmt, collectedOf, payEvents, pointsFor, getExpert, taskView, ALL_T }; if (LIVE_MODE) this.waitLive(0);')
+rep('componentDidMount() { if (LIVE_MODE) this.waitLive(0);', 'componentDidMount() { window.__skzApp = this; window.__skzNAV = NAV; window.__skzIC = IC; window.__skzSHORT = SHORT; window.__skzF = { agg, PR, AGM, payChecks, chAmt, collectedOf, payEvents, pointsFor, getExpert, jpItems, ptsOfT, ptsAny, payBreak, ptsAll, taskView, ALL_T }; if (LIVE_MODE) this.waitLive(0);')
 rep("function loadReal() { return Promise.reject(new Error('The live database is empty. Upload the data from the internal copy first.')); }",
     open(os.path.join(ROOT, 'tools', 'preview', 'sample-data.js'), encoding='utf-8').read().rstrip())
 rep("forcePw: own ? null : { u, a: '', b: '', err: '' }", 'forcePw: null')
