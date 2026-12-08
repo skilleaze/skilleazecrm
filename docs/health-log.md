@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 8 Dec 2026, 12:25 IST · automatic check (window 09:22–12:23 IST)
+Healthy (~42k requests): only 1 wrong-password 400 (noise); no 5xx, no database errors, edge functions (admin-users) all 200, logins clean, advisors unchanged (health empty); data checks clean except the known items — SQL 53 still not applied (WAU-1793944796085, DJANDJA-1796104519945, DIGAMMA-1796222617516, SIGMA-1794924415055 stale `tst`; no refusals this window; needs the owner) and SAN-1794807224485 linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
+
 ## 8 Dec 2026, 09:25 IST · automatic check (window 06:22–09:22 IST)
 Mostly healthy (~5k requests): no 5xx, no new database error messages, edge functions all 200, logins clean (1 wrong password, noise), advisors unchanged (health empty). **Still needs the owner — SQL 53:** 2 × `set_task_status` 400 "Pick which service of this order you are updating" (shannon 06:29 IST, sazna 07:48 IST) — the known stale-`tst` cause. Tried the forced-rollback `53_test.sql` again; the Supabase connector again asked an approval nobody was there to give (timed out after 180 s, nothing ran, nothing applied). Owner: run `docs/pending-sql/53_test.sql` (expect "TEST RESULTS" with no FAIL lines), then `53_prune_removed_service_status.sql` in the SQL Editor. Data checks: status 0, single-service tst 0, closed without closeAt 0, old pending transfers 0, missing expert links 0, HR key mismatches 0; stale `tst` still on WAU-1793944796085, DJANDJA-1796104519945, DIGAMMA-1796222617516, SIGMA-1794924415055; SAN-1794807224485 still linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
 
