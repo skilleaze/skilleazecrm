@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 8 Dec 2026, 15:25 IST · automatic check (window 12:22–15:22 IST)
+Healthy (~45k requests): only 2 × 404 `rpc/set_portal_done` (rafa, 12:32 and 13:45 IST) = the app's built-in SQL 59 probe (`portalReady`), expected until SQL 59 is applied; no 5xx, no database errors, edge functions (admin-users) all 200, logins clean, advisors unchanged (health empty); data checks clean except the known items — SQL 53 still not applied (WAU-1793944796085, DJANDJA-1796104519945, DIGAMMA-1796222617516, SIGMA-1794924415055 stale `tst`; needs the owner), SQL 59 not applied yet, and SAN-1794807224485 linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
+
 ## 8 Dec 2026, 12:25 IST · automatic check (window 09:22–12:23 IST)
 Healthy (~42k requests): only 1 wrong-password 400 (noise); no 5xx, no database errors, edge functions (admin-users) all 200, logins clean, advisors unchanged (health empty); data checks clean except the known items — SQL 53 still not applied (WAU-1793944796085, DJANDJA-1796104519945, DIGAMMA-1796222617516, SIGMA-1794924415055 stale `tst`; no refusals this window; needs the owner) and SAN-1794807224485 linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
 
