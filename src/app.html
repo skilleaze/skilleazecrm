@@ -2708,15 +2708,32 @@ table[data-stack] td:empty{display:none !important;}
             </section>
           </sc-if>
           <sc-if value="{{ isPutExpenses }}">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;">
+              <sc-for list="{{ pxCards }}" as="c" hint-placeholder-count="4"><div style="background:#fff;border:1px solid #e3e4e8;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;"><span style="font-size:12px;color:#5f6f7f;font-weight:700;">{{ c.l }}</span><strong style="font-size:20px;color:{{ c.fg }};font-variant-numeric:tabular-nums;">{{ c.v }}</strong><span style="font-size:12px;color:#5f6f7f;">{{ c.s }}</span></div></sc-for>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <sc-for list="{{ pxChips }}" as="c" hint-placeholder-count="4"><button type="button" sc-camel-on-click="{{ c.go }}" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }};border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;">{{ c.label }}</button></sc-for>
+            </div>
             <section style="background:#fff;border:1px solid #e3e4e8;border-radius:20px;padding:8px 20px 12px;display:flex;flex-direction:column;">
+              <sc-if value="{{ pxEmpty }}"><div style="padding:16px 0;color:#5f6f7f;font-size:14px;">No expenses with this status in this month.</div></sc-if>
               <sc-for list="{{ putExpenseRows }}" as="r" hint-placeholder-count="3">
-                <div data-gq-item="1" style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #e3e4e8;flex-wrap:wrap;">
-                  <span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#e9eef8;color:#042d7c;">{{ r.type }}</span>
-                  <div style="display:flex;flex-direction:column;flex:1;min-width:160px;"><span style="font-weight:700;font-size:14px;">{{ r.name }}</span><span style="font-size:12px;color:#5f6f7f;">{{ r.date }}</span></div>
-                  <span style="font-size:12px;font-weight:700;color:{{ r.acctFg }};min-width:150px;">{{ r.acct }}</span>
-                  <strong style="font-size:15px;font-variant-numeric:tabular-nums;">{{ r.amount }}</strong>
-                  <sc-if value="{{ r.canEdit }}"><button type="button" sc-camel-on-click="{{ r.edit }}" style="background:none;border:0;color:#042d7c;font-size:13px;font-weight:700;cursor:pointer;padding:6px;">Edit</button></sc-if>
-                  <sc-if value="{{ r.canDel }}"><button type="button" sc-camel-on-click="{{ r.del }}" style="background:none;border:0;color:#a3321f;font-size:13px;font-weight:700;cursor:pointer;padding:6px;">Delete</button></sc-if>
+                <div data-gq-item="1" style="display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:1px solid #e3e4e8;">
+                  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                    <span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#e9eef8;color:#042d7c;">{{ r.type }}</span>
+                    <div style="display:flex;flex-direction:column;flex:1;min-width:160px;"><span style="font-weight:700;font-size:14px;">{{ r.name }}</span><span style="font-size:12px;color:#5f6f7f;">{{ r.date }}</span></div>
+                    <span style="font-size:12px;font-weight:700;color:{{ r.acctFg }};min-width:150px;">{{ r.acct }}</span>
+                    <strong style="font-size:15px;font-variant-numeric:tabular-nums;">{{ r.amount }}</strong>
+                    <sc-if value="{{ r.hasSt }}"><span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:{{ r.stBg }};color:{{ r.stFg }};">{{ r.stLabel }}</span></sc-if>
+                  </div>
+                  <sc-if value="{{ r.hasSt }}"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
+                    <sc-for list="{{ r.proofs }}" as="pf"><button type="button" sc-camel-on-click="{{ pf.open }}" style="background:#e9eef8;border:0;color:#042d7c;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;">{{ pf.label }}</button></sc-for>
+                    <sc-if value="{{ r.noProof }}"><span style="color:#8a5300;font-weight:700;">No proof attached</span></sc-if>
+                    <span style="color:#5f6f7f;flex:1;min-width:180px;">{{ r.vInfo }}</span>
+                    <sc-if value="{{ r.canReview }}"><button type="button" sc-camel-on-click="{{ r.review }}" style="background:#042d7c;border:0;color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;">{{ r.reviewLbl }}</button></sc-if>
+                    <button type="button" sc-camel-on-click="{{ r.hist }}" style="background:none;border:0;color:#042d7c;font-size:12px;font-weight:700;cursor:pointer;padding:6px;">History</button>
+                    <sc-if value="{{ r.canEdit }}"><button type="button" sc-camel-on-click="{{ r.edit }}" style="background:none;border:0;color:#042d7c;font-size:12px;font-weight:700;cursor:pointer;padding:6px;">Edit</button></sc-if>
+                    <sc-if value="{{ r.canDel }}"><button type="button" sc-camel-on-click="{{ r.del }}" style="background:none;border:0;color:#a3321f;font-size:12px;font-weight:700;cursor:pointer;padding:6px;">Delete</button></sc-if>
+                  </div></sc-if>
                 </div>
               </sc-for>
             </section>
@@ -3786,6 +3803,7 @@ class Base extends DCLogic {
             { value: noAds.length, color: pc(noAds.length), label: 'Agents without today’s ad entry', detail: noAds.slice(0, 8).map(agentLabel).join(', ') || 'All logged', go: () => this.go('agents') },
             { value: pendOld.length, color: pc(pendOld.length), label: 'Works not started after 24 h', detail: 'Paid but no CV submitted yet', go: () => this.go('orders', { of: 'start', af: 'all' }) },
             { value: unassigned.length, color: pc(unassigned.length), label: 'Works without an expert', detail: 'Visible to experts in their pick-up pool', go: () => this.go('orders', { of: 'start', af: 'all' }) },
+            ...(() => { const pq = ((putOf(this.state.data).expenses) || []).filter(e => pxSt(e) === 'pending'); return [{ value: pq.length, color: pc(pq.length), label: 'Puttur expenses to verify', detail: pq.length ? inr(pq.reduce((a, e) => a + (+e.amount || 0), 0)) + ' waiting · not deducted yet' : 'Nothing waiting', go: () => this.setState({ branch: 'puttur', view: 'p_expenses', pxF: 'pending', putMonth: pq.length ? pq.map(e => String(e.date).slice(0, 7)).sort()[0] : undefined }) }]; })(),
             { value: partial.length, color: pc(partial.length), label: 'Partial payments to collect', detail: inr(partial.reduce((a, o) => a + o.price - o.paid, 0)) + ' outstanding', go: () => this.go('orders', { of: 'PARTIAL', af: 'all' }) }
           ],
           board: buildBoard().slice(0, 5)
@@ -3882,6 +3900,10 @@ let _ORD = []; const s_orders = () => _ORD;
 const POINTS = { 'JOB PORTAL OPTIMISATION': 50, 'NAUKRI OPTIMISATION': 50, 'INDEED OPTIMISATION': 50, 'ATS CV': 30, 'EUROPASS CV': 30, 'COVER LETTER': 5, 'MODIFICATION': 5, 'LINKEDIN OPTIMIZATION': 50, 'PORTFOLIO WEBSITE': 100 };
 /* Puttur expenses (9 Dec): the company account an expense was paid from. Same ids as the payroll accounts (ppAccts), so balances stay one figure. */
 const PX_ACCTS = [['via:inco', 'Indian Company Account'], ['via:uae', 'UAE Bank Account'], ['via:haseeb', 'Skilleaze Account - 1'], ['ACC-CASH', 'Puttur Office Cash']];
+/* Verification (9 Dec): new expenses are 'pending' until management checks the proof; only 'verified' ones count. Records saved before this have no vst and keep counting as before. */
+const PX_ST = { pending: ['Pending verification', '#fdf6e6', '#8a5300'], verified: ['Verified', '#e6f4ea', '#1e6b3f'], rejected: ['Rejected', '#fde8e4', '#a3321f'] };
+const pxSt = e => (e && e.vst) || 'verified', pxOn = e => pxSt(e) === 'verified';
+const PX_OK_TYPE = /^(image\/(jpe?g|png)|application\/pdf)$/i, PX_OK_EXT = /\.(jpe?g|png|pdf)$/i, PX_MAX_FILES = 5, PX_MAX_MB = 10;
 const pxAcctName = id => (PX_ACCTS.find(x => x[0] === id) || [0, ''])[1];
 const svcType = sv => sv === IT ? 'interview' : sv === 'LINKEDIN OPTIMIZATION' ? 'linkedin' : sv === 'PORTFOLIO WEBSITE' ? 'portfolio' : (sv === 'JOB PORTAL OPTIMISATION' || sv === 'NAUKRI OPTIMISATION' || sv === 'INDEED OPTIMISATION') ? 'jobportal' : 'cv';
 const CV_PAY = 30, CV_SVCS = ['ATS CV', 'EUROPASS CV'];
@@ -5034,7 +5056,7 @@ class Core2 extends Core {
     const active = st => (!st.joined || st.joined.slice(0, 7) <= ym) && (!st.left || st.left.slice(0, 7) > ym) && !st.removed;
     const SSo = (id, st) => this.ppStruct ? this.ppStruct(id, ym, d, st) : null; /* salary settings (People & payroll); with none saved these equal the existing rule */
     const bdes = P.staff.filter(st => st.role === 'bde' && !st.demo && active(st)).map(st => { const S0 = SSo(st.id, st), r = this.putStaff(st.id, ym + '-01', ym + '-31', d).collected, base = S0 ? +S0.fixed || 0 : (+st.base || 10000), target = S0 ? +S0.threshold || 0 : (+st.target || 100000), pctB = S0 ? (S0.bonus === 'sales' ? (+S0.pct || 0) / 100 : 0) : 0.1, bonus = Math.max(0, r - target) * pctB; return { st, rev: r, base, bonus, total: base + bonus }; });
-    const exp = P.expenses.filter(e => e.date.startsWith(ym)), other = exp.reduce((a, e) => a + (+e.amount || 0), 0);
+    const exp = P.expenses.filter(e => e.date.startsWith(ym) && pxOn(e)), other = exp.reduce((a, e) => a + (+e.amount || 0), 0);
     const closed = d.orders.filter(o => o.branch === 'puttur' && o.status === 'CLOSED' && o.pay !== 'REFUNDED' && o.closeAt && ptsDay(o).startsWith(ym));
     const expert = closed.reduce((a, o) => a + ALL_T.reduce((y, T) => y + ptsAny(o, T), 0), 0);
     const payOn = ym >= PUT_PAY_START; if (!payOn) bdes.forEach(b => { b.base = 0; b.bonus = 0; b.total = 0; });
@@ -5192,7 +5214,8 @@ class Core2 extends Core {
     if (type === 'skillsAll') { const ex = EXPERTS.filter(e => !(this.state.data.expertOff || []).includes(e)); const m = {}; ex.forEach(e => { m[e] = { skills: [...skillsOf(e)], cvs: [...cvSubOf(e)] }; }); return this.setState({ dialog: 'skillsAll', form: { m, q: '' }, err: '' }); }
     if (type === 'pOrder') return this.setState({ dialog: 'pOrder', form: { name: '', phone: '', services: [], price: '', paid: '', payType: '', via: '', paidAed: '', priceAed: '', proof: '', proofName: '', bde: this.state.user && this.state.user.role === 'cse' ? this.state.user.id : '', priceTouched: false }, err: '' });
     if (type === 'pStaff') return this.setState({ dialog: 'pStaff', form: { name: '', phone: '', joined: iso(new Date()), base: '10000', target: '100000' }, err: '' });
-    if (type === 'pExpense') { const e0 = extra && extra.id ? extra : null; return this.setState({ dialog: 'pExpense', form: e0 ? { editId: e0.id, type: e0.type || 'Other', name: e0.name || '', amount: String(e0.amount || ''), date: e0.date || iso(new Date()), acct: e0.acct || '' } : { type: 'Bill Payment', name: '', amount: '', date: iso(new Date()), acct: '' }, err: '' }); }
+    if (type === 'pExpense') { const e0 = extra && extra.id ? extra : null; this._pxFiles = []; return this.setState({ dialog: 'pExpense', form: e0 ? { editId: e0.id, type: e0.type || 'Other', name: e0.name || '', amount: String(e0.amount || ''), date: e0.date || iso(new Date()), acct: e0.acct || '', keep: (e0.proofs || []).slice(), nf: 0 } : { type: 'Bill Payment', name: '', amount: '', date: iso(new Date()), acct: '', keep: [], nf: 0 }, err: '' }); }
+    if (type === 'pxVerify' || type === 'pxHist') return this.setState({ dialog: type, form: { id: extra, dec: '', note: '' }, err: '' });
     return super.openDialog(type, extra);
   }
   dialogVals() {
@@ -5210,6 +5233,7 @@ class Core2 extends Core {
         { key: 'count', label: 'Number of orders', isInput: true, inputType: 'number', value: f0.count ?? '', onChange: setF('count'), placeholder: 'e.g. 3', cap: 'none', corr: 'off', spell: false, ac: 'off', hasHint: true, hint: 'Orders you received yourself. No price or payment needed. Not linked to any sales agent.' },
         { key: 'date', label: 'Date', isInput: true, inputType: 'date', value: f0.date || '', onChange: setF('date'), placeholder: '', cap: 'none', corr: 'off', spell: false, ac: 'off' },
         { key: 'note', label: 'Note (optional)', isInput: true, inputType: 'text', value: f0.note || '', onChange: setF('note'), placeholder: 'e.g. Referral from an old customer', cap: 'sentences', corr: 'on', spell: true, ac: 'off' }] }; }
+    if (t === 'pxVerify' || t === 'pxHist') return this.pxDlg();
     if (t !== 'pOrder' && t !== 'pStaff' && t !== 'pExpense' && t !== 'pEnq' && t !== 'pEnqUp' && t !== 'pEnqEdit' && t !== 'pAssign') return super.dialogVals();
     const set = (k, v) => this.setState(s => { const nf = { ...s.form, [k]: v }, nC = q => Math.max(1, Math.min(5, Math.round(+q || 1))); if (k === 'services' && !nf.priceTouched) nf.price = String(priceFor(v) * nC(nf.copies)); if (k === 'copies') { const a = nC(s.form.copies), b = nC(v); if (!nf.priceTouched) nf.price = String(priceFor(nf.services || []) * b); else ['price', 'priceAed', 'priceUsd', 'paid', 'paidAed', 'paidUsd'].forEach(q => { if (+nf[q] > 0) nf[q] = String(Math.round(+nf[q] / a * b * 100) / 100); }); } if (k === 'price') nf.priceTouched = true; return { form: nf, err: '' }; });
     const inp = (key, label, type, extra) => { const raw = /pass|user|email|phone|amount|price|paid|aed|usd/i.test(key) || type === 'number'; return { key, label, isInput: true, inputType: type, value: f[key] ?? '', onChange: e => set(key, e.target.value), placeholder: '', cap: raw ? 'none' : 'sentences', corr: raw ? 'off' : 'on', spell: !raw, ac: /pass/i.test(key) ? 'new-password' : 'off', ...(extra || {}) }; };
@@ -5261,8 +5285,11 @@ class Core2 extends Core {
     return { ...base, title: f.editId ? 'Edit Puttur expense' : 'Add Puttur expense', cta: f.editId ? 'Save changes' : 'Save expense', fields: [
       sel('type', 'Category', [['Subscription', 'Subscription'], ['Bill Payment', 'Bill payment (electricity, internet, phone)'], ['Marketing', 'Marketing'], ['Office supplies', 'Office supplies'], ['Travel', 'Travel'], ['Other', 'Other'], ...([['Subscription'], ['Bill Payment'], ['Marketing'], ['Office supplies'], ['Travel'], ['Other']].some(x => x[0] === f.type) ? [] : [[f.type, f.type]])]),
       inp('name', 'Paid to / for', 'text', { placeholder: 'e.g. Electricity bill' }), inp('amount', 'Amount (₹)', 'number'),
-      sel('acct', 'Paid from (company account)', [['', 'Choose the account it was paid from'], ...PX_ACCTS]), inp('date', 'Date', 'date'),
-      ...(f.editId ? [{ key: 'pxNote', label: 'Account balances', isInfo: true, value: 'Saving changes this expense only. The account balance is worked out again from the saved figure, so nothing is deducted twice.' }] : [])] };
+      sel('acct', 'Paid from (company account)', [['', 'Choose the account it was paid from'], ...PX_ACCTS]), inp('date', 'Payment date', 'date'),
+      this.pxFileField(f),
+      ...(this.pxPreview(f) ? [{ key: 'pxPrev', label: '', isImage: true, imgEl: this.pxPreview(f) }] : []),
+      { key: 'pxNote', label: 'Verification', isInfo: true, info: (() => { const old = f.editId && (putOf(this.state.data).expenses || []).find(x => x.id === f.editId), keepV = old && pxSt(old) === 'verified' && this.pxCanVerify(old);
+        return f.editId ? (keepV ? 'This expense stays Verified because you can verify. The account balance follows the saved figure, so nothing is deducted twice.' : 'Saving sends this expense to management for verification again. Until it is verified it is not deducted from the account.') : 'Saved as Pending verification. Management checks the proof; the amount is deducted from the account only after it is verified.'; })() }] };
   }
   submitDialog() {
     const { dialog: t, form: f } = this.state;
@@ -5351,25 +5378,102 @@ class Core2 extends Core {
       if (LIVE_MODE && window.SKZLive) window.SKZLive.admin('create', { user: LIVE_USER(un, rec) }).then(() => this.toast('Login ready: ' + un)).catch(e => this.toast('Staff added, but the login was not created: ' + e.message));
       return this.toast(st.name + ' added · username ' + un);
     }
-    if (t === 'pExpense') {
-      if (!f.name.trim() || !(+f.amount > 0)) return this.setState({ err: 'Enter what it was for and the amount.' });
-      if (!PX_ACCTS.some(x => x[0] === f.acct)) return this.setState({ err: 'Choose the company account it was paid from.' });
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date || '')) return this.setState({ err: 'Enter the date it was paid.' });
-      const me = (this.state.user || {}).id || '', now = Date.now();
-      if (f.editId) { const P0 = putOf(this.state.data), old = (P0.expenses || []).find(x => x.id === f.editId); if (!old) return this.setState({ err: 'This expense was deleted on another device.' });
-        const nx = { ...old, type: f.type, name: f.name.trim(), amount: +f.amount, date: f.date, acct: f.acct };
-        if (['type', 'name', 'amount', 'date', 'acct'].every(k => String(old[k] ?? '') === String(nx[k] ?? ''))) { this.setState({ dialog: null }); return this.toast('No changes'); }
-        nx.hist = [...(old.hist || []), { at: now, by: me, before: { type: old.type, name: old.name, amount: old.amount, date: old.date, acct: old.acct || '' } }];
-        this.setData(dd => { const P = putOf(dd); return { ...dd, puttur: { ...P, expenses: P.expenses.map(x => x.id === nx.id ? nx : x) } }; }); this.setState({ dialog: null });
-        return this.toast('Expense updated' + (old.acct !== nx.acct || +old.amount !== +nx.amount ? ' · ' + pxAcctName(nx.acct) + ' balance follows the new figure' : '')); }
-      /* double click / double save: the same expense within a minute is refused */
-      const dup = (putOf(this.state.data).expenses || []).find(x => x.name === f.name.trim() && +x.amount === +f.amount && x.date === f.date && (x.acct || '') === f.acct && now - (x.at || 0) < 60000);
-      if (dup) return this.setState({ err: 'This expense was just saved. Check the list before adding it again.' });
-      const e = { id: 'PX-' + now, type: f.type, name: f.name.trim(), amount: +f.amount, date: f.date, acct: f.acct, at: now, by: me };
-      this.setData(dd => { const P = putOf(dd); return { ...dd, puttur: { ...P, expenses: [...P.expenses, e] } }; }); this.setState({ dialog: null }); return this.toast('Expense saved · paid from ' + pxAcctName(e.acct));
-    }
+    if (t === 'pExpense') return this.pxSave(f);
+    if (t === 'pxVerify') return this.pxDecide(f);
+    if (t === 'pxHist') return this.setState({ dialog: null });
     return super.submitDialog();
   }
+  /* ===== Puttur expenses: proof + verification (9 Dec) ===== */
+  pxMe() { return (this.state.user || {}).id || ''; }
+  pxCanVerify(e) { const u = this.state.user || {}; if (u.role === 'management' || isHeadOps(u)) return true; return u.role === 'manager' && !!e && (e.by || '') !== u.id; }
+  pxFileField(f) { const n = (f.keep || []).length + (this._pxFiles || []).length;
+    return { key: 'pxProof', label: 'Payment proof (screenshot / document)', isFile: true, multi: true, accept: '.jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf', hasImg: false, noImg: true, imgEl: null, bd: n ? '#c6e6cf' : '#9db3de',
+      fileTitle: n ? n + ' file' + (n === 1 ? '' : 's') + ' attached · tap to add more' : 'Attach payment proof', fileSub: 'UPI / bank transfer screenshot, receipt or bill · JPG, PNG or PDF · up to ' + PX_MAX_FILES + ' files, ' + PX_MAX_MB + ' MB each',
+      onFile: ev => { const add = [...((ev.target && ev.target.files) || [])], bad = add.filter(x => !(PX_OK_TYPE.test(x.type || '') || PX_OK_EXT.test(x.name || ''))), big = add.filter(x => x.size > PX_MAX_MB * 1048576);
+        if (ev.target) ev.target.value = '';
+        if (bad.length) return this.setState({ err: 'Only JPG, JPEG, PNG or PDF files: ' + bad.map(x => x.name).join(', ') });
+        if (big.length) return this.setState({ err: 'Each file must be ' + PX_MAX_MB + ' MB or smaller: ' + big.map(x => x.name).join(', ') });
+        const cur = this._pxFiles || [], room = PX_MAX_FILES - (this.state.form.keep || []).length - cur.length; if (add.length > room) return this.setState({ err: 'Up to ' + PX_MAX_FILES + ' files per expense.' });
+        this._pxFiles = [...cur, ...add.map(x => ({ file: x, url: /^image\//.test(x.type || '') ? URL.createObjectURL(x) : '' }))]; this.setState(s => ({ form: { ...s.form, nf: this._pxFiles.length }, err: '' })); } }; }
+  pxPreview(f) { const keep = f.keep || [], nw = this._pxFiles || []; if (!keep.length && !nw.length) return null; const h = React.createElement;
+    const tile = (key, label, thumb, onRemove, onOpen) => h('div', { key, style: { display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', border: '1px solid #e3e4e8', borderRadius: 12, background: '#fff' } },
+      h('div', { onClick: onOpen || undefined, style: { width: 48, height: 48, borderRadius: 8, overflow: 'hidden', background: '#e9eef8', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none', cursor: onOpen ? 'pointer' : 'default', color: '#042d7c', fontWeight: 800, fontSize: 12 } }, thumb ? h('img', { src: thumb, alt: '', style: { width: '100%', height: '100%', objectFit: 'cover' } }) : 'PDF'),
+      h('span', { style: { flex: 1, minWidth: 0, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, label),
+      h('button', { type: 'button', onClick: onRemove, style: { background: 'none', border: 0, color: '#a3321f', fontWeight: 700, fontSize: 13, cursor: 'pointer', padding: 6 } }, 'Remove'));
+    return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } },
+      ...keep.map((x, i) => tile('k' + i, x.name + ' · saved', '', () => this.setState(s => ({ form: { ...s.form, keep: (s.form.keep || []).filter((_, j) => j !== i) } })), () => this.pxOpen(x))),
+      ...nw.map((x, i) => tile('n' + i, x.file.name + ' · new', x.url, () => { const r = (this._pxFiles || [])[i]; if (r && r.url) try { URL.revokeObjectURL(r.url); } catch (e) {} this._pxFiles = (this._pxFiles || []).filter((_, j) => j !== i); this.setState(s => ({ form: { ...s.form, nf: this._pxFiles.length } })); }, x.url ? () => window.open(x.url, '_blank') : null))); }
+  pxOpen(x) { if (!x) return; if (x.path && window.SKZLive && (window.SKZLive.docOpen || window.SKZLive.docUrl)) return (window.SKZLive.docOpen ? window.SKZLive.docOpen(x.path) : window.SKZLive.docUrl(x.path).then(u => window.open(u, '_blank'))).catch(() => this.toast('Could not open the proof'));
+    if (x.local) return window.open(x.local, '_blank'); this.toast('This file is not available on this device'); }
+  async pxSave(f) { const err = m => this.setState({ err: m });
+    if (!String(f.name || '').trim() || !(+f.amount > 0)) return err('Enter what it was for and the amount.');
+    if (!PX_ACCTS.some(x => x[0] === f.acct)) return err('Choose the company account it was paid from.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date || '')) return err('Enter the date it was paid.');
+    if (f.date > istToday()) return err('The payment date cannot be in the future.');
+    if (this._pxBusy) return; const me = this.pxMe(), now = Date.now(), P0 = putOf(this.state.data), old = f.editId ? (P0.expenses || []).find(x => x.id === f.editId) : null;
+    if (f.editId && !old) return err('This expense was deleted on another device.');
+    if (!f.editId) { const dup = (P0.expenses || []).find(x => x.name === f.name.trim() && +x.amount === +f.amount && x.date === f.date && (x.acct || '') === f.acct && pxSt(x) !== 'rejected' && now - (x.at || 0) < 60000); if (dup) return err('This expense was just saved. Check the list before adding it again.'); }
+    const id = old ? old.id : 'PX-' + now, nw = (this._pxFiles || []).slice(), live = window.SKZLive && window.SKZLive.on && window.SKZLive.on() && window.SKZLive.docUpload;
+    this._pxBusy = true; this.setState({ err: '', liveSaving: !!(live && nw.length) });
+    let up = [];
+    try { for (let i = 0; i < nw.length; i++) { const fl = nw[i].file, nm = fl.name || ('proof-' + (i + 1));
+        if (live) { const path = 'pexp/' + id + '/' + now + '-' + i + '-' + nm.replace(/[^A-Za-z0-9.]/g, '_'); await window.SKZLive.docUpload(path, fl); up.push({ path, name: nm, type: fl.type || '', at: now, by: me }); }
+        else up.push({ name: nm, type: fl.type || '', at: now, by: me, local: nw[i].url || '' }); } }
+    catch (e) { this._pxBusy = false; this.setState({ liveSaving: false }); return err('The proof could not be uploaded, so nothing was saved. Check the connection and try again.'); }
+    this._pxBusy = false; this._pxFiles = [];
+    const proofs = [...(f.keep || []), ...up], fields = { type: f.type, name: f.name.trim(), amount: +f.amount, date: f.date, acct: f.acct };
+    if (old) { const same = ['type', 'name', 'amount', 'date', 'acct'].every(k => String(old[k] ?? '') === String(fields[k] ?? '')) && JSON.stringify((old.proofs || []).map(x => x.path || x.name)) === JSON.stringify(proofs.map(x => x.path || x.name));
+      if (same) { this.setState({ dialog: null, liveSaving: false }); return this.toast('No changes'); }
+      const was = pxSt(old), keepV = was === 'verified' && this.pxCanVerify(old), st = keepV ? 'verified' : 'pending';
+      const changed = ['type', 'name', 'amount', 'date', 'acct'].filter(k => String(old[k] ?? '') !== String(fields[k] ?? '')).map(k => ({ type: 'category', name: 'paid to / for', amount: 'amount', date: 'date', acct: 'account' }[k]));
+      const rmN = (old.proofs || []).filter(x => !proofs.some(y => (y.path || y.name) === (x.path || x.name))).length;
+      const what = 'Edited' + (changed.length ? ' ' + changed.join(', ') : '') + (up.length ? ' · added ' + up.length + ' proof file' + (up.length === 1 ? '' : 's') : '') + (rmN ? ' · removed ' + rmN + ' proof file' + (rmN === 1 ? '' : 's') : '') + (was !== st ? ' · sent for verification again (was ' + PX_ST[was][0] + ')' : '');
+      const nx = { ...old, ...fields, proofs, vst: st, ...(st === 'pending' ? { vBy: '', vAt: 0, vNote: '' } : {}), hist: [...(old.hist || []), { at: now, by: me, before: { type: old.type, name: old.name, amount: old.amount, date: old.date, acct: old.acct || '', vst: was } }], log: [...(old.log || []), { at: now, by: me, what }] };
+      this.setData(dd => { const P = putOf(dd); return { ...dd, puttur: { ...P, expenses: P.expenses.map(x => x.id === nx.id ? nx : x) } }; }); this.setState({ dialog: null, liveSaving: false });
+      return this.toast(st === 'pending' ? 'Expense updated · waiting for verification' : 'Expense updated · ' + pxAcctName(nx.acct) + ' balance follows the new figure'); }
+    const e = { id, ...fields, at: now, by: me, proofs, vst: 'pending', log: [{ at: now, by: me, what: 'Submitted' + (proofs.length ? ' with ' + proofs.length + ' proof file' + (proofs.length === 1 ? '' : 's') : ' without proof') }] };
+    this.setData(dd => { const P = putOf(dd); if ((P.expenses || []).some(x => x.id === e.id)) return dd; return { ...dd, puttur: { ...P, expenses: [...P.expenses, e] } }; }); this.setState({ dialog: null, liveSaving: false });
+    return this.toast('Expense saved · waiting for management to verify'); }
+  pxDecide(f) { const err = m => this.setState({ err: m }), P0 = putOf(this.state.data), e = (P0.expenses || []).find(x => x.id === f.id); if (!e) return err('This expense was deleted on another device.');
+    if (!this.pxCanVerify(e)) return err('Only management or the Head of Operations can verify an expense you submitted.');
+    if (f.dec !== 'verified' && f.dec !== 'rejected') return err('Choose Verify or Reject.');
+    if (f.dec === 'rejected' && !String(f.note || '').trim()) return err('Give the reason for rejecting.');
+    if (pxSt(e) === f.dec) { this.setState({ dialog: null }); return this.toast('Already ' + PX_ST[f.dec][0].toLowerCase()); }
+    if (!e.acct && f.dec === 'verified') return err('Edit the expense and choose the account it was paid from first.');
+    const me = this.pxMe(), now = Date.now(), note = String(f.note || '').trim();
+    this.setData(dd => { const P = putOf(dd); return { ...dd, puttur: { ...P, expenses: P.expenses.map(x => x.id !== e.id ? x : { ...x, vst: f.dec, vBy: me, vAt: now, vNote: note, log: [...(x.log || []), { at: now, by: me, what: (f.dec === 'verified' ? 'Verified' : 'Rejected') + (note ? ' · ' + note : '') }] }) } }; });
+    this.setState({ dialog: null }); return this.toast(f.dec === 'verified' ? 'Verified · ' + inr(e.amount) + ' deducted from ' + pxAcctName(e.acct) : 'Rejected · nothing deducted'); }
+  pxDlg() { const { dialog: t, form: f, err } = this.state, base = { hasError: !!err, error: err }, P = putOf(this.state.data), e = (P.expenses || []).find(x => x.id === f.id) || (P.expDel || []).find(x => x.id === f.id);
+    const info = (key, label, v) => ({ key, label, isInfo: true, info: v }); if (!e) return { ...base, title: 'Expense', cta: 'Close', fields: [info('nf', 'Not found', 'This expense was deleted.')] };
+    const when = ms => ms ? new Date(ms).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+    const proofs = { key: 'pr', label: 'Payment proof', isSeg: true, options: (e.proofs || []).length ? e.proofs.map((x, i) => ({ label: 'Open ' + (i + 1) + ' · ' + String(x.name || 'file').slice(0, 28), active: false, bg: '#fff', fg: '#042d7c', pick: () => this.pxOpen(x) })) : [{ label: 'No proof attached', active: false, bg: '#fdf6e6', fg: '#8a5300', pick: () => {} }] };
+    const det = [info('what', 'Expense', expCat(e) + ' · ' + e.name), info('amt', 'Amount', inr(e.amount)), info('ac', 'Paid from', e.acct ? pxAcctName(e.acct) : 'Not recorded'), info('dt', 'Payment date', fD(e.date) + ' ' + String(e.date).slice(0, 4)), info('sb', 'Submitted', (e.by ? 'by ' + e.by + ' · ' : '') + (when(e.at) || 'before verification started')), info('st', 'Status', PX_ST[pxSt(e)][0] + (e.vBy ? ' · by ' + e.vBy + ' · ' + when(e.vAt) : !e.vst ? ' (recorded before verification started)' : '') + (e.vNote ? ' · ' + e.vNote : ''))];
+    if (t === 'pxHist') { const L = (e.log || []).length ? e.log : [{ at: e.at, by: e.by, what: 'Recorded' }];
+      const H = L.map(x => [when(x.at) || 'earlier', (x.by || '–') + ' · ' + x.what]); if (e.delAt && !L.some(x => x.what === 'Deleted')) H.push([when(e.delAt), (e.delBy || '–') + ' · Deleted']);
+      return { ...base, title: 'Expense history', cta: 'Close', fields: [...det, proofs, ...H.reverse().map((x, i) => info('h' + i, i ? x[0] : 'Audit history · ' + x[0], x[1]))] }; }
+    const can = this.pxCanVerify(e), pick = v => this.setState(s => ({ form: { ...s.form, dec: v }, err: '' }));
+    return { ...base, title: 'Verify expense', cta: can ? 'Save decision' : 'Close', fields: [...det, proofs,
+      info('chk', 'Check', 'Does the proof show ' + inr(e.amount) + ', paid on ' + fD(e.date) + ', from ' + (e.acct ? pxAcctName(e.acct) : 'the account') + ', to ' + e.name + '?'),
+      ...(can ? [{ key: 'dec', label: 'Decision', isSeg: true, options: [['verified', 'Verify'], ['rejected', 'Reject']].map(([k, l]) => ({ label: l, active: f.dec === k, bg: f.dec === k ? (k === 'verified' ? '#1e6b3f' : '#a3321f') : '#fff', fg: f.dec === k ? '#fff' : (k === 'verified' ? '#1e6b3f' : '#a3321f'), pick: () => pick(k) })) },
+        { key: 'note', label: f.dec === 'rejected' ? 'Reason for rejecting (required)' : 'Verification note (optional)', isInput: true, inputType: 'text', value: f.note || '', onChange: ev => { const v = ev.target.value; this.setState(s => ({ form: { ...s.form, note: v } })); }, placeholder: f.dec === 'rejected' ? 'e.g. Amount on screenshot is ₹1,800' : 'e.g. Matches UPI ref 4321', cap: 'sentences', corr: 'on', spell: true, ac: 'off' }]
+        : [info('no', 'Verification', 'You submitted this expense, so management or the Head of Operations verifies it.')])] }; }
+  pxVals(pm, d) { const P = putOf(d), all = (P.expenses || []).filter(e => String(e.date).startsWith(pm)), F = this.state.pxF || 'all', sm = L => L.reduce((a, e) => a + (+e.amount || 0), 0);
+    const by = k => all.filter(e => pxSt(e) === k), pend = by('pending'), ver = by('verified'), rej = by('rejected');
+    const when = ms => ms ? new Date(ms).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+    const list = all.filter(e => F === 'all' || pxSt(e) === F).sort((a, b) => (pxSt(a) === 'pending' ? 0 : 1) - (pxSt(b) === 'pending' ? 0 : 1) || (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.at || 0) - (a.at || 0)));
+    const rows = list.map(e => { const st = pxSt(e), S = PX_ST[st], can = this.pxCanVerify(e);
+      return { type: expCat(e), name: e.name, date: 'Paid ' + fD(e.date) + ((e.hist || []).length ? ' · edited' : ''), acct: e.acct ? 'Paid from ' + pxAcctName(e.acct) : 'Paid from: not recorded', acctFg: e.acct ? '#042d7c' : '#8a5300', amount: inr(e.amount),
+        stLabel: S[0], stBg: S[1], stFg: S[2], hasSt: true,
+        vInfo: st === 'pending' ? 'Waiting for management · submitted' + (e.by ? ' by ' + e.by : '') + (e.at ? ' · ' + when(e.at) : '') : e.vBy ? (st === 'verified' ? 'Verified by ' : 'Rejected by ') + e.vBy + ' · ' + when(e.vAt) + (e.vNote ? ' · ' + e.vNote : '') : 'Recorded before verification started',
+        proofs: (e.proofs || []).map((x, i) => ({ label: /pdf/i.test(x.type || x.name || '') ? 'PDF ' + (i + 1) : 'Proof ' + (i + 1), open: () => this.pxOpen(x) })), noProof: !(e.proofs || []).length,
+        canReview: st !== 'verified' || can, reviewLbl: st === 'pending' ? (can ? 'Review' : 'View') : can ? 'Change' : 'View', review: () => this.openDialog('pxVerify', e.id), hist: () => this.openDialog('pxHist', e.id),
+        canEdit: true, edit: () => this.openDialog('pExpense', e), canDel: true,
+        del: () => this.ask('Delete "' + e.name + '" (' + inr(e.amount) + ')?' + (e.acct && st === 'verified' ? ' The ' + inr(e.amount) + ' goes back to ' + pxAcctName(e.acct) + ' with a reversal entry.' : ' Nothing was deducted for it, so no balance changes.'), () => this.setData(dd => { const Q = putOf(dd), cur = (Q.expenses || []).find(x => x.id === e.id); if (!cur) return dd; return { ...dd, puttur: { ...Q, expenses: Q.expenses.filter(x => x.id !== e.id), expDel: [...(Q.expDel || []), { ...cur, delAt: Date.now(), delBy: this.pxMe(), log: [...(cur.log || []), { at: Date.now(), by: this.pxMe(), what: 'Deleted' }] }] } }; }), 'Delete', true) }; });
+    const chip = (k, l, n) => ({ label: l + ' · ' + n, active: F === k, bd: F === k ? '#042d7c' : '#e3e4e8', bg: F === k ? '#042d7c' : '#fff', fg: F === k ? '#fff' : '#2c3e50', go: () => this.setState({ pxF: k }) });
+    return { putExpenseRows: [...(F === 'all' || F === 'verified' ? [{ type: 'Rent', name: 'Office rent', date: fMon(pm) + ' · every month', acct: '', acctFg: '#5f6f7f', amount: inr(PUT_RENT), hasSt: false, stLabel: '', stBg: '', stFg: '', vInfo: '', proofs: [], noProof: false, canReview: false, review: null, hist: null, canEdit: false, edit: null, canDel: false, del: null }] : []), ...rows],
+      pxCards: [{ l: 'Total submitted', v: inr(sm(all)), s: num(all.length) + ' expense' + (all.length === 1 ? '' : 's') + ' · ' + fMon(pm), fg: '#042d7c' }, { l: 'Pending verification', v: inr(sm(pend)), s: num(pend.length) + ' waiting · not deducted yet', fg: '#8a5300' }, { l: 'Verified', v: inr(sm(ver)), s: num(ver.length) + ' · deducted from accounts', fg: '#1e6b3f' }, { l: 'Rejected', v: inr(sm(rej)), s: num(rej.length) + ' · not counted', fg: '#a3321f' }],
+      pxChips: [chip('all', 'All', all.length), chip('pending', 'Pending verification', pend.length), chip('verified', 'Verified', ver.length), chip('rejected', 'Rejected', rej.length)],
+      pxEmpty: !rows.length && F !== 'all' && F !== 'verified' }; }
   renderVals() {
     const s0 = this.state, u0 = s0.user, d0 = s0.data;
     const putMode = !!(u0 && d0 && (u0.role === 'manager' || u0.role === 'cse' || (u0.role === 'management' && s0.branch === 'puttur')));
@@ -5530,10 +5634,7 @@ class Core2 extends Core {
         mapPage: { emptyTxt: 'No consultants linked', intro: 'Link each expert to the Puttur career consultants they work for. Experts only see and take Puttur orders from consultants linked here, and consultants only see their linked experts when assigning.', showTypes: true, types: [['all', 'All'], ['cv', 'CV experts'], ['linkedin', 'LinkedIn experts'], ['portfolio', 'Portfolio experts'], ['jobportal', 'Job portal experts'], ['interview', 'Interview trainers']].map(([k, l]) => { const on = (this.state.pMapType || 'all') === k; return { label: l, bg: on ? B : '#fff', fg: on ? '#fff' : INK, bd: on ? B : LINE, pick: () => this.setState({ pMapType: k }) }; }), freeLabel: freeP.length + ' consultant' + (freeP.length === 1 ? '' : 's') + ' without an expert:', hasFree: freeP.length > 0, freeText: freeP.map(x => x.name).join(', '), freeCount: freeP.length,
           rows: EXPERTS.filter(e => !(dd0.expertOff || []).includes(e) && ((this.state.pMapType || 'all') === 'all' || skillsOf(e).includes(this.state.pMapType))).sort((a, b) => a.localeCompare(b)).map(e => { const cs = (mm[e] || []).filter(x => String(x).startsWith('P:')); return { type: skillsOf(e).map(k => TYPE_NAME[k]).join(' · '), name: tc(e), photoImg: this._avImg((this._PH || {})['expert:' + e], e), initials: (this._PH || {})['expert:' + e] ? '' : initials(tc(e)), count: cs.length + ' consultant' + (cs.length === 1 ? '' : 's'), chips: cs.map(c => ({ label: agentLabel(c).replace(' · Puttur', '') })), empty: !cs.length, edit: () => this.openDialog('mapAgents', e) }; }) } });
     } else if (view === 'p_expenses') {
-      v.isPutExpenses = true; prim('Add expense', () => this.openDialog('pExpense'));
-      v.putExpenseRows = [{ type: 'Rent', name: 'Office rent', date: fMon(pm) + ' · every month', acct: '', acctFg: '#5f6f7f', amount: rs(PUT_RENT), canDel: false, canEdit: false, edit: null, del: null },
-        ...M.exp.slice().sort((a, b) => a.date < b.date ? 1 : -1).map(e => ({ type: expCat(e), name: e.name, date: fD(e.date) + ((e.hist || []).length ? ' · edited' : ''), acct: e.acct ? 'Paid from ' + pxAcctName(e.acct) : 'Paid from: not recorded', acctFg: e.acct ? '#042d7c' : '#8a5300', amount: rs(e.amount), canDel: true, canEdit: true, edit: () => this.openDialog('pExpense', e),
-          del: () => this.ask('Delete "' + e.name + '" (' + rs(e.amount) + ')?' + (e.acct ? ' The ' + rs(e.amount) + ' goes back to ' + pxAcctName(e.acct) + ' with a reversal entry.' : ''), () => this.setData(dd => { const Q = putOf(dd), cur = (Q.expenses || []).find(x => x.id === e.id); if (!cur) return dd; return { ...dd, puttur: { ...Q, expenses: Q.expenses.filter(x => x.id !== e.id), expDel: [...(Q.expDel || []), { ...cur, delAt: Date.now(), delBy: (this.state.user || {}).id || '' }] } }; }), 'Delete', true) }))];
+      v.isPutExpenses = true; prim('Add expense', () => this.openDialog('pExpense')); Object.assign(v, this.pxVals(pm, d));
     } else if (view === 'p_cash') {
       v.isPutCash = true;
       const paidM = (P.paid || {})[pm] || {}, salPaid = (paidM.MGR ? M.mgrBase + M.mgrBonus : 0) + M.bdes.reduce((a, b) => a + (paidM[b.st.id] ? b.total : 0), 0);
@@ -5907,7 +6008,7 @@ class ComponentBase extends HRMix {
     const M = ms.map(m => this.putMonth(m, d)), S = k => M.reduce((a, x) => a + x[k], 0);
     const rev = S('rev'), cash = S('cash'), bde = S('bdePay'), rent = PUT_RENT * M.length, oth = S('other'), exp = S('expert'), mb = S('mgrBase'), mbo = S('mgrBonus'), net = S('net');
     const tab = s.pAccTab || 'pnl', tabs = [['pnl', 'Profit & loss'], ['monthly', 'Month by month'], ['tb', 'Trial balance'], ['cash', 'Cash flow'], ['ppay', 'Salary payments'], ['cacc', 'Company accounts'], ['expcat', 'Expenses by category'], ['daybook', 'Day book']];
-    const EXr = P.expenses.filter(inR), OSr = d.orders.filter(o => o.branch === 'puttur' && inR(o));
+    const EXr = P.expenses.filter(e => inR(e) && pxOn(e)), OSr = d.orders.filter(o => o.branch === 'puttur' && inR(o));
     let secs = [];
     const costRows = [['Career Consultant salaries', bde], ['Office rent', rent], ['Expert work (points)', exp], ['Other expenses', oth], ['Manager · fixed', mb], ['Manager · 10% bonus', mbo]];
     if (tab === 'pnl') secs = [SEC('Profit & loss · ' + RG.label, 'Puttur office only. Expert work is paid to Cloud experts at 1 point = ₹1.', [H_('Line', 'left'), H_('Amount')], [[L_('Revenue', { fw: '800' }), C_(inr(rev), { fw: '800' })], ...costRows.map(([n, a]) => [L_('· ' + n), C_(a ? '− ' + inr(Math.round(a)) : '–', { color: a ? R_ : '#9aa5b1' })])], [L_('Net profit', { fw: '900' }), C_(rs(net), { fw: '900', color: net < 0 ? R_ : G_ })])];
@@ -7111,7 +7212,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1796816839919';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1796821157323';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return; if (this.state.dialog) return; if (LIVE_MODE && (this._pushing || this.state.liveUnsaved || (this._lastPushed && this.state.data && this._lastPushed !== this.state.data))) { this.outboxSave(this._lastPushed, this.state.data);
           // A save that keeps failing (e.g. a refused change re-sent in a loop) used to block the update forever, so the fixed build never arrived. After 3 tries, reload anyway: unsaved changes are in this device's outbox and are saved again after the reload.
           this._verWait = (this._verWait || 0) + 1; if (this._verWait < 3) { this.livePush(); return; } } this.toast('Updating to the latest version…'); setTimeout(() => { try { location.reload(); } catch (e) {} }, 1500); }).catch(() => {});
@@ -7283,7 +7384,7 @@ class AppCore extends PayFromMix {
       const cOS = d.orders.filter(o => !o.branch && inR(o.date)), cAD = d.ads.filter(x => inR(x.date));
       const cR = PR(d.orders).filter(o => !o.branch && inR(o.date)), rows = AG.map(ag => ({ a: ag, g: agg(cR.filter(o => o.agent === ag[0]), cAD.filter(x => x.agent === ag[0]), ag[4]) }));
       const C = rows.reduce((t, r) => { ['sales', 'revenue', 'adINR', 'enq', 'company', 'share', 'mcost'].forEach(k => t[k] += r.g[k] || 0); return t; }, { sales: 0, revenue: 0, adINR: 0, enq: 0, company: 0, share: 0, mcost: 0 });
-      const pOS = d.orders.filter(o => o.branch === 'puttur' && inR(o.date)), pAD = (P.ads || []).filter(x => inR(x.date)), pEX = (P.expenses || []).filter(e => inR(e.date));
+      const pOS = d.orders.filter(o => o.branch === 'puttur' && inR(o.date)), pAD = (P.ads || []).filter(x => inR(x.date)), pEX = (P.expenses || []).filter(e => inR(e.date) && pxOn(e));
       const rv = o => o.pay === 'REFUNDED' ? 0 : (+o.price || 0), pd = o => o.pay === 'REFUNDED' ? 0 : (+o.paid || 0);
       const Pu = { sales: pOS.length, revenue: pOS.reduce((x, o) => x + rv(o), 0), cash: pOS.reduce((x, o) => x + pd(o), 0), adINR: pAD.reduce((x, y) => x + (+y.aed || 0) * AD_UAE, 0), enq: pAD.reduce((x, y) => x + (+y.messages || 0), 0), other: pEX.reduce((x, e) => x + (+e.amount || 0), 0), profit: 0 };
       let ym = (a > PUT_START + '-01' ? a : PUT_START + '-01').slice(0, 7);
@@ -8422,8 +8523,8 @@ class V3K extends V3J {
       if (m.void) out.push({ id: 'RV-' + m.id, date: istDayMs(m.void.at), at: m.void.at, acct: m.acct, amt: (m.kind === 'out' ? 1 : -1) * (+m.amt || 0), kind: 'reversal', what: 'Reversal of MV-' + m.id + ' · ' + m.void.reason, move: m }); });
     /* Puttur expenses paid from a company account (9 Dec). Worked out from the saved expense each time: an edit moves it, a delete adds a reversal. */
     const PE = putOf(d), xw = e => 'Expense · ' + expCat(e) + ' · ' + e.name;
-    (PE.expenses || []).forEach(e => { if (e.acct) out.push({ id: 'EX-' + e.id, date: e.date, at: e.at || 0, acct: e.acct, amt: -(+e.amount || 0), kind: 'expense', what: xw(e), exp: e }); });
-    (PE.expDel || []).forEach(e => { if (!e.acct) return; out.push({ id: 'EX-' + e.id, date: e.date, at: e.at || 0, acct: e.acct, amt: -(+e.amount || 0), kind: 'expense', what: xw(e) + ' · later deleted', exp: e, gone: true });
+    (PE.expenses || []).forEach(e => { if (e.acct && pxOn(e)) out.push({ id: 'EX-' + e.id, date: e.date, at: e.at || 0, acct: e.acct, amt: -(+e.amount || 0), kind: 'expense', what: xw(e), exp: e }); });
+    (PE.expDel || []).forEach(e => { if (!e.acct || !pxOn(e)) return; out.push({ id: 'EX-' + e.id, date: e.date, at: e.at || 0, acct: e.acct, amt: -(+e.amount || 0), kind: 'expense', what: xw(e) + ' · later deleted', exp: e, gone: true });
       out.push({ id: 'RV-EX-' + e.id, date: istDayMs(e.delAt), at: e.delAt, acct: e.acct, amt: +e.amount || 0, kind: 'reversal', what: 'Reversal of EX-' + e.id + ' · expense deleted' + (e.delBy ? ' by ' + e.delBy : ''), exp: e }); });
     return out.sort((a, b) => String(a.date).localeCompare(String(b.date)) || (a.at || 0) - (b.at || 0)); }
   ppAcctBal(d) { d = d || this.state.data; const L = this.ppLedger(d); return this.ppAccts(d).map(a => { const T = L.filter(x => x.acct === a.id), sm = f => ppR2(T.filter(f).reduce((s0, x) => s0 + x.amt, 0));
@@ -8440,8 +8541,8 @@ class V3K extends V3J {
     return [['Salary paid in payroll = salary expense transactions (after reversals)', near(paidT, salTx), inr(paidT) + ' = ' + inr(salTx)],
       ['Account reductions = payments recorded from each account', perAcctOk && near(accRed, paidT - (byAcct[''] || 0)), inr(accRed)],
       ['Cash flow salaries = payments recorded (cancelled and failed excluded)', near(cfAll, paidT), inr(cfAll)],
-      ...(() => { const PE = putOf(d), ex = (PE.expenses || []).filter(e => e.acct), exT = ppR2(ex.reduce((a, e) => a + (+e.amount || 0), 0)), exB = ppR2(-this.ppAcctBal(d).reduce((a, b) => a + (b.pex || 0), 0)), ids = new Set(); let dupX = 0; L.filter(x => x.kind === 'expense' && !x.gone).forEach(x => { if (ids.has(x.id)) dupX++; ids.add(x.id); });
-        return [['Puttur expenses with an account = deductions from accounts (deleted ones reversed)', near(exT, exB), inr(exT) + ' = ' + inr(exB)], ['One transaction per Puttur expense (no duplicates)', !dupX, dupX ? dupX + ' duplicate(s)' : 'OK']]; })(),
+      ...(() => { const PE = putOf(d), ex = (PE.expenses || []).filter(e => e.acct && pxOn(e)), exT = ppR2(ex.reduce((a, e) => a + (+e.amount || 0), 0)), exB = ppR2(-this.ppAcctBal(d).reduce((a, b) => a + (b.pex || 0), 0)), ids = new Set(); let dupX = 0; L.filter(x => x.kind === 'expense' && !x.gone).forEach(x => { if (ids.has(x.id)) dupX++; ids.add(x.id); });
+        return [['Verified Puttur expenses = deductions from accounts (pending and rejected not deducted, deleted ones reversed)', near(exT, exB), inr(exT) + ' = ' + inr(exB)], ['One transaction per Puttur expense (no duplicates)', !dupX, dupX ? dupX + ' duplicate(s)' : 'OK']]; })(),
       ['Each payment counted once (one transaction each, no reference used twice on an account)', dupRef === 0 && L.filter(x => x.kind === 'salary').length === R.pays.length, dupRef ? dupRef + ' repeated reference(s)' : 'OK'],
       ['Every payment has a registered source account', noAcct === 0, noAcct ? noAcct + ' without' : 'OK']]; }
   ppTxDlg(id) { this.openDialog('ppTx', { id }); }
