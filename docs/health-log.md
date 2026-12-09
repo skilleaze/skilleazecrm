@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 9 Dec 2026, 15:25 IST · automatic check (window 12:22–15:22 IST)
+Healthy (~37.2k requests): only 6 × 404 `rpc/set_portal_done` (one user, SQL 59 probe), 1 × 401 and 1 wrong-password 400 (noise); no 5xx, no app database errors (1 "invalid input syntax for type json" was the previous check's own query via mgmt-api), edge functions all 200, logins clean, advisors unchanged (health empty); data checks clean except the known items — SQL 60 and SQL 59 not applied (WAU-1793944796085, SIGMA-1794924415055, DJANDJA-1796104519945, DIGAMMA-1796222617516 keep stale `tst`; no refusals this window), SAN-1794807224485 linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
+
 ## 9 Dec 2026, 12:25 IST · automatic check (window 09:22–12:22 IST)
 Healthy (~45.7k requests): only 6 × 404 `rpc/set_portal_done` = SQL 59 probe, 2 wrong-password/refresh-token 400s and 1 realtime 522 (noise); no 5xx, no app database errors (1 "operator is not unique" at 10:35 IST was a dev query via mgmt-api), edge functions all 200, logins clean, advisors unchanged (health empty); data checks clean except the known items — SQL 60 (supersedes 53) not applied, so WAU-1793944796085, SIGMA-1794924415055, DJANDJA-1796104519945, DIGAMMA-1796222617516 keep stale `tst` (no refusals this window); SQL 59 not applied; SAN-1794807224485 linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
 
