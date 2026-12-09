@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 9 Dec 2026, 12:25 IST · automatic check (window 09:22–12:22 IST)
+Healthy (~45.7k requests): only 6 × 404 `rpc/set_portal_done` = SQL 59 probe, 2 wrong-password/refresh-token 400s and 1 realtime 522 (noise); no 5xx, no app database errors (1 "operator is not unique" at 10:35 IST was a dev query via mgmt-api), edge functions all 200, logins clean, advisors unchanged (health empty); data checks clean except the known items — SQL 60 (supersedes 53) not applied, so WAU-1793944796085, SIGMA-1794924415055, DJANDJA-1796104519945, DIGAMMA-1796222617516 keep stale `tst` (no refusals this window); SQL 59 not applied; SAN-1794807224485 linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
+
 ## 9 Dec 2026, 09:25 IST · automatic check (window 06:22–09:22 IST)
 Healthy (~5.3k requests): no 4xx/5xx, no database errors (checkpoints/cron only), edge functions (admin-users) all 200, logins clean, health advisor empty; data checks clean except the known items — SQL 53 not applied (WAU-1793944796085, SIGMA-1794924415055, DJANDJA-1796104519945, DIGAMMA-1796222617516 stale `tst`), SQL 59 not applied, SAN-1794807224485 linked to inactive FATHIMA.HANA. Live version.txt not checked (proxy).
 
