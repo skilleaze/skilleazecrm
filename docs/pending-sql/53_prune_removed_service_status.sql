@@ -1,3 +1,4 @@
+-- SUPERSEDED by supabase/60_status_ignores_removed_services.sql (9 Dec 2026). Run 60, not this file.
 -- 53 · Removed services no longer block combined orders (health check 28 Nov 2026)
 --
 -- Problem: when a service is removed from an order (e.g. LinkedIn taken off a CV + LinkedIn order),

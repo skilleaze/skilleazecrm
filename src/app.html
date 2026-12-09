@@ -3397,6 +3397,10 @@ class Base extends DCLogic {
   toast(msg) { clearTimeout(this._tt); this.setState({ toast: msg }); this._tt = setTimeout(() => this.setState({ toast: '' }), 2600); }
   updOrder(id, patch, msg) { const u = this.state.user || {};
     this.setData(d => ({ ...d, orders: d.orders.map(o => { if (o.id !== id) return o;
+      /* 9 Dec: when services change, drop the per-service status of any service the order no longer has (it blocked experts with
+         "Pick which service…" and kept the order at Not started). Status history (tAt) is kept. */
+      if (patch && patch.services) { const nx = { ...o, ...patch }; if (nx.tst && typeof nx.tst === 'object') { const ty = taskTypes(nx), keep = {}; Object.keys(nx.tst).forEach(t => { if (ty.includes(t)) keep[t] = nx.tst[t]; });
+        if (Object.keys(keep).length !== Object.keys(nx.tst).length) { o = { ...o, tst: keep }; patch = { ...patch, tst: keep }; } } } /* the server (trg_h_prune_tst, SQL 60) moves the overall status forward */
       const types = taskTypes(o);
       if (patch && patch.status && u.role === 'expert' && types.length > 1) {
         const T = myTaskT(o, u.id);
@@ -7087,7 +7091,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1796713067759';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1796793343837';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return; if (this.state.dialog) return; if (LIVE_MODE && (this._pushing || this.state.liveUnsaved || (this._lastPushed && this.state.data && this._lastPushed !== this.state.data))) { this.outboxSave(this._lastPushed, this.state.data);
           // A save that keeps failing (e.g. a refused change re-sent in a loop) used to block the update forever, so the fixed build never arrived. After 3 tries, reload anyway: unsaved changes are in this device's outbox and are saved again after the reload.
           this._verWait = (this._verWait || 0) + 1; if (this._verWait < 3) { this.livePush(); return; } } this.toast('Updating to the latest version…'); setTimeout(() => { try { location.reload(); } catch (e) {} }, 1500); }).catch(() => {});
