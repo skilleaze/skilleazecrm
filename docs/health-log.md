@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 10 Dec 2026, 00:25 IST · automatic check (window 21:22–00:22 IST)
+Healthy (~34k requests): only 4 × 404 `rpc/set_portal_done` (SQL 59 probe), 4 × `set_task_status` 400 (shannon, 21:46 and 23:14 IST; her saves on those orders went through moments later — one-off clicks) and 1 token 400 (noise); no 5xx, no database errors, edge functions all 200, health advisor empty; data checks clean except the known items — SQL 60 and 59 not applied (stale `tst` on WAU-1793944796085, SIGMA-1794924415055, DJANDJA-1796104519945, DIGAMMA-1796222617516), SAN-1794807224485 linked to inactive FATHIMA.HANA; 2 IOTA transfers dated 5 and 14 Nov were only entered today (20:42 IST) and await verification, not stale.
+
 ## 9 Dec 2026, 21:25 IST · automatic check (window 18:22–21:22 IST)
 Healthy (~36.3k requests): only 6 × 404 `rpc/set_portal_done` (SQL 59 probe) and 2 refresh-token 400s (noise); no 5xx, no database errors, edge functions (admin-users) all 200, health advisor empty; data checks clean except the known items — SQL 60 and 59 not applied (stale `tst` on WAU-1793944796085, SIGMA-1794924415055, DJANDJA-1796104519945, DIGAMMA-1796222617516), SAN-1794807224485 linked to inactive FATHIMA.HANA.
 
