@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 10 Dec 2026, 09:25 IST · automatic check (window 06:22–09:22 IST)
+Healthy (~1.6k requests): only 1 × 400 `set_task_status` (shannon, 08:18 IST, "Pick which service…" = known stale `tst`, fixed by pending SQL 60); no 5xx, no app database errors, logins clean, health advisor empty; data checks clean except the known items — SQL 59 and 60 not applied (stale `tst` on WAU-1793944796085, SIGMA-1794924415055, DJANDJA-1796104519945, DIGAMMA-1796222617516), SAN-1794807224485 linked to inactive FATHIMA.HANA, 2 IOTA transfers (dated 5/14 Nov, entered 9 Dec) awaiting verification.
+
 ## 10 Dec 2026, 06:25 IST · automatic check (window 03:22–06:22 IST)
 Healthy (quiet night, ~235 requests, no 4xx/5xx, no database errors, logins clean, health advisor empty); data checks clean except the known items — SQL 59 and 60 not applied (stale `tst` on WAU-1793944796085, SIGMA-1794924415055, DJANDJA-1796104519945, DIGAMMA-1796222617516), SAN-1794807224485 linked to inactive FATHIMA.HANA.
 
