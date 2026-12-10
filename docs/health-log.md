@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 10 Dec 2026, 21:25 IST · automatic check (window 18:22–21:22 IST)
+Healthy (~19.9k requests): only 1 × 404 `rpc/set_portal_done` (SQL 59 probe) and one 3-second burst of 21 × 522 on reads (20:46:56–59 IST, 3 users; next requests 200 — network/edge blip, noise); no 5xx from the app, no database errors, edge functions all 200, logins clean, health advisor empty; data checks clean except the known items — SQL 59 and 60 not applied (stale `tst` on WAU-1793944796085, SIGMA-1794924415055, DJANDJA-1796104519945, DIGAMMA-1796222617516), SAN-1794807224485 linked to inactive FATHIMA.HANA; 6 transfers entered today (SHO, DIGAMMA) await verification. Live version.txt not checked (proxy).
+
 ## 10 Dec 2026, 18:25 IST · automatic check (window 15:22–18:22 IST)
 Healthy (~30.4k requests): only 2 × 404 `rpc/set_portal_done` (SQL 59 probe) and 1 × `set_task_status` 400 (shannon, 17:31 IST, known stale `tst`); no 5xx, no database errors, edge functions all 200, logins clean, health advisor empty; data checks clean except the known items — SQL 59 and 60 not applied (stale `tst` on WAU-1793944796085, SIGMA-1794924415055, DJANDJA-1796104519945, DIGAMMA-1796222617516), SAN-1794807224485 linked to inactive FATHIMA.HANA; 6 transfers entered today await verification.
 
