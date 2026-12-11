@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 11 Dec 2026, 09:25 IST · automatic check (window 06:22–09:22 IST)
+Healthy (~2.4k requests, only 1 wrong-password 400 (noise); no 5xx, no database errors, edge functions (admin-users) all 200, health advisor empty); data checks clean except the known items — SQL 59 and 60 not applied (stale `tst` on WAU-1793944796085, SIGMA-1794924415055, DJANDJA-1796104519945, DIGAMMA-1796222617516), SAN-1794807224485 linked to inactive FATHIMA.HANA; 7 transfers await verification (none older than 7 days). Live version.txt not checked (proxy).
+
 ## 11 Dec 2026, 06:25 IST · automatic check (window 03:22–06:22 IST)
 Healthy (quiet night, ~1.9k requests, no 4xx/5xx, no database errors, edge functions all 200, logins clean, health advisor empty); data checks clean except the known items — SQL 59 and 60 not applied (stale `tst` on WAU-1793944796085, SIGMA-1794924415055, DJANDJA-1796104519945, DIGAMMA-1796222617516), SAN-1794807224485 linked to inactive FATHIMA.HANA; 7 transfers entered in the last day await verification. Live version.txt not checked (proxy).
 
