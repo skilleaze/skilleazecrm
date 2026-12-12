@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 13 Dec 2026, 03:25 IST · automatic check (window 00:22–03:22 IST)
+Healthy (~7.5k requests, quiet after 02:35 IST): no 4xx/5xx at all, no database errors or crashes, only 5 `app_kv` uploads (the 22:07–22:41 IST `puttur` re-upload loop has not come back), edge functions (admin-users) all 200, logins clean, health advisor empty, security advisor unchanged; data checks all clean (status/`tst`, open-order expert links, `person_key`, closeAt); 16 transfers await verification (none older than 7 days). Live version.txt = repo (b1797101958335). SQL 52 still not applied: its rolled-back test (inside a DO block that always raises, so nothing could persist) again hit the connector approval prompt with nobody to answer — still needs the owner to run `supabase/52_kv_skip_same.sql`.
+
 ## 13 Dec 2026, 00:25 IST · automatic check (window 21:22–00:22 IST)
 **Checked**: API errors (~30.5k requests), database errors, edge functions (all 200), logins, advisors (health empty, security unchanged).
 The runbook data checks were **not run**: the Supabase SQL tool started asking for an approval nobody was there to give, so this run stopped using it.
