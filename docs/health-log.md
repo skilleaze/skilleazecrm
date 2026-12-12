@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 12 Dec 2026, 15:25 IST · automatic check (window 12:22–15:22 IST)
+Healthy (~39k requests): only 6 × 404 `rpc/set_portal_done` (SQL 59 not applied), 11 wrong-password 400s from one IP over 13 min (14:06–14:19 IST, one user, no lockout pattern) and 1 expired refresh token (noise); no 5xx, no database errors, edge functions (admin-users) all 200, health advisor empty, security advisor unchanged; data checks all clean (status/`tst`, expert links, `person_key`, closeAt); 16 transfers await verification (none older than 7 days). Live version.txt not checked (Vercel checkpoint); repo b1797069076105.
+
 ## 12 Dec 2026, 12:25 IST · automatic check (window 09:22–12:22 IST)
 Healthy (~22.6k requests): only 6 × 404 `rpc/set_portal_done` (SQL 59 not applied) and 7 wrong-password 400s from one IP in 6 min (10:12–10:18 IST, referer localhost:3000 — a local copy, not a lockout pattern; noise); no 5xx, only database error was the 50/61 rolled-back test, edge functions (admin-users) all 200, health advisor empty, security advisor unchanged apart from the new SQL 50 trigger function in the existing SECURITY DEFINER list; data checks all clean — SQL 60/61 cleared the stale `tst` orders and the FATHIMA.HANA link; 16 transfers await verification (none older than 7 days). Live version.txt = repo (b1796821157323).
 
