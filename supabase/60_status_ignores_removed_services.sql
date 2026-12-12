@@ -10,6 +10,7 @@
 -- Fix:
 --  1. set_task_status only looks at services the order still has (same mapping as the app: svc_type()).
 --  2. Trigger trg_h_prune_tst (written as pending SQL 53) drops such entries whenever an order is saved.
+--  Also: a repeated action (e.g. Share draft again) keeps the first date in extra.tAt and adds an entry to extra.tLog.
 --  3. One-time repair of the orders that already have a left-over entry. Status only moves forward;
 --     the per-service history extra.tAt is kept untouched.
 -- Safe to run twice.
@@ -69,21 +70,24 @@ begin
       if me is not null and not boss then raise exception 'Pick which service of this order you are updating'; end if;
       for k in select jsonb_object_keys(tst) loop
         tst := tst || jsonb_build_object(k, p_status);
-        tat := tat || jsonb_build_object(k, coalesce(tat->k, '{}'::jsonb) || jsonb_build_object(p_status, nowms));
+        tat := tat || jsonb_build_object(k, jsonb_build_object(p_status, nowms) || coalesce(tat->k, '{}'::jsonb));
       end loop;
     else
       tst := tst || jsonb_build_object(p_task, p_status);
-      tat := tat || jsonb_build_object(p_task, coalesce(tat->p_task, '{}'::jsonb) || jsonb_build_object(p_status, nowms));
+      tat := tat || jsonb_build_object(p_task, jsonb_build_object(p_status, nowms) || coalesce(tat->p_task, '{}'::jsonb));
     end if;
     select v into overall from jsonb_each_text(tst) t(kk, v) order by (rk->>v)::int nulls first limit 1;
   else
     overall := p_status;
     for k in select jsonb_object_keys(tst) loop
       tst := tst || jsonb_build_object(k, p_status);
-      tat := tat || jsonb_build_object(k, coalesce(tat->k, '{}'::jsonb) || jsonb_build_object(p_status, nowms));
+      tat := tat || jsonb_build_object(k, jsonb_build_object(p_status, nowms) || coalesce(tat->k, '{}'::jsonb));
     end loop;
   end if;
 
+  -- 60: every status action is kept in a history (tLog); tAt keeps the FIRST time each status was reached
+  ex := ex || jsonb_build_object('tLog', coalesce(case when jsonb_typeof(ex->'tLog') = 'array' then ex->'tLog' end, '[]'::jsonb)
+        || jsonb_build_array(jsonb_build_object('t', coalesce(p_task, (select string_agg(x, '+') from jsonb_object_keys(tst) x), 'cv'), 's', p_status, 'at', nowms, 'by', coalesce(me, 'manager'))));
   ex := ex || jsonb_build_object('status', overall);
   if n > 0 or jsonb_typeof(ex->'tst') = 'object' then ex := ex || jsonb_build_object('tst', tst, 'tAt', tat); end if;
   if (rk->>overall)::int >= 3 and coalesce(ex->>'submitAt', '') in ('', '0') then ex := ex || jsonb_build_object('submitAt', nowms); end if;
