@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 12 Dec 2026, 09:25 IST · automatic check (window 06:22–09:22 IST)
+Healthy (~2.8k requests): only 8 × 401 in one second for the Puttur manager (07:25 IST, token refreshed the same second — noise); no 5xx, only database error was the previous check's own probe (06:23 IST), edge functions quiet, logins clean, health advisor empty (security advisor unchanged); data checks clean except the known items — SQL 59 and 60 not applied (stale `tst` on WAU-1793944796085, SIGMA-1794924415055, DJANDJA-1796104519945, DIGAMMA-1796222617516), SAN-1794807224485 linked to inactive FATHIMA.HANA; 16 transfers await verification (none older than 7 days). Live version.txt not checked (proxy).
+
 ## 12 Dec 2026, 06:25 IST · automatic check (window 03:22–06:22 IST)
 Healthy (quiet night, ~640 requests, no 4xx/5xx, no database errors, no edge function calls, logins clean, health advisor empty); data checks clean except the known items — SQL 59 and 60 not applied (stale `tst` on WAU-1793944796085, SIGMA-1794924415055, DJANDJA-1796104519945, DIGAMMA-1796222617516), SAN-1794807224485 linked to inactive FATHIMA.HANA; 16 transfers await verification (none older than 7 days). Live version.txt not checked (proxy).
 
