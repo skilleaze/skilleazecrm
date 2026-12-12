@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 12 Dec 2026, 18:25 IST · automatic check (window 15:22–18:22 IST)
+Healthy (~36k requests): only 11 × 404 `rpc/set_portal_done` (SQL 59 not applied), 5 wrong-password 400s from one IP (17:10–17:46 IST) and 1 refresh-token EOF (noise); no 5xx, no database errors, edge functions (admin-users) all 200, health advisor empty, security advisor unchanged; data checks all clean (status/`tst`, expert links, `person_key`, closeAt); 16 transfers await verification (none older than 7 days). Live version.txt = repo (b1797070248839).
+
 ## 12 Dec 2026, 15:25 IST · automatic check (window 12:22–15:22 IST)
 Healthy (~39k requests): only 6 × 404 `rpc/set_portal_done` (SQL 59 not applied), 11 wrong-password 400s from one IP over 13 min (14:06–14:19 IST, one user, no lockout pattern) and 1 expired refresh token (noise); no 5xx, no database errors, edge functions (admin-users) all 200, health advisor empty, security advisor unchanged; data checks all clean (status/`tst`, expert links, `person_key`, closeAt); 16 transfers await verification (none older than 7 days). Live version.txt not checked (Vercel checkpoint); repo b1797069076105.
 
