@@ -229,6 +229,9 @@ const patchJob = (k, o, x) => async () => { const ra = ROW[k](o), rb = ROW[k](x)
           if ((idList(M) || idList(S) || idList(W)) && (Array.isArray(M) || M === undefined) && (Array.isArray(S) || S === undefined)) merged[k] = mergeList(k, st);
           else if (M !== W && M !== undefined) merged[k] = M; });
         merged.enquiries = mergeList('enquiries', st); merged.staff = mergeList('staff', x => +(x.updated || 0) || (x.left ? 1 : 0));
+        // Nothing new for the server: don't re-upload the whole (~1.8 MB) value. Repeated identical uploads crashed the database (24 Nov, 12 Dec).
+        const canon = v => JSON.stringify(v, function (q, x) { return x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, z) => { o[z] = x[z]; return o; }, {}) : x; });
+        if (r && r.data && canon(merged) === canon(srv)) { next.puttur = merged; return; }
         await c.from('app_kv').upsert({ key: 'puttur', value: kvValue('puttur', merged), updated_at: new Date().toISOString() }, { onConflict: 'key' }).then(chk);
         next.puttur = merged;
       }); return; }

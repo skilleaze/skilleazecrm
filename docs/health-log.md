@@ -2,6 +2,30 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 13 Dec 2026, 00:25 IST · automatic check (window 21:22–00:22 IST)
+**Checked**: API errors (~30.5k requests), database errors, edge functions (all 200), logins, advisors (health empty, security unchanged).
+The runbook data checks were **not run**: the Supabase SQL tool started asking for an approval nobody was there to give, so this run stopped using it.
+**Found — database crashed and restarted twice**: 22:09–22:13 IST and 22:38–22:42 IST ("database system was not properly shut down;
+automatic recovery in progress", no error before it). ~4 minutes each of 520/521/503 for everyone signed in (86 × 5xx, 4 users seen);
+recovery replayed the log, so committed saves are kept; apps retried their reads/saves. Cause (same pattern as the 24 Nov crash):
+the management login **muneez** re-uploaded the whole **1.8 MB `app_kv.puttur`** ~70 times between 22:07 and 22:41 IST (37 uploads in
+the 15 min before the first crash, 34 before the second, 2–3 s each), almost all **byte-for-byte the same value**. Each one is
+downloaded first, merged, written, and copied twice into `activity_log` (118 MB of `app_kv` audit copies in 24 h); `activity_log` is now
+**11 GB of the 11 GB database**. In the current app any change to the `puttur` object reference (here while editing mktCloud /
+mktPuttur) re-sends `puttur` even when nothing in it changed. Other: 3 × 404 `rpc/set_portal_done` (SQL 59 not applied), 7 wrong-password
+400s from one IP (22:06 IST) and 1 × 401 — noise.
+**Fixed**: `supabase/live.js` (build b1797101958335) — the `puttur` save now compares the merged value with the server's (key order
+ignored) and skips the upload when nothing changed; real changes upload as before (tested with a mocked client: identical value → 0
+uploads, changed ad → 1 upload with the new value; app loads with no console errors). Staff pick it up on the reload prompt.
+**Prepared, not applied**: `supabase/52_kv_skip_same.sql` (moved from docs/pending-sql) — server-side guard that ignores an `app_kv`
+save whose value is unchanged (no new row version, no audit copy, no realtime event; the save still returns OK). Its rolled-back test as
+muneez could not run (approval prompt unanswered), so per the runbook it was not applied.
+**Needs the owner**
+1. Run `supabase/52_kv_skip_same.sql` in the SQL Editor (protects against old tabs that don't have the app fix yet).
+2. Ask muneez to reload the CRM (close old tabs) so the new build is used.
+3. `activity_log` (11 GB, mostly identical `app_kv.puttur` copies) and the database compute size: same decision as 25 Nov — if crashes
+   continue, check Supabase → Reports → Memory around 22:09 / 22:38 IST and consider a bigger compute size.
+
 ## 12 Dec 2026, 21:25 IST · automatic check (window 18:22–21:22 IST)
 Healthy (~16k requests): only 7 × 404 `rpc/set_portal_done` (SQL 59 not applied) and 45 wrong-password 400s from two IPs (39 from one IP 19:46–19:59 IST with no successful sign-in, 6 from another at 20:20 IST after it had signed in fine; referer localhost:3000 — user mistakes, no lockout needed) plus 1 refresh-token-not-found (noise); no 5xx, only database error was the previous check's own probe (18:23 IST), edge functions (admin-users) all 200, health advisor empty, security advisor unchanged; data checks all clean (status/`tst`, expert links, `person_key`, closeAt); 16 transfers await verification (none older than 7 days). Live version.txt = repo (b1797070248839).
 
