@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 12 Dec 2026, 12:25 IST · automatic check (window 09:22–12:22 IST)
+Healthy (~22.6k requests): only 6 × 404 `rpc/set_portal_done` (SQL 59 not applied) and 7 wrong-password 400s from one IP in 6 min (10:12–10:18 IST, referer localhost:3000 — a local copy, not a lockout pattern; noise); no 5xx, only database error was the 50/61 rolled-back test, edge functions (admin-users) all 200, health advisor empty, security advisor unchanged apart from the new SQL 50 trigger function in the existing SECURITY DEFINER list; data checks all clean — SQL 60/61 cleared the stale `tst` orders and the FATHIMA.HANA link; 16 transfers await verification (none older than 7 days). Live version.txt = repo (b1796821157323).
+
 ## 12 Dec 2026, 09:25 IST · automatic check (window 06:22–09:22 IST)
 Healthy (~2.8k requests): only 8 × 401 in one second for the Puttur manager (07:25 IST, token refreshed the same second — noise); no 5xx, only database error was the previous check's own probe (06:23 IST), edge functions quiet, logins clean, health advisor empty (security advisor unchanged); data checks clean except the known items — SQL 59 and 60 not applied (stale `tst` on WAU-1793944796085, SIGMA-1794924415055, DJANDJA-1796104519945, DIGAMMA-1796222617516), SAN-1794807224485 linked to inactive FATHIMA.HANA; 16 transfers await verification (none older than 7 days). Live version.txt not checked (proxy).
 
