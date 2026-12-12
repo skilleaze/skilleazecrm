@@ -4339,9 +4339,9 @@ class Core extends Base {
     window.SKZLive.profiles().then(rows => { if (!rows || !rows.length) return; const dis = {}, ll = {}; rows.forEach(r => { if (!r.active) dis[r.username] = { at: 0, by: 'server' }; if (r.last_login) ll[r.username] = new Date(r.last_login).getTime(); });
       this._lastPushed = { ...this._lastPushed, disabled: dis, lastLogin: ll }; this.setState(s => ({ data: { ...s.data, disabled: dis, lastLogin: ll } })); this._lastPushed = { ...this._lastPushed, ...{} }; }).catch(() => {}); }
   loadLivePhotos() { if (!(window.SKZLive && window.SKZLive.photosLoad)) return; window.SKZLive.photosLoad().then(m => { if (!m || !Object.keys(m).length) return; const next = { ...this.photos(), ...m }; this._photos = next; try { localStorage.setItem('skilleaze-photos', JSON.stringify(next)); } catch (e) {} this.forceUpdate(); }).catch(() => {}); }
-  mkDd(key, current, options, onPick, placeholder) {
+  mkDd(key, current, options, onPick, placeholder, search) {
     this._dd = this._dd || {};
-    this._dd[key] = { current, options, onPick };
+    this._dd[key] = { current, options, onPick, search: !!search };
     const sel = options.find(o => o.value === current);
     const open = !!(this.state.dd && this.state.dd.key === key);
     return { key, label: sel ? sel.label : (placeholder || 'Select'), empty: !sel || current === '' , open, rot: open ? 'rotate(180deg)' : 'none',
@@ -4354,7 +4354,7 @@ class Core extends Base {
     const up = d.bottom + 340 > H && d.top > H - d.bottom;
     const width = Math.max(d.w, 220), left = Math.max(8, Math.min(d.x, W - width - 8));
     const room = Math.max(120, Math.min(320, (up ? d.top : H - d.bottom) - 16));
-    const hasSearch = reg.options.length > 12, ql = String(this.state.ddQ || '').trim().toLowerCase(), opts = hasSearch && ql ? reg.options.filter(o => (String(o.label) + ' ' + String(o.sub || '')).toLowerCase().includes(ql)) : reg.options;
+    const hasSearch = reg.search || reg.options.length > 12, ql = String(this.state.ddQ || '').trim().toLowerCase(), opts = hasSearch && ql ? reg.options.filter(o => (String(o.label) + ' ' + String(o.sub || '')).toLowerCase().includes(ql)) : reg.options;
     return { show: true, left: left + 'px', width: width + 'px', top: up ? 'auto' : (d.bottom + 6) + 'px', bottom: up ? (H - d.top + 6) + 'px' : 'auto', maxH: room + 'px',
       hasSearch, q: this.state.ddQ || '', setQ: e => this.setState({ ddQ: e.target.value }), noHits: hasSearch && !opts.length,
       items: opts.map(o => ({ label: o.label, sub: o.sub || '', hasSub: !!o.sub, on: o.value === reg.current, bg: o.value === reg.current ? '#eef2fa' : '#fff', fg: o.value === reg.current ? '#042d7c' : '#2c3e50', pick: () => { this.setState({ dd: null }); reg.onPick(o.value); } })) };
@@ -5002,7 +5002,7 @@ class Core extends Base {
       payDd: o.canPayDd ? this.mkDd('y' + o.id, o.payKey, o.payOpts, ev(o.setPayS)) : null }));
     if (v.showAgentFilter) v.afDd = this.mkDd('af', v.af, v.agentOpts, ev(v.setAf));
     if (v.desk && v.desk.toAssign) v.desk = { ...v.desk, toAssign: v.desk.toAssign.map((o, i) => ({ ...o, dd: this.mkDd('as' + i + o.name, '', v.expertOpts.filter(x => x.value && covers(x.value, o.code) && fitsType(x.value, { services: o.svc })), ev(o.assign), 'Choose ' + (u.role === 'ops' ? TYPE_NAME[ws] : 'CV expert')) })) };
-    if (v.dlg && v.dlg.fields) v.dlg = { ...v.dlg, fields: v.dlg.fields.map(fl => fl.isSelect ? { ...fl, dd: this.mkDd('f' + fl.key, fl.value, fl.options, ev(fl.onChange)) } : fl.isFile ? { accept: 'image/*', multi: false, ...fl } : fl) };
+    if (v.dlg && v.dlg.fields) v.dlg = { ...v.dlg, fields: v.dlg.fields.map(fl => fl.isSelect ? { ...fl, dd: this.mkDd('f' + fl.key, fl.value, fl.options, ev(fl.onChange), fl.placeholder, fl.search) } : fl.isFile ? { accept: 'image/*', multi: false, ...fl } : fl) };
     v.shareInfoOpen = !!s.shareInfo; v.openShareInfo = () => this.setState({ shareInfo: true }); v.closeShareInfo = () => this.setState({ shareInfo: false });
     const m = this.ddMenu(); v.ddShow = m.show; v.ddMenu = m; v.ddClose = () => this.setState({ dd: null });
     if (v.dlg && v.dlg.fields) v.dlg = { ...v.dlg, fields: v.dlg.fields.map(f => f.isChips ? { ...f, options: f.options.map(op => { const on = op.cls === 'btn-primary'; return { ...op, bg: on ? B : '#fff', fg: on ? '#fff' : INK, bd: on ? B : LINE }; }) } : f.isSeg ? { ...f, options: f.options.map(op => ({ ...op, ...pill(op.active) })) } : f) };
@@ -5094,6 +5094,11 @@ class Core2 extends Core {
       out.push({ key: kk + 'hdr', label: 'CV ' + k + ' of ' + n, isInfo: true, info: 'Leave name or number empty to use the same customer.' }, inp(kk + 'name', 'CV ' + k + ' · name on CV', 'text', { placeholder: f.name || 'Same customer', cap: 'words' }), inp(kk + 'phone', 'CV ' + k + ' · contact number', 'tel', { placeholder: f.phone || 'Same number' }),
         area(kk + 'brief', 'CV ' + k + ' · Instructions for the expert', PH), ...(hasCv ? [sel(kk + 'ex', 'CV ' + k + ' · CV expert', exO)] : [])); }
     return out; }
+  pmExpertOpts(T, cur, emptyLabel) { const d = this.state.data || {}, offU = d.disabled || {};
+    Object.entries(ACCOUNTS).forEach(([un, a0]) => { if (a0 && a0.role === 'expert' && a0.id && !offU[un] && !EXPERTS.includes(a0.id)) { EXPERTS.push(a0.id); if (!EXPERT_TYPE[a0.id]) EXPERT_TYPE[a0.id] = 'cv'; } });
+    const off = new Set([...EX_OFF, ...Object.entries(ACCOUNTS).filter(([un, a0]) => a0 && a0.role === 'expert' && offU[un]).map(([, a0]) => a0.id)]);
+    const has = e => skillsOf(e).includes(T) ? 1 : 0, list = [...new Set(EXPERTS)].filter(e => !off.has(e) || e === cur).sort((a, b) => (has(b) - has(a)) || tc(a).localeCompare(tc(b)));
+    return [{ value: '', label: emptyLabel || 'Not assigned' }, ...list.map(e => ({ value: e, label: tc(e) + (off.has(e) ? ' (inactive)' : ''), sub: (has(e) ? '' : 'Usually: ') + skillsOf(e).map(k => SKILL_LABEL[k] || k).join(', ') }))]; }
   openAssign(id) { const o = this.state.data.orders.find(x => x.id === id) || {}, fm = { id, brief: o.brief || '' }; orderTypes(o).forEach(T => { fm['wx_' + T] = getExpert(o, T) || ''; }); this.setState({ dialog: 'pAssign', form: fm, err: '' }); }
   enqSoftDelete(id) { const u0 = this.state.user || {}; if (u0.role === 'cse' || !(u0.role === 'management' || u0.role === 'manager')) return this.toast('Only managers can delete enquiries.');
     const now = Date.now(), who = u0.role === 'manager' ? 'MGR' : 'MGMT:' + (u0.id || '');
@@ -5240,7 +5245,7 @@ class Core2 extends Core {
     const sel = (key, label, opts) => ({ key, label, isSelect: true, value: f[key], onChange: e => set(key, e.target.value), options: opts.map(o => ({ value: o[0], label: o[1] })) });
     const base = { hasError: !!err, error: err };
     if (t === 'pAssign') { const o = this.state.data.orders.find(x => x.id === f.id) || {}; return { ...base, title: 'Experts & instructions · ' + (o.name || ''), cta: 'Save', fields: [{ key: 'who', label: 'Order', isInfo: true, info: svcText(o) + ' · ' + inr(o.price || 0) + (o.payGroupN > 1 ? ' · CV ' + (o.groupNo || 1) + ' of ' + o.payGroupN + ' in one payment' : '') }, { key: 'brief', label: 'Instructions for the expert', isArea: true, value: f.brief ?? '', onChange: e => set('brief', e.target.value), placeholder: 'Target role, country, what to highlight' },
-      ...orderTypes(o).map(T => sel('wx_' + T, SKILL_LABEL[T] + ' expert', [['', 'Not assigned'], ...EXPERTS.filter(e => skillsOf(e).includes(T) && expAllowed(e, this.state, ownKey(o))).sort().map(e => [e, tc(e)])]))] }; }
+      ...orderTypes(o).map(T => PM_ANY(this.state, o) ? { key: 'wx_' + T, label: SKILL_LABEL[T] + ' expert', isSelect: true, search: true, placeholder: 'Choose an expert', value: f['wx_' + T] ?? '', onChange: e => set('wx_' + T, e.target.value), options: this.pmExpertOpts(T, f['wx_' + T]) } : sel('wx_' + T, SKILL_LABEL[T] + ' expert', [['', 'Not assigned'], ...EXPERTS.filter(e => skillsOf(e).includes(T) && expAllowed(e, this.state, ownKey(o))).sort().map(e => [e, tc(e)])]))] }; }
     if (t === 'pEnq') return { ...base, title: 'Add enquiry', cta: 'Save enquiry', fields: [inp('name', 'Customer name', 'text'), inp('phone', 'Contact number', 'tel', { placeholder: '+91 98765 43210' }),
       { key: 'source', label: 'Where did they come from?', isChips: true, options: ENQ_SRC.map(([k, l]) => ({ label: l, cls: f.source === k ? 'btn-primary' : 'btn-secondary', pick: () => set('source', k) })) },
       { key: 'status', label: 'First step', isChips: true, options: ENQ_ST.filter(x => ['NEW', 'INITIAL', 'CALLED'].includes(x[0])).map(([k, l]) => ({ label: l, cls: f.status === k ? 'btn-primary' : 'btn-secondary', pick: () => set('status', k) })) },
@@ -5264,7 +5269,7 @@ class Core2 extends Core {
         inp('name', 'Customer name', 'text'), inp('phone', 'Contact number', 'tel', { placeholder: '+91 98765 43210' }),
         ...(f.enqId ? [{ key: 'source', label: 'Where did they come from?', isChips: true, options: ENQ_SRC.map(([k, l]) => ({ label: l, cls: f.source === k ? 'btn-primary' : 'btn-secondary', pick: () => set('source', k) })) }] : []),
         { key: 'services', label: 'Service', isChips: true, options: SERVICES.map(([k]) => { const on = f.services.includes(k); return { label: k === JP ? 'Other job portal optimisation' : (SVC_NICE[k] || tc(k)), cls: on ? 'btn-primary' : 'btn-secondary', pick: () => set('services', on ? f.services.filter(x => x !== k) : [...f.services, k]) }; }) },
-        ...[...new Set(f.services.map(svcType))].map(T => sel('wx_' + T, 'Assign ' + SKILL_LABEL[T] + ' expert', [['', 'Leave for operations to assign'], ...EXPERTS.filter(e => skillsOf(e).includes(T) && expAllowed(e, this.state)).sort().map(e => [e, tc(e)])])),
+        ...[...new Set(f.services.map(svcType))].map(T => PM_ANY(this.state) ? { key: 'wx_' + T, label: 'Assign ' + SKILL_LABEL[T] + ' expert', isSelect: true, search: true, placeholder: 'Choose an expert', value: f['wx_' + T] ?? '', onChange: e => set('wx_' + T, e.target.value), options: this.pmExpertOpts(T, f['wx_' + T], 'Leave for operations to assign') } : sel('wx_' + T, 'Assign ' + SKILL_LABEL[T] + ' expert', [['', 'Leave for operations to assign'], ...EXPERTS.filter(e => skillsOf(e).includes(T) && expAllowed(e, this.state)).sort().map(e => [e, tc(e)])])),
         ...this.pCopyFields(f, set, inp, sel),
         { key: 'currency', label: 'Paid in', isSeg: true, hasHint: false, hint: '', options: [['INR', 'India (₹)'], ['AED', 'UAE (AED)'], ['SKZ', 'Skilleaze Pay']].map(([k, l]) => ({ label: l, active: k === 'SKZ' ? f.via === 'gwuae' : ((f.currency || curOfVia(f.via)) === k && !!(f.currency || f.via) && !(k === 'AED' && f.via === 'gwuae')), pick: () => this.setState(s => ({ form: { ...s.form, currency: k === 'SKZ' ? 'AED' : k, via: k === 'SKZ' ? 'gwuae' : '' }, err: '' })) })) },
         ...((f.currency || f.via) ? [{ key: 'via', label: 'Payment received to', isSeg: true, hasHint: f.via === 'gwuae', hint: 'Skilleaze Pay: enter the AED that actually reached the account, after VAT and fees.', options: ((f.currency || curOfVia(f.via)) === 'AED' ? (f.via === 'gwuae' ? [['gwuae', 'Skilleaze Pay UAE']] : [['uae', 'UAE bank account (Ani, Botim, bank transfer…)']]) : [['haseeb', 'Skilleaze account - 1'], ['inco', 'Indian company account'], ['gateway', 'Indian payment gateway']]).map(([k, l]) => ({ label: l, active: f.via === k, pick: () => set('via', k) })) }] : []),
@@ -5316,7 +5321,9 @@ class Core2 extends Core {
     }
     if (t === 'pAssign') {
       const now = Date.now();
-      this.setData(dd => ({ ...dd, orders: dd.orders.map(o => { if (o.id !== f.id) return o; const wx = { ...(o.wx || {}) }; orderTypes(o).forEach(T => { wx[T] = f['wx_' + T] || ''; }); const first = Object.values(wx).find(Boolean) || ''; return { ...o, wx, brief: String(f.brief || '').trim() || undefined, expert: first, assignedAt: first ? (o.assignedAt || now) : o.assignedAt }; }) }));
+      const u9 = this.state.user || {};
+      this.setData(dd => ({ ...dd, orders: dd.orders.map(o => { if (o.id !== f.id) return o; const wx = { ...(o.wx || {}) }, ts = orderTypes(o), nw = {}; ts.forEach(T => { wx[T] = f['wx_' + T] || ''; nw[T] = wx[T]; }); const first = mainExpert(ts, wx), any = Object.values(nw).find(Boolean) || ''; const ch = asgChange(o, nw, u9.role + ':' + u9.id);
+        return { ...o, wx, brief: String(f.brief || '').trim() || undefined, expert: first, assignedAt: any ? (o.assignedAt || now) : o.assignedAt, ...(ch ? { ah: ch.ah, edits: [...(o.edits || []), { at: now, by: u9.role + ':' + u9.id, f: ['wx'], d: ch.d }].slice(-30), editedAt: now } : {}) }; }) }));
       this.setState({ dialog: null }); return this.toast('Saved');
     }
     if (t === 'pEnq') {
@@ -5358,7 +5365,7 @@ class Core2 extends Core {
       if (f.payType === 'PARTIAL' && !(recv > 0 && recv < priceInr)) return this.setState({ err: 'Enter how much was received. It must be more than 0 and less than the price.' });
       const now = Date.now(), paid = f.payType === 'PARTIAL' ? recv : priceInr;
       const wx = {}; [...new Set(f.services.map(svcType))].forEach(T => { if (f['wx_' + T]) wx[T] = f['wx_' + T]; });
-      const o = { id: 'PUT-' + now, agent: 'PUTTUR', branch: 'puttur', bde: f.bde || '', wx, assignedAt: Object.keys(wx).length ? now : undefined, date: iso(new Date(now)), createdAt: now, name: f.name.trim(), phone: f.phone.trim(), services: f.services, price: priceInr, paid, pay: paid >= priceInr ? 'PAID' : 'PARTIAL', expert: Object.values(wx)[0] || '', status: 'PENDING', urgent: false, payAt: now, submitAt: null, closeAt: null, via: f.via, proof: f.proof, ...(Array.isArray(f.proofs) && f.proofs.length > 1 ? { proofs: f.proofs.slice(0, PROOF_MAX) } : {}), proofStatus: 'pending', currency: AEDV(f.via) ? 'AED' : USDV(f.via) ? 'USD' : undefined, aed: AEDV(f.via) ? +f.priceAed : undefined, aedPaid: AEDV(f.via) ? (f.payType === 'PARTIAL' ? +f.paidAed : +f.priceAed) : undefined, usd: USDV(f.via) ? +f.priceUsd : undefined, paidUsd: USDV(f.via) ? (f.payType === 'PARTIAL' ? +f.paidUsd : +f.priceUsd) : undefined, t: 'P', enqId: f.enqId || undefined, source: f.source || undefined, brief: String(f.brief || '').trim() || undefined };
+      const o = { id: 'PUT-' + now, agent: 'PUTTUR', branch: 'puttur', bde: f.bde || '', wx, assignedAt: Object.keys(wx).length ? now : undefined, date: iso(new Date(now)), createdAt: now, name: f.name.trim(), phone: f.phone.trim(), services: f.services, price: priceInr, paid, pay: paid >= priceInr ? 'PAID' : 'PARTIAL', expert: mainExpert([...new Set(f.services.map(svcType))], wx), status: 'PENDING', urgent: false, payAt: now, submitAt: null, closeAt: null, via: f.via, proof: f.proof, ...(Array.isArray(f.proofs) && f.proofs.length > 1 ? { proofs: f.proofs.slice(0, PROOF_MAX) } : {}), proofStatus: 'pending', currency: AEDV(f.via) ? 'AED' : USDV(f.via) ? 'USD' : undefined, aed: AEDV(f.via) ? +f.priceAed : undefined, aedPaid: AEDV(f.via) ? (f.payType === 'PARTIAL' ? +f.paidAed : +f.priceAed) : undefined, usd: USDV(f.via) ? +f.priceUsd : undefined, paidUsd: USDV(f.via) ? (f.payType === 'PARTIAL' ? +f.paidUsd : +f.priceUsd) : undefined, t: 'P', enqId: f.enqId || undefined, source: f.source || undefined, brief: String(f.brief || '').trim() || undefined };
       const nCp = Math.max(1, Math.min(5, Math.round(+f.copies || 1))), extraO = [];
       if (nCp > 1) { const sp = (v, k) => { const tot = +v || 0, each = Math.floor(tot / nCp * 100) / 100; return k === 1 ? +(tot - each * (nCp - 1)).toFixed(2) : each; }, SK = ['price', 'paid', 'aed', 'aedPaid', 'usd', 'paidUsd'], b0 = { ...o };
         Object.assign(o, { payGroup: b0.id, payGroupN: nCp, groupNo: 1 }); SK.forEach(k => { if (typeof b0[k] === 'number') o[k] = sp(b0[k], 1); });
@@ -6931,6 +6938,15 @@ class CCMix extends ChatSound {
 
 let CUR_EMAP = {};
 const expAllowed = (e, s, agent) => { const u = s && s.user; if (u && u.role === 'manager' && String(agent || '').slice(0, 2) === 'P:') { const any = Object.values(CUR_EMAP).some(l => (l || []).includes(agent)); return !any || (CUR_EMAP[e] || []).includes(agent); } if (!u || (u.role !== 'sales' && u.role !== 'cse')) return true; return (CUR_EMAP[e] || []).includes(agent || (u.role === 'cse' ? 'P:' + u.id : u.id)); };
+/* Puttur manager (role manager) on a Puttur order: may give any service to any active expert, whatever that expert's usual services or office links. Nobody else gets this. */
+const PM_ANY = (s, o) => { const u = s && s.user; return !!u && u.role === 'manager' && (!o || o.branch === 'puttur'); };
+/* who is the order's main expert (o.expert): the CV expert when the order has a CV part, otherwise the expert of its first service */
+const mainExpert = (types, wx) => (types.includes('cv') ? (wx.cv || '') : (wx[types[0]] || ''));
+/* per-service assignment history: previous expert, new expert, when, who. Returns { ah, d } or null when nothing changed */
+const asgChange = (o, wxNew, by) => { const at = Date.now(), ch = [];
+  [...new Set([...orderTypes(o), ...Object.keys(wxNew || {})])].forEach(T => { if (!(wxNew || {}).hasOwnProperty(T)) return; const from = getExpert(o, T) || '', to = wxNew[T] || ''; if (String(from).toUpperCase() !== String(to).toUpperCase()) ch.push({ at, by, T, from, to }); });
+  if (!ch.length) return null;
+  return { ah: [...(o.ah || []), ...ch].slice(-60), d: ch.map(c => (SKILL_LABEL[c.T] || TYPE_NAME[c.T] || c.T) + ' expert: ' + (c.from ? tc(c.from) : '–') + ' → ' + (c.to ? tc(c.to) : '–')).join(' · ') }; };
 class OrderEditMix extends CCMix {
   oeMode(o) { const u = this.state.user; if (!u || !o || o.summary) return null;
     if (u.role === 'management' || isHeadOps(u)) return 'full';
@@ -6950,7 +6966,7 @@ class OrderEditMix extends CCMix {
     const sel = (key, label, opts) => ({ key, label, isSelect: true, value: f[key], onChange: e => this.setForm(key, e.target.value), options: opts.map(x => ({ value: x[0], label: x[1] })) });
     const seg = (key, label, opts) => ({ key, label, isSeg: true, options: opts.map(([v, l]) => ({ label: l, active: f[key] === v, pick: () => this.setForm(key, v) })) });
     const types = [...new Set((f.services || []).map(svcType))];
-    const exF = types.map(t => sel('ex_' + t, (TYPE_NAME[t] || 'Expert'), [['', 'Not assigned yet'], ...EXPERTS.filter(e => (skillsOf(e).includes(t) && expAllowed(e, this.state, ownKey(o))) || f['ex_' + t] === e).map(e => [e, tc(e)])]));
+    const pmA = PM_ANY(this.state, o), exF = types.map(t => pmA ? { key: 'ex_' + t, label: (TYPE_NAME[t] || 'Expert'), isSelect: true, search: true, placeholder: 'Choose an expert', value: f['ex_' + t], onChange: e => this.setForm('ex_' + t, e.target.value), options: this.pmExpertOpts(t, f['ex_' + t], 'Not assigned yet') } : sel('ex_' + t, (TYPE_NAME[t] || 'Expert'), [['', 'Not assigned yet'], ...EXPERTS.filter(e => (skillsOf(e).includes(t) && expAllowed(e, this.state, ownKey(o))) || f['ex_' + t] === e).map(e => [e, tc(e)])]));
     let fields = [];
     if (det) {
       const P = pxCalc(f, f.currency);
@@ -6977,7 +6993,7 @@ class OrderEditMix extends CCMix {
     fields.push(...exF);
     /* Job portal: one task per portal (8 Dec). Another expert can take a single portal; managers can mark a portal done or not done. */
     if (types.includes('jobportal')) { const oo = det ? { ...o, services: f.services, portals: f.portals, portal: f.portal, wx: { ...(o.wx || {}), jobportal: f.ex_jobportal || '' } } : o, its = jpItems(oo), uu = this.state.user || {}, boss = uu.role === 'management' || uu.role === 'manager' || isHeadOps(uu);
-      if (its.length > 1) its.forEach(i => fields.push(sel('jpx_' + i.k, 'Portal ' + (/^\d+$/.test(i.k) ? i.k : '') + ' · ' + i.name + ' · expert', [['', 'Same as job portal expert' + (f.ex_jobportal ? ' (' + tc(f.ex_jobportal) + ')' : '')], ...EXPERTS.filter(e => skillsOf(e).includes('jobportal') || f['jpx_' + i.k] === e).map(e => [e, tc(e)])])));
+      if (its.length > 1) its.forEach(i => fields.push(sel('jpx_' + i.k, 'Portal ' + (/^\d+$/.test(i.k) ? i.k : '') + ' · ' + i.name + ' · expert', [['', 'Same as job portal expert' + (f.ex_jobportal ? ' (' + tc(f.ex_jobportal) + ')' : '')], ...(pmA ? this.pmExpertOpts('jobportal', f['jpx_' + i.k]).slice(1).map(x => [x.value, x.label]) : EXPERTS.filter(e => skillsOf(e).includes('jobportal') || f['jpx_' + i.k] === e).map(e => [e, tc(e)]))])));
       const live = jpItems(o), rec = o.jpd || {};
       if (live.length && this.portalOn()) fields.push({ key: 'jpDone', label: 'Portals completed · ' + live.filter(i => rec[i.k] ? rec[i.k].done !== false : i.done).length + ' of ' + live.length + ' · 50 points each' + (boss ? ' · tap to change' : ''), isChips: true, options: live.map(i => { const on = rec[i.k] ? rec[i.k].done !== false : i.done; return { label: (on ? '✓ ' : '○ ') + i.name + (i.e ? ' · ' + tc(i.e) : ' · not assigned'), cls: on ? 'btn-primary' : 'btn-secondary', pick: () => { if (!boss) return this.toast('Only management, Head of Operations or the Puttur manager can change this'); this.ask((on ? 'Mark ' + i.name + ' as NOT done? Its 50 points are removed from ' : 'Mark ' + i.name + ' as done? 50 points go to ') + (i.e ? tc(i.e) : 'nobody (no expert assigned)') + '.', () => this.setPortal(o, i.k, !on), on ? 'Mark not done' : 'Mark done', on); } }; }) }); }
     if (!exF.length) fields.push({ key: 'nx', label: 'Experts', isInput: true, inputType: 'text', value: 'Pick a service first', onChange: () => {}, placeholder: '' });
@@ -7019,12 +7035,13 @@ class OrderEditMix extends CCMix {
     }
     const types = [...new Set((det ? f.services : o.services || []).map(svcType))], wx = {}; types.forEach(t => { wx[t] = f['ex_' + t] || ''; });
     patch.wx = wx; patch.expert = wx.cv || wx[types[0]] || '';
+    const asg = asgChange(o, wx, u.role + ':' + u.id); if (asg) patch.ah = asg.ah;
     if (types.includes('jobportal') || o.jpx) { const jx = {}; Object.keys(f).filter(k => /^jpx_/.test(k) && f[k]).forEach(k => { const kk = k.slice(4), n = Math.max(1, Math.round(+(det ? f.portals : o.portals) || 1)); if (/^\d+$/.test(kk) ? +kk <= n : true) jx[kk] = f[k]; }); if (Object.keys(jx).length || o.jpx) patch.jpx = jx; }
     if (mode === 'full') { if (o.branch === 'puttur') patch.bde = f.bde || undefined; patch.via = f.via || o.via; if (f.status && f.status !== o.status) { patch.status = f.status; const now0 = Date.now(); if (f.status === 'CLOSED' && !o.closeAt) patch.closeAt = now0; if (f.status !== 'CLOSED' && o.closeAt) patch.closeAt = null; if (['CV SUBMITTED', 'REVISION', 'CLOSED'].includes(f.status) && !o.submitAt) patch.submitAt = now0; } }
     const changed = Object.keys(patch).filter(k => JSON.stringify(patch[k] ?? null) !== JSON.stringify(o[k] ?? null));
     if (!changed.length) { this.setState({ dialog: null }); return this.toast('No changes'); }
     const LBL = { name: 'Name', phone: 'Phone', services: 'Services', price: 'Price', discount: 'Discount', topup: 'Top-up', pay: 'Payment', paid: 'Received', via: 'Paid to', bde: 'Consultant', status: 'Status', expert: 'Expert', urgent: 'Urgent' }, fv = (k, x) => k === 'via' ? (VIA_L[x] || x) : k === 'status' ? SL(x) : Array.isArray(x) ? x.join(' + ') : (x == null || x === '' ? '–' : String(x));
-    const desc = changed.filter(k => LBL[k]).map(k => LBL[k] + ' ' + fv(k, o[k]) + ' → ' + fv(k, patch[k])).join(' · ');
+    const desc = [...changed.filter(k => LBL[k] && !(k === 'expert' && asg)).map(k => LBL[k] + ' ' + fv(k, o[k]) + ' → ' + fv(k, patch[k])), ...(asg ? [asg.d] : [])].join(' · ');
     patch.edits = [...(o.edits || []), { at: Date.now(), by: u.role + ':' + u.id, f: changed, d: desc }].slice(-30); patch.editedAt = Date.now();
     this.updOrder(o.id, patch, det ? 'Order updated' : 'Experts saved');
     this.setState({ dialog: null }); }
@@ -7212,7 +7229,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1796821157323';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797069076105';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return; if (this.state.dialog) return; if (LIVE_MODE && (this._pushing || this.state.liveUnsaved || (this._lastPushed && this.state.data && this._lastPushed !== this.state.data))) { this.outboxSave(this._lastPushed, this.state.data);
           // A save that keeps failing (e.g. a refused change re-sent in a loop) used to block the update forever, so the fixed build never arrived. After 3 tries, reload anyway: unsaved changes are in this device's outbox and are saved again after the reload.
           this._verWait = (this._verWait || 0) + 1; if (this._verWait < 3) { this.livePush(); return; } } this.toast('Updating to the latest version…'); setTimeout(() => { try { location.reload(); } catch (e) {} }, 1500); }).catch(() => {});
