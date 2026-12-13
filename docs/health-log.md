@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 13 Dec 2026, 06:25 IST · automatic check (window 03:22–06:22 IST)
+Healthy (quiet night, ~670 requests): no 4xx/5xx, no `app_kv` re-upload loop, only database error was the previous check's own probe (03:22 IST), edge functions (admin-users) all 200, logins clean, health advisor empty, security advisor unchanged; data checks all clean (status/`tst`, open-order expert links incl. `order_experts` → active experts on open CRM orders, `person_key`, closeAt); 16 transfers await verification (none older than 7 days). Live version.txt = repo (b1797101958335). SQL 52 still waits for the owner (not retried: its test was blocked twice by the approval prompt).
+
 ## 13 Dec 2026, 03:25 IST · automatic check (window 00:22–03:22 IST)
 Healthy (~7.5k requests, quiet after 02:35 IST): no 4xx/5xx at all, no database errors or crashes, only 5 `app_kv` uploads (the 22:07–22:41 IST `puttur` re-upload loop has not come back), edge functions (admin-users) all 200, logins clean, health advisor empty, security advisor unchanged; data checks all clean (status/`tst`, open-order expert links, `person_key`, closeAt); 16 transfers await verification (none older than 7 days). Live version.txt = repo (b1797101958335). SQL 52 still not applied: its rolled-back test (inside a DO block that always raises, so nothing could persist) again hit the connector approval prompt with nobody to answer — still needs the owner to run `supabase/52_kv_skip_same.sql`.
 
