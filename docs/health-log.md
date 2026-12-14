@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 14 Dec 2026, 06:23 IST · automatic check (window 03:22–06:22 IST)
+Healthy (quiet night, ~2k requests): only 1 refresh-token-not-found 400 (noise); no 5xx, no database errors, edge functions (admin-users) all 200, health advisor empty, security advisor unchanged; data checks all clean (status/`tst`, open-order expert links, `order_experts` → active experts, `person_key`, closeAt); 21 transfers await verification (none older than 7 days). Live version.txt = repo (b1797101958335). SQL 52 still waits for the owner.
+
 ## 14 Dec 2026, 03:23 IST · automatic check (window 00:22–03:22 IST)
 Healthy (quiet night, ~2.5k requests): no 4xx/5xx, no database errors, no edge function traffic, logins clean, no `app_kv` writes; health advisor empty, security advisor unchanged; data checks all clean (status/`tst`, open-order expert links, `order_experts` → active experts, `person_key`, closeAt); 21 transfers await verification (none older than 7 days). Live version.txt = repo (b1797101958335). SQL 52 still waits for the owner.
 
