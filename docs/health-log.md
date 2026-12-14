@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 14 Dec 2026, 15:22 IST · automatic check (window 12:22–15:22 IST)
+Healthy (~21k requests): no 5xx, no database errors, edge functions (push-send) all 200, logins clean, only 3 × 404 `rpc/set_portal_done` from two logins (SQL 59 not applied), 16 `app_kv` uploads (no loop); health advisor empty, security advisor unchanged; data checks all clean (status/`tst`, open-order expert links, `order_experts` → active experts, `person_key`, closeAt); 21 transfers await verification (none older than 7 days). Production deploy = repo HEAD (Vercel success; version b1797101958335). SQL 52 still waits for the owner.
+
 ## 14 Dec 2026, 12:22 IST · automatic check (window 09:22–12:22 IST)
 Healthy (~13.1k requests): no 5xx, no database errors, edge functions all 200, logins clean, only 3 × 404 `rpc/set_portal_done` from one login (SQL 59 not applied), 36 `app_kv` uploads (no loop); health advisor empty, security advisor unchanged; data checks all clean (status/`tst`, open-order expert links, `order_experts` → active experts, `person_key`, closeAt); 21 transfers await verification (none older than 7 days). Live version.txt = repo (b1797101958335). SQL 52 still waits for the owner.
 
