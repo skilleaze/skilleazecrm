@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 15 Dec 2026, 00:23 IST · automatic check (window 21:22–00:22 IST)
+Healthy (~22.6k requests): no 5xx, no database errors, edge functions (admin-users) all 200, logins clean, only 2 × 404 `rpc/set_portal_done` (SQL 59 not applied), 19 `app_kv` uploads (no loop); health advisor empty, security advisor unchanged; data checks all clean (status/`tst`, open-order expert links, open `order_experts` → active experts, `person_key`, closeAt); 22 transfers await verification (none older than 7 days). Live version.txt = repo (b1797266693513, today's pool-search + status-filter builds, no new errors). SQL 52 still waits for the owner.
+
 ## 14 Dec 2026, 21:22 IST · automatic check (window 18:22–21:22 IST)
 Healthy (~23.9k requests): no 5xx, no database errors, edge functions (push-send) all 200, logins clean, only 12 × 404 `rpc/set_portal_done` from three logins (SQL 59 not applied), 22 `app_kv` uploads (no loop); health advisor empty, security advisor unchanged; data checks all clean (status/`tst`, open-order expert links, `order_experts` → active experts, `person_key`, closeAt); 22 transfers await verification (none older than 7 days). Live version.txt = repo (b1797101958335). SQL 52 still waits for the owner.
 
