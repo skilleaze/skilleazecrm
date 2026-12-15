@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 16 Dec 2026, 00:23 IST · automatic check (window 21:20 IST 15 Dec – 00:23 IST)
+Healthy (~23.2k requests): no 5xx, no database errors, edge functions (admin-users) all 200, logins clean, only 1 × 404 `rpc/set_portal_done` (SQL 59 not applied), 6 `app_kv` uploads over 4 logins (no loop), 10 new orders; health advisor empty, security/performance advisors only the standing warnings; data checks all clean (status/`tst`, open-order expert links, `order_experts` → active experts, `person_key`, closeAt); 10 transfers await verification (oldest from 18:59 IST on 15 Dec). Live version.txt = repo (b1797266693513). SQL 52 still waits for the owner.
+
 ## 15 Dec 2026, 21:23 IST · automatic check (window 18:20–21:23 IST)
 Healthy (~21.8k requests): no 5xx; the only database error was a correct refusal ("Balance not received yet. Share draft only", one expert click at 19:37 IST); 4 × 404 `rpc/set_portal_done` from two logins (SQL 59 not applied); one expired token at 19:22 IST (noise); edge functions (admin-users) all 200, logins clean, 19 `app_kv` uploads over 3 logins (no loop), 10 new orders; health advisor empty, security/performance advisors only the standing warnings; data checks all clean (status/`tst`, open-order expert links, `order_experts` → active experts, `person_key`, closeAt); 7 transfers await verification (oldest from 18:59 IST today). Live version.txt = repo (b1797266693513). SQL 52 still waits for the owner.
 
