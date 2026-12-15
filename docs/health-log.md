@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 15 Dec 2026, 06:22 IST · automatic check (window 03:22–06:22 IST)
+Healthy (quiet night, ~310 requests): no 4xx/5xx, no database errors, no edge function traffic, logins clean, 1 new order; health advisor empty, security advisor unchanged; data checks all clean (status/`tst`, open-order expert links, open `order_experts` → active experts, `person_key`, closeAt); 22 transfers await verification (none older than 7 days). Live version.txt = repo (b1797266693513). SQL 52 still waits for the owner.
+
 ## 15 Dec 2026, 03:22 IST · automatic check (window 00:22–03:22 IST)
 Healthy (quiet night, ~5.9k requests): no 4xx/5xx, no database errors, edge functions all 200, logins clean, 64 `app_kv` uploads — 62 were one 35-second burst from a management login right after sign-in (01:34 IST) re-saving unchanged keys once, not a loop; SQL 52 would skip these — 9 new orders; health advisor empty, security advisor unchanged; data checks all clean (status/`tst`, open-order expert links, open `order_experts` → active experts, `person_key`, closeAt); 22 transfers await verification (none older than 7 days). Live version.txt = repo (b1797266693513). SQL 52 still waits for the owner.
 
