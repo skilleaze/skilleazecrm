@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 15 Dec 2026, 15:24 IST · automatic check (window 12:20–15:24 IST)
+Healthy (~50k requests, steady across ~30 logins, within the normal range): no 5xx at the API gateway, no app-caused database errors (one token refresh cancelled by the client at 12:59 IST; one regex typo in an SQL query run through the Supabase connector at 14:49 IST), edge functions (admin-users) all 200, logins otherwise clean, only 17 × 404 `rpc/set_portal_done` from three logins (SQL 59 not applied), 51 `app_kv` uploads over 7 logins (no loop), 21 new orders; health advisor empty, security/performance advisors only the standing warnings; data checks all clean (status/`tst`, open-order expert links, `order_experts` → active experts, `person_key`, closeAt); 23 transfers await verification (none older than 7 days). Live version.txt could not be read: Vercel answered this checker with its bot challenge (403) three times; Vercel itself reports production = repo HEAD 6e09cac (build b1797266693513), no attack anomalies and no custom firewall rules, and staff traffic carried on normally, so no sign that staff are affected; re-check next run. SQL 52 still waits for the owner.
+
 ## 15 Dec 2026, 12:24 IST · automatic check (window 09:20–12:24 IST)
 Healthy (~29k requests): no 5xx, no database errors, edge functions (admin-users) all 200, logins clean (1 refresh-token-not-found 400, noise), only 4 × 404 `rpc/set_portal_done` from one login (SQL 59 not applied), 75 `app_kv` uploads spread over 6 logins (no loop), 17 new orders; health advisor empty, security advisor still only the standing function warnings; data checks all clean (status/`tst`, open-order expert links, open `order_experts` → active experts, `person_key`, closeAt); 22 transfers await verification (none older than 7 days). Live version.txt = repo (b1797266693513). SQL 52 still waits for the owner.
 
