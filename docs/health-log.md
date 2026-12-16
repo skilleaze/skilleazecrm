@@ -2,6 +2,14 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 16 Dec 2026, 21:30 IST · automatic check (window 18:20–21:25 IST)
+**Checked**: API errors (~38k requests, no 5xx), database errors (none from the app), edge functions (admin-users all 200), logins clean, advisors (health empty, security/performance only the standing warnings), all data checks, live version.txt = repo (b1797422437094). **No new database crash**: up since 17:37 IST.
+**Found**: SAMPI-1797322884392 showed Not started although its only remaining part (CV, Tasnim) was in Revision. LinkedIn was removed from the order at 21:02 IST. The app already drops the removed service's own status, and `trg_h_prune_tst` (SQL 60) then stopped early, so the overall status stayed at the removed service's PENDING. It could hit any combined order where a service is taken off.
+**Fixed**: `supabase/63_status_after_service_removed.sql` (applied). The trigger now moves the overall status forward when a save removes a service and every remaining service has its own status. Repaired that one order, status PENDING → REVISION (proof: `activity_log` 595873 and 595902); price and payment unchanged. Rolled-back test first as the agent (6 cases) and the expert (submit): all passed. Re-check: no mismatches left.
+**Noise**: 9 × 404 `set_portal_done` from 3 experts (SQL 59 not applied); one expired token at 19:13 IST; 62 `app_kv` uploads in 23 s right after a management sign-in at 21:22 IST (the known sign-in burst; SQL 52 would skip unchanged ones).
+**Other**: 12 transfers await verification (oldest entered 18:59 IST on 15 Dec); 17 new orders.
+**Still open from the 18:30 entry**: the spread-out reload (quiet-hours run, 00:00–08:00 IST), and the owner items: compute size, `activity_log` size (12 GB), SQL 52 and 59.
+
 ## 16 Dec 2026, 18:30 IST · automatic check (window 15:20–18:25 IST)
 **Checked**: API errors (~56.7k requests), database errors, edge functions (admin-users all 200), logins, advisors (health empty, security/performance only the standing warnings), all data checks, live version.txt = repo (b1797422437094; readable again).
 **Found — the database crashed and restarted twice**: 15:34–15:35 IST and 17:36–17:37 IST ("not properly shut down; automatic recovery in progress"; 53 and 229 × 5xx, up to 18 people for about a minute each, plus slow screens 17:32–17:36). No shutdown or out-of-memory message in our logs, so the direct cause is not proven; most likely the small instance (256 MB shared buffers, 60 connections) ran out of memory.
