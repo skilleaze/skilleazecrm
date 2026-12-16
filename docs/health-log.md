@@ -2,6 +2,13 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 17 Dec 2026, 00:40 IST · automatic check (window 21:20 IST 16 Dec – 00:25 IST)
+**Checked**: API errors (~32.6k requests, no 5xx), database errors, edge functions (admin-users all 200), logins, advisors (health empty, security/performance only the standing warnings), all data checks (clean), live version.txt = repo (b1797422437094 at the start of the run). **No new database crash**: up since 17:37 IST on 16 Dec; response times normal (99% under ~0.6 s in busy periods).
+**Fixed (the item left open on 16 Dec, released in quiet hours)**: the automatic reload after a new build is now spread over 0–5 minutes at random per open app (`src/app.html`, next to `const BUILD`; build b1797447237248). Tested in headless Chrome with a fake new build: reloads at ~20 s, ~170 s and ~320 s depending on the random wait, none when the build is unchanged; management, sales, expert and Puttur manager preview sign-ins fine. Takes effect from the **next** release (apps open now still run the old code). It reduces load after a release; it is not a guarantee against crashes.
+**Noise**: 4 × 404 `set_portal_done` from 3 experts (SQL 59 not applied); 1 correct refusal (an expert saved PUT-1797394545415, assigned to other experts, 21:26 IST); one login's expired token at 22:12 IST; one token refresh cancelled at 21:57 IST; 3 database errors were mistyped check queries from Claude sessions, not the app.
+**Other**: 13 transfers await verification (oldest entered 18:59 IST on 15 Dec); 27 new orders.
+**Still with the owner**: compute size, `activity_log` size (12 GB), SQL 52 and 59.
+
 ## 16 Dec 2026, 21:30 IST · automatic check (window 18:20–21:25 IST)
 **Checked**: API errors (~38k requests, no 5xx), database errors (none from the app), edge functions (admin-users all 200), logins clean, advisors (health empty, security/performance only the standing warnings), all data checks, live version.txt = repo (b1797422437094). **No new database crash**: up since 17:37 IST.
 **Found**: SAMPI-1797322884392 showed Not started although its only remaining part (CV, Tasnim) was in Revision. LinkedIn was removed from the order at 21:02 IST. The app already drops the removed service's own status, and `trg_h_prune_tst` (SQL 60) then stopped early, so the overall status stayed at the removed service's PENDING. It could hit any combined order where a service is taken off.
