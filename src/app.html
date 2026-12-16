@@ -3574,7 +3574,7 @@ class Base extends DCLogic {
       return {
         id: o.id, rawExpert: o.expert || '', sno: snoMap[o.id], date: fD(o.date) + (o.createdAt || o.payAt ? ' · ' + new Date(o.createdAt || o.payAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : ''), name: o.name,
         sub: (role === 'sales' ? '' : agentLabel(o.agent) + ' · ') + phoneOut(o.phone),
-        service: svcText(o) + jpProg(o), price: inr(o.price), paidNote: o.pay === 'PARTIAL' ? inr(o.paid) + ' received' : '',
+        service: svcText(o) + jpProg(o), price: inr(o.price), paidNote: o.pay === 'PARTIAL' ? inr(o.paid) + ' received · ' + inr(Math.max(0, (+o.price || 0) - (+o.paid || 0))) + ' due' : '',
         expert: (() => { const ts = taskTypes(o); if (ts.length < 2) return o.expert ? tc(o.expert) : 'Unassigned'; return ts.map(t => String(TYPE_NAME[t] || t).replace(/ (expert|trainer)$/i, '') + ': ' + (getExpert(o, t) ? tc(getExpert(o, t)) : 'Unassigned') + ' · ' + ((ST_LABELS[t] || ST_LABELS.cv)[taskSt(o, t)] || taskSt(o, t))).join('  /  '); })(), payLabel: (PAY_ST.find(p => p[0] === o.pay) || PAY_ST[0])[1], rawPay: o.pay, rawStatus: o.status, payCls: '',
         stLabel: ST[o.status][0], stCls: ST[o.status][1],
         tat: o.closeAt && o.closeAt >= o.payAt ? dur((o.closeAt - o.payAt) / 864e5) : '-', actions
@@ -4440,7 +4440,7 @@ class Core extends Base {
       const subs = defs.map(([k, l, fn]) => { const on = onOrders && (s.of || 'all') === k, c = base.filter(fn).length; return { label: l, count: num(c), bg: on ? TINT : 'transparent', fg: on ? B : MUTED, fw: on ? '900' : '600', go: () => { this.setState({ of: k, showN: 0 }); if (!onOrders) this.go('orders'); } }; });
       v.navItems = v.navItems.map(n => n.short === SHORT.orders || n.label === 'Orders' ? { ...n, hasSub: true, subs } : { ...n, hasSub: false, subs: [] });
       if (v.wide) v.statusOpts = [];
-      if (onOrders) { const cur = defs.find(d0 => d0[0] === (s.of || 'all')); if (cur && cur[0] !== 'all') v.ordersTitle = cur[1] + ' · ' + num(base.filter(cur[2]).length); } }
+      if (onOrders) { const cur = defs.find(d0 => d0[0] === (s.of || 'all')); if (cur && cur[0] !== 'all') { const sel0 = base.filter(cur[2]); v.ordersTitle = cur[1] + ' · ' + num(sel0.length) + (cur[0] === 'PARTIAL' ? ' · ' + inr(sel0.reduce((x, o) => x + Math.max(0, (+o.price || 0) - (+o.paid || 0)), 0)) + ' still to collect' : ''); } } }
     v.periodOpts = (v.periodOpts || []).map(o => ({ ...o, ...pill(o.active) }));
     v.monthOpts = (v.monthOpts || []).map(o => ({ ...o, ...pill(o.active) }));
     v.statusOpts = (v.statusOpts || []).map(o => ({ ...o, bg: o.active ? B : '#fff', fg: o.active ? '#fff' : INK, bd: o.active ? B : LINE }));
@@ -6276,7 +6276,7 @@ class ComponentBase extends HRMix {
       accGap: gapM.length > 0 && ['pnl', 'monthly'].includes(tab), accGapText: tab === 'monthly' ? 'Other expenses (bills, subscriptions, rent…) are not recorded for ' + noExpMonths.length + ' month' + (noExpMonths.length === 1 ? '' : 's') + ' (marked below). Salaries are taken from agents\' cash flow. Add other expenses to complete net profit.' : 'No other expenses (bills, subscriptions, rent…) are recorded for this period. Salaries are taken from agents\' cash flow. Use Add expense to fill the rest in.' });
     return v;
   }
-  go(id) { if (this.state.moreOpen) this.setState({ moreOpen: false }); if (id === 'chat') return CHAT_OFF ? null : this.setState({ view: 'chat', moreOpen: false }); if (id === 'lookup') { this.markIssuesSeen(); return this.setState({ view: 'lookup', moreOpen: false }); } if (id === 'backup') return this.setState({ view: 'backup', moreOpen: false }); if (id === 'agentpl') return this.setState({ view: 'agentpl', moreOpen: false }); if (id === 'adrecon') return this.setState({ view: 'adrecon', moreOpen: false, arOpen: null }); if (id === 'hr' || id === 'hr_me') return this.setState({ view: id, moreOpen: false }); return super.go(id); }
+  go(id, extra) { if (this.state.moreOpen) this.setState({ moreOpen: false }); if (id === 'chat') return CHAT_OFF ? null : this.setState({ view: 'chat', moreOpen: false }); if (id === 'lookup') { this.markIssuesSeen(); return this.setState({ view: 'lookup', moreOpen: false }); } if (id === 'backup') return this.setState({ view: 'backup', moreOpen: false }); if (id === 'agentpl') return this.setState({ view: 'agentpl', moreOpen: false }); if (id === 'adrecon') return this.setState({ view: 'adrecon', moreOpen: false, arOpen: null }); if (id === 'hr' || id === 'hr_me') return this.setState({ view: id, moreOpen: false }); return super.go(id, extra); }
   setData(fn) { const u = this.state.user; return super.setData(d0 => { const d1 = fn(d0); if (!d0 || !d1 || d1 === d0) return d1;
       const ch = []; ['orders', 'transfers', 'expenses', 'ads', 'issues'].forEach(k => { const a = d0[k] || [], b = d1[k] || []; if (a === b) return; const m = new Map(a.map(x => [x.id, x])); let add = 0, upd = 0; const ids = []; b.forEach(x => { const o = m.get(x.id); if (!o) { add++; ids.push(x.id); } else if (o !== x) { upd++; ids.push(x.id); } m.delete(x.id); }); if (add || upd || m.size) ch.push({ k, add, upd, del: m.size, ids: ids.slice(0, 4) }); });
       Object.keys(d1).forEach(k => { if (['orders', 'transfers', 'expenses', 'ads', 'issues', 'activity', 'issueSeen', 'loginFails', 'lastBackup'].includes(k)) return; if (d0[k] !== d1[k]) ch.push({ k, upd: 1 }); });
@@ -6871,7 +6871,7 @@ class CCMix extends ChatSound {
   ccCan() { const s = this.state, u = s.user; if (!u) return false; if (u.role === 'manager') return true; if (u.role === 'management') return s.branch === 'puttur'; if (u.role === 'ops') { const a = Object.values(ACCOUNTS).find(x => x.role === 'ops' && x.id === u.id) || {}; return !a.ordersOnly; } return false; }
   ccLive() { return !!(LIVE_MODE && window.SKZLive && this.state.liveProfile); }
   ask(text, fn, ok, danger) { this.setState({ askBox: { text, fn, ok: ok || 'OK', danger: !!danger } }); }
-  go(id) { if (id === 'ccteam') return this.setState({ view: 'ccteam', moreOpen: false, ccDlg: null }); return super.go(id); }
+  go(id, extra) { if (id === 'ccteam') return this.setState({ view: 'ccteam', moreOpen: false, ccDlg: null }); return super.go(id, extra); }
   ccPw() { const L = 'abcdefghjkmnpqrstuvwxyz', D = '23456789', S = '#$%@'; const r = n => Math.floor(Math.random() * n); let w = L[r(L.length)].toUpperCase(); for (let i = 0; i < 4; i++) w += L[r(L.length)]; let d = ''; for (let i = 0; i < 4; i++) d += D[r(D.length)]; return w + '-' + d + S[r(S.length)]; }
   ccLoad(force) { if (!this.ccLive() || this._ccBusy || (!force && this.state.ccProf && Date.now() - (this._ccAt || 0) < 60000)) return; this._ccBusy = true;
     window.SKZLive.admin('list', { role: 'cse' }).then(r => { this._ccBusy = false; this._ccAt = Date.now(); this.setState({ ccProf: (r && r.users) || [], ccErr: '' }); }).catch(e => { this._ccBusy = false; this._ccAt = Date.now(); this.setState({ ccProf: this.state.ccProf || [], ccErr: e.message || 'Could not reach the server' }); }); }
@@ -7100,7 +7100,7 @@ class InvMix extends OrderEditMix {
   invDel(inv) { const k = inv._k; if (!k) return; this.setData(d => ({ ...d, [k]: (d[k] || []).filter(x => x.id !== inv.id) })); }
   invDocObj(x) { const P = pxCalc(x, x.currency); return { id: x.id, invNo: x.no, date: x.date, name: x.name, phone: x.phone, services: x.services || [], hours: x.hours, portal: x.portal, portals: x.portals, currency: P.A ? 'AED' : undefined, aed: P.A ? P.fin : undefined, price: P.finInr, discount: P.discInr, topup: P.topInr, pay: 'UNPAID', paid: 0, branch: x.branch, agent: x.agent, bde: x.bde, via: '' }; }
   invMoney(x) { return x.currency === 'AED' ? 'AED ' + num(x.total || 0) : inr(x.totalInr ?? x.total ?? 0); }
-  go(id) { if (id === 'invoices') return this.setState({ view: 'invoices', moreOpen: false, ivF: 'all', ivQ: '', ivN: 40 }); return super.go(id); }
+  go(id, extra) { if (id === 'invoices') return this.setState({ view: 'invoices', moreOpen: false, ivF: 'all', ivQ: '', ivN: 40 }); return super.go(id, extra); }
   openConvert(id) { const eq = (putOf(this.state.data).enquiries || []).find(x => x.id === id) || {};
     if (eq.orderId && (this.state.data.orders || []).some(o => o.id === eq.orderId)) { this.setState({ dialog: null }); this.toast('Already converted to an order'); return this.go('p_orders'); }
     const inv = eq.invId && this.invAll().find(x => x.id === eq.invId); if (inv && inv.status !== 'converted') return this.invToOrder(inv);
@@ -7250,7 +7250,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797266693513';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797422437094';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return; if (this.state.dialog) return; if (LIVE_MODE && (this._pushing || this.state.liveUnsaved || (this._lastPushed && this.state.data && this._lastPushed !== this.state.data))) { this.outboxSave(this._lastPushed, this.state.data);
           // A save that keeps failing (e.g. a refused change re-sent in a loop) used to block the update forever, so the fixed build never arrived. After 3 tries, reload anyway: unsaved changes are in this device's outbox and are saved again after the reload.
           this._verWait = (this._verWait || 0) + 1; if (this._verWait < 3) { this.livePush(); return; } } this.toast('Updating to the latest version…'); setTimeout(() => { try { location.reload(); } catch (e) {} }, 1500); }).catch(() => {});
@@ -7315,7 +7315,7 @@ class AppCore extends PayFromMix {
       rows.forEach(r => { const o = m.get(r.id); if (!o || (r.log || []).length > (o.log || []).length || r.status !== o.status) { m.set(r.id, o && (o.log || []).length > (r.log || []).length ? o : r); ch = true; } });
       if (ch) this.setState({ data: { ...d, issues: [...m.values()].sort((a, b) => (b.at || 0) - (a.at || 0)) } }); }).catch(() => { this._issBusy = false; this._issFail = (this._issFail || 0) + 1; }); }
 
-  go(id) { if (id === 'brief') return this.setState({ view: 'brief', moreOpen: false }); const u = this.state.user; if (u && u.role === 'management' && (this.state.branch || 'all') === 'all' && !['lookup', 'backup', 'marketing', 'chat', 'deleted'].includes(id)) this.setState({ branch: /^p_/.test(id) ? 'puttur' : 'cloud' }); if (id === 'marketing') return this.setState({ view: 'marketing', moreOpen: false }); return super.go(id); }
+  go(id, extra) { if (id === 'brief') return this.setState({ view: 'brief', moreOpen: false }); const u = this.state.user; if (u && u.role === 'management' && (this.state.branch || 'all') === 'all' && !['lookup', 'backup', 'marketing', 'chat', 'deleted'].includes(id)) this.setState({ branch: /^p_/.test(id) ? 'puttur' : 'cloud' }); if (id === 'marketing') return this.setState({ view: 'marketing', moreOpen: false }); return super.go(id, extra); }
   mktCan() { const u = this.state.user; if (!u) return null; if (u.role === 'management') return ['cloud', 'puttur']; if (u.role === 'manager') return ['puttur'];
     if (u.role === 'ops') { const me = Object.values(ACCOUNTS).find(a => a.role === u.role && a.id === u.id) || {}; return me.ordersOnly ? null : ['cloud', 'puttur']; } return null; }
   kpiFix(L) { return L.map(k => ({ bg: '#fff', bd: '#e3e4e8', labelFg: '#5f6f7f', ...k })); }
@@ -8943,7 +8943,14 @@ class Component extends V3K {
     this.setState({ view: 'p_orders', pOrdQ: o.phone || o.name || '', pDate: { k: 'all' }, of: 'all', ofBy: 'all', showN: 0, moreOpen: false });
     if (typeof window !== 'undefined') window.scrollTo(0, 0);
     this.openDialog('proof', { title: 'Payment rejected · ' + (o.name || 'Customer'), items }); }
-  componentDidUpdate(pp, ps) { if (super.componentDidUpdate) super.componentDidUpdate(pp, ps); const u = this.state.user; if (!u || u.role !== 'cse' || !this.state.data) return;
+  /* 16 Dec: an Orders page opened with a filter (e.g. dashboard "See all" → Partial payment) survives a page refresh in this browser tab. */
+  ordKeep() { const s = this.state, u = s.user; if (!u || !s.data || !s.view) return; const uk = u.role + ':' + u.id, K = 'skz.ordKeep', V = ['orders', 'p_orders'];
+    if (this._ordKeepUk !== uk) { this._ordKeepUk = uk; let j = null; try { j = JSON.parse(sessionStorage.getItem(K) || 'null'); } catch (e) {}
+      if (j && j.uk === uk && V.includes(j.view) && Date.now() - (+j.at || 0) < 12 * 36e5 && j.view !== s.view) { const f = j.f || {}; this.setState({ view: j.view, showN: 0, ...f }); }
+      return; }
+    try { if (V.includes(s.view)) { const f = {}; ['of', 'range', 'rFrom', 'rTo', 'svcF', 'stF', 'af'].forEach(k => { if (s[k] !== undefined) f[k] = s[k]; }); const t = JSON.stringify({ uk, view: s.view, f }); if (t !== this._ordKeepLast) { this._ordKeepLast = t; sessionStorage.setItem(K, JSON.stringify({ uk, view: s.view, f, at: Date.now() })); } }
+      else if (this._ordKeepLast !== '') { this._ordKeepLast = ''; sessionStorage.removeItem(K); } } catch (e) {} }
+  componentDidUpdate(pp, ps) { if (super.componentDidUpdate) super.componentDidUpdate(pp, ps); this.ordKeep(); const u = this.state.user; if (!u || u.role !== 'cse' || !this.state.data) return;
     const S = this.rjSeen(), fresh = this.rjItems().filter(n => !S.has(n.key)); this._rjToasted = this._rjToasted || new Set(); const nw = fresh.filter(n => !this._rjToasted.has(n.key));
     if (nw.length) { nw.forEach(n => this._rjToasted.add(n.key)); if (this._rjInit) this.toast('Payment rejected: ' + (nw[0].o.name || 'customer') + (nw.length > 1 ? ' and ' + (nw.length - 1) + ' more' : '') + '. Check the alert on your dashboard.'); }
     this._rjInit = true; }
