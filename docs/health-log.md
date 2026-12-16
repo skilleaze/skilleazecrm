@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 17 Dec 2026, 03:24 IST · automatic check (window 00:20–03:23 IST)
+Healthy (quiet night, ~7.3k requests, none from the app after 01:27 IST): no 4xx/5xx, no database errors, no new crash (up since 17:37 IST on 16 Dec), edge functions (admin-users) all 200, logins clean, 2 new orders; health advisor empty, security/performance advisors only the standing warnings; data checks all clean (status/`tst`, open-order expert links, `order_experts` → active experts, `person_key`, closeAt); 13 transfers await verification (oldest entered 18:59 IST on 15 Dec). Live version.txt = repo (b1797447237248). Still with the owner: compute size, `activity_log` size, SQL 52 and 59.
+
 ## 17 Dec 2026, 00:30 IST · automatic check (window 21:20 IST 16 Dec – 00:25 IST)
 **Checked**: API errors (~32.6k requests, no 5xx), database errors, edge functions (admin-users all 200), logins, advisors (health empty, security/performance only the standing warnings), all data checks (clean), live version.txt = repo (b1797422437094 at the start of the run). **No new database crash**: up since 17:37 IST on 16 Dec; response times normal (99% under ~0.6 s in busy periods).
 **Fixed (the item left open on 16 Dec, released in quiet hours)**: the automatic reload after a new build is now spread over 0–5 minutes at random per open app (`src/app.html`, next to `const BUILD`; build b1797447237248). Tested in headless Chrome with a fake new build: reloads at ~20 s, ~170 s and ~320 s depending on the random wait, none when the build is unchanged; management, sales, expert and Puttur manager preview sign-ins fine. Takes effect from the **next** release (apps open now still run the old code). It reduces load after a release; it is not a guarantee against crashes. Live at 00:26 IST; database still up at 00:30 IST.
