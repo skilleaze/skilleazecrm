@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 16 Dec 2026, 15:24 IST · automatic check (window 12:20–15:24 IST)
+Healthy (~39.8k requests): no 5xx at the API gateway, no database errors, edge functions (admin-users) all 200, logins clean (only the 12:22 IST cancelled token refresh already noted below), only 5 × 404 `rpc/set_portal_done` from two logins (SQL 59 not applied), 62 `app_kv` uploads over 6 logins (no loop), 17 new orders; health advisor empty, security/performance advisors only the standing warnings; data checks all clean (status/`tst`, open-order expert links, open `order_experts` → active experts, `person_key`, closeAt); 12 transfers await verification (oldest from 18:59 IST on 15 Dec). Live version.txt could not be read directly (Vercel's bot challenge answered this checker with 403, twice); Vercel reports production = repo HEAD 35cebd2 (build b1797266693513), READY; re-check next run. SQL 52 still waits for the owner.
+
 ## 16 Dec 2026, 12:25 IST · automatic check (window 09:20–12:23 IST)
 Healthy (~33.4k requests): no 5xx at the API gateway, no database errors, edge functions (admin-users) all 200, logins clean (one token refresh cancelled by the client at 12:22 IST, noise), only 6 × 404 `rpc/set_portal_done` from two expert logins (SQL 59 not applied), 73 `app_kv` uploads over 8 logins (no loop), 19 new orders; health advisor empty, security/performance advisors only the standing warnings; data checks all clean (status/`tst`, open-order expert links, `order_experts` → active experts, `person_key`, closeAt); 10 transfers await verification (oldest from 18:59 IST on 15 Dec). Live version.txt = repo (b1797266693513). SQL 52 still waits for the owner.
 
