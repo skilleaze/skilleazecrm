@@ -2,6 +2,23 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 16 Dec 2026, 18:30 IST · automatic check (window 15:20–18:25 IST)
+**Checked**: API errors (~56.7k requests), database errors, edge functions (admin-users all 200), logins, advisors (health empty, security/performance only the standing warnings), all data checks, live version.txt = repo (b1797422437094; readable again).
+**Found — the database crashed and restarted twice**: 15:34–15:35 IST and 17:36–17:37 IST ("not properly shut down; automatic recovery in progress"; 53 and 229 × 5xx, up to 18 people for about a minute each, plus slow screens 17:32–17:36). No shutdown or out-of-memory message in our logs, so the direct cause is not proven; most likely the small instance (256 MB shared buffers, 60 connections) ran out of memory.
+- 17:37: the new build was pushed at 17:30 IST, ~16 open apps reloaded together from 17:31 and their full reads took 10–27 s each.
+- 15:35: no release then; a busy minute (1,458 requests, 11 people) with several saves of the 2 MB `app_kv.puttur`.
+- The `puttur` saves were real edits this time (1 of ~120 since 15:00 unchanged), so SQL 52 would not have prevented these crashes.
+- A measured contributor: `hr_read` (hr_records) and `a_write` (ad_days) ran the login checks for **every row**: 1–1.9 s of CPU per read for everyone.
+**Nothing lost**: the refused saves (faiza 15:34, nuha 17:37) were retried and are stored; enquiries 5,195 in the list = 5,195 in the table.
+**Fixed**: `supabase/62_rls_once_per_request.sql` (applied) — same rules, checked once per request. Rolled-back test as 8 real logins (management, Head of Ops, orders ops, Puttur manager, consultant, 2 agents, expert): identical rows before/after, agents still change only their own ad days; reads 1–1.9 s → ~3–15 ms. This removes load; it does not guarantee no more crashes.
+**Still to do (app, for a quiet-hours run, 00:00–08:00 IST)**: spread the automatic reload after a new build over a few random minutes (`chk` next to `const BUILD` in `src/app.html`). Not released now because the release itself reloads every open app at once.
+**Needs the owner**
+1. Supabase → Reports → Memory/CPU around 15:34 and 17:36 IST; a bigger compute size is the real protection (6th–7th crash since 24 Nov).
+2. Release new builds outside working hours where possible.
+3. `activity_log` is now 12 GB of the 12 GB database (~200 MB a day from `app_kv`): decide on archiving/trimming.
+4. SQL 52 still not applied (useful, but not the cause today); SQL 59 not applied (4 × 404 `set_portal_done` from 3 experts).
+Data checks all clean (status/`tst`, expert links, active experts, `person_key`, closeAt); 12 transfers await verification (oldest entered 18:59 IST on 15 Dec); 27 new orders.
+
 ## 16 Dec 2026, 15:24 IST · automatic check (window 12:20–15:24 IST)
 Healthy (~39.8k requests): no 5xx at the API gateway, no database errors, edge functions (admin-users) all 200, logins clean (only the 12:22 IST cancelled token refresh already noted below), only 5 × 404 `rpc/set_portal_done` from two logins (SQL 59 not applied), 62 `app_kv` uploads over 6 logins (no loop), 17 new orders; health advisor empty, security/performance advisors only the standing warnings; data checks all clean (status/`tst`, open-order expert links, open `order_experts` → active experts, `person_key`, closeAt); 12 transfers await verification (oldest from 18:59 IST on 15 Dec). Live version.txt could not be read directly (Vercel's bot challenge answered this checker with 403, twice); Vercel reports production = repo HEAD 35cebd2 (build b1797266693513), READY; re-check next run. SQL 52 still waits for the owner.
 
