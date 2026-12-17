@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 17 Dec 2026, 12:24 IST · automatic check (window 09:20–12:23 IST)
+Healthy (~46.9k requests): no 5xx, no new crash (up since 17:37 IST on 16 Dec), no database errors except one token refresh cancelled by the client at 11:50 IST (noise), only 6 × 404 `rpc/set_portal_done` from two expert logins (SQL 59 not applied), no edge function traffic, 25 new orders; 150 `app_kv` uploads over 6 logins, about half from nilufar at 11:43–11:50 IST marking ~72 different enquiries as followed up one by one (real edits, not a loop, so SQL 52 would not skip them; each one re-saves the 2 MB `puttur` list and wakes every open app: ~1.9k requests a minute, saves up to 5 s, no failures); health advisor empty, security/performance advisors only the standing warnings; data checks all clean (status/`tst`, open-order expert links, `order_experts` → active experts, `person_key`, closeAt); 14 transfers await verification (oldest entered 18:59 IST on 15 Dec). Live version.txt = repo (b1797447237248). Still with the owner: compute size, `activity_log` size, SQL 52 and 59.
+
 ## 17 Dec 2026, 09:24 IST · automatic check (window 06:20–09:24 IST)
 Healthy (quiet morning, ~4.5k requests): no 4xx/5xx, no database errors, no new crash (up since 17:37 IST on 16 Dec), no edge function traffic, logins clean, no new orders; health advisor empty, security/performance advisors only the standing warnings; data checks all clean (status/`tst`, open-order expert links, `order_experts` → active experts, `person_key`, closeAt); 14 transfers await verification (oldest entered 18:59 IST on 15 Dec). Live version.txt = repo (b1797447237248). Still with the owner: compute size, `activity_log` size, SQL 52 and 59.
 
