@@ -5577,7 +5577,7 @@ class Core2 extends Core {
       const tgt = S.target, base = +me.base || 10000, bonus = S.bonus, pct = Math.min(100, S.pct);
       const partial = mine.filter(o => putPay(o).due > 0), due = S.due; /* 17 Dec: rejected payments are due again */
       v.kicker = 'Puttur office · ' + me.name;
-      v.kpis = [kk('Collected · confirmed', rs(rev), 'order value ' + rs(S.billed) + (S.wait ? ' · ' + rs(S.wait) + ' awaiting check' : '') + (due ? ' · ' + rs(due) + ' still due' : '')),
+      v.kpis = [kk('Order value', rs(S.billed), num(S.orders) + (S.orders === 1 ? ' order' : ' orders') + ' this month'), /* 17 Dec: consultants see order value only, no payment-check breakdown */
         kk('Orders this month', num(S.orders), num(S.fromEnq) + ' from enquiries · ' + num(S.direct) + ' direct' + (S.refunded ? ' · ' + num(S.refunded) + ' refunded' : '')), kk('Converted enquiries', num(S.converted), S.enquiries ? num(S.enquiries) + ' enquiries added · ' + S.convPct.toFixed(1) + '% converted' : 'unique enquiries turned into orders'), kk('Target', S.pct + '%', rs(tgt) + ' this month', pct >= 100 ? '#1e6b3f' : INK), kk('Bonus so far', rs(bonus), rev > tgt ? '10% of ' + rs(rev - tgt) + ' above target' : rs(tgt - rev) + ' to go', bonus > 0 ? '#1e6b3f' : INK), kk('My pay', rs(base + bonus), rs(base) + ' fixed + bonus')];
       v.title = (vw === 'p_orders' ? 'My orders' : vw === 'p_enq' ? 'My enquiries' : 'My dashboard') + ' · ' + fMon(pm);
       prim('Add enquiry', () => this.openDialog('pEnq'));
@@ -5611,7 +5611,7 @@ class Core2 extends Core {
       Object.assign(v, { csePct: S.pct + '%', cseBar: Math.max(pct, rev ? 2 : 0) + '%', cseBarColor: pct >= 100 ? '#1e6b3f' : B, cseRev: rs(rev), cseTgt: rs(tgt), cseLeft: rev >= tgt ? 'Target reached. Every ₹1,000 more adds ₹100 to your bonus.' : rs(tgt - rev) + ' more to reach your target and start earning a bonus.',
         csePay: [{ label: 'Fixed salary', value: rs(base), fw: '400' }, { label: 'Bonus (10% above ' + rs(tgt) + ')', value: rs(bonus), fw: '400' }, { label: 'Total this month', value: rs(base + bonus), fw: '900' }],
         cseDue: partial.length ? partial.length + ' order' + (partial.length === 1 ? '' : 's') + ' waiting for balance · ' + rs(due) : '', cseHasDue: partial.length > 0,
-        cseRecent: rows.slice(0, 5), cseNoOrders: !rows.length, cseRole: 'Confirmed payments this month. A payment counts once the manager confirms it.' + (S.wait ? ' ' + rs(S.wait) + ' is waiting for the manager\'s check.' : '') + (S.rej ? ' ' + rs(S.rej) + ' was rejected and is due again.' : '') });
+        cseRecent: rows.slice(0, 5), cseNoOrders: !rows.length, cseRole: 'Money collected this month. Pending balances count once they are paid.' });
       return v;
     }
     if (view === 'p_enq') { this.enqVals(v, P, u, pm, kk, prim, false); return v; }
@@ -7262,7 +7262,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797491013143';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797494018399';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
