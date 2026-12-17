@@ -5573,11 +5573,12 @@ class Core2 extends Core {
       const vw = ['p_orders', 'p_enq', 'p_ads'].includes(view) ? view : 'p_overview';
       v.roleLabel = 'CAREER CONSULTANT · PUTTUR'; v.userSub = 'Career Consultant'; v.userName = me.name;
       v.navItems = [['p_overview', 'My dashboard', 'overview'], ['p_enq', 'Enquiries', 'queue'], ['p_orders', 'My orders', 'orders']].map(([id, label, ic]) => { const on = vw === id; return { label, cur: on ? 'page' : undefined, icon: IC[ic], short: (t => t.charAt(0).toUpperCase() + t.slice(1))(label.replace('My ', '')), bg: on ? TINT : 'transparent', fg: on ? B : INK, tabBg: on ? TINT : 'transparent', tabFg: on ? B : MUTED, hasBadge: false, badge: 0, go: () => this.go(id) }; });
-      const S = this.putStaff(u.id, pm + '-01', pm + '-31', d), mine = S.os, rev = S.collected;
+      const S0 = this.putStaff(u.id, pm + '-01', pm + '-31', d), oc = S0.live.reduce((a, o) => a + (+o.paid || 0), 0); /* 17 Dec: consultant dashboard shows yesterday's view: every payment entered counts (payroll still uses confirmed payments) */
+      const S = { ...S0, collected: oc, pct: Math.round(oc / S0.target * 100), bonus: Math.max(0, oc - S0.target) * 0.1, due: S0.live.filter(o => o.pay === 'PARTIAL').reduce((a, o) => a + Math.max(0, (+o.price || 0) - (+o.paid || 0)), 0) }, mine = S.os, rev = S.collected;
       const tgt = S.target, base = +me.base || 10000, bonus = S.bonus, pct = Math.min(100, S.pct);
-      const partial = mine.filter(o => putPay(o).due > 0), due = S.due; /* 17 Dec: rejected payments are due again */
+      const partial = mine.filter(o => o.pay === 'PARTIAL'), due = S.due;
       v.kicker = 'Puttur office · ' + me.name;
-      v.kpis = [kk('Order value', rs(S.billed), num(S.orders) + (S.orders === 1 ? ' order' : ' orders') + ' this month'), /* 17 Dec: consultants see order value only, no payment-check breakdown */
+      v.kpis = [kk('Collected', rs(rev), 'order value ' + rs(S.billed) + (due ? ' · ' + rs(due) + ' still due' : '')),
         kk('Orders this month', num(S.orders), num(S.fromEnq) + ' from enquiries · ' + num(S.direct) + ' direct' + (S.refunded ? ' · ' + num(S.refunded) + ' refunded' : '')), kk('Converted enquiries', num(S.converted), S.enquiries ? num(S.enquiries) + ' enquiries added · ' + S.convPct.toFixed(1) + '% converted' : 'unique enquiries turned into orders'), kk('Target', S.pct + '%', rs(tgt) + ' this month', pct >= 100 ? '#1e6b3f' : INK), kk('Bonus so far', rs(bonus), rev > tgt ? '10% of ' + rs(rev - tgt) + ' above target' : rs(tgt - rev) + ' to go', bonus > 0 ? '#1e6b3f' : INK), kk('My pay', rs(base + bonus), rs(base) + ' fixed + bonus')];
       v.title = (vw === 'p_orders' ? 'My orders' : vw === 'p_enq' ? 'My enquiries' : 'My dashboard') + ' · ' + fMon(pm);
       prim('Add enquiry', () => this.openDialog('pEnq'));
@@ -7262,7 +7263,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797494018399';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797503535417';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
