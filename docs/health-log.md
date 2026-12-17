@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 17 Dec 2026, 06:23 IST · automatic check (window 03:20–06:22 IST)
+Healthy (quiet night, ~2.2k requests): no 4xx/5xx, no database errors, no new crash (up since 17:37 IST on 16 Dec), no edge function traffic, logins clean, no new orders; health advisor empty, security/performance advisors only the standing warnings; data checks all clean (status/`tst`, open-order expert links, `order_experts` → active experts, `person_key`, closeAt); 14 transfers await verification (oldest entered 18:59 IST on 15 Dec). Live version.txt = repo (b1797447237248). Still with the owner: compute size, `activity_log` size, SQL 52 and 59.
+
 ## 17 Dec 2026, 03:24 IST · automatic check (window 00:20–03:23 IST)
 Healthy (quiet night, ~7.3k requests, none from the app after 01:27 IST): no 4xx/5xx, no database errors, no new crash (up since 17:37 IST on 16 Dec), edge functions (admin-users) all 200, logins clean, 2 new orders; health advisor empty, security/performance advisors only the standing warnings; data checks all clean (status/`tst`, open-order expert links, `order_experts` → active experts, `person_key`, closeAt); 13 transfers await verification (oldest entered 18:59 IST on 15 Dec). Live version.txt = repo (b1797447237248). Still with the owner: compute size, `activity_log` size, SQL 52 and 59.
 
