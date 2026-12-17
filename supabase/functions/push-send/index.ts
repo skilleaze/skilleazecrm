@@ -1,5 +1,5 @@
 // Skilleaze HQ · push-send
-// Sends phone/desktop push notifications for chat messages, customer issues, announcements and tests.
+// Sends phone/desktop push notifications for chat messages, customer issues, announcements, payment checks and tests.
 // Uses only built-in Web Crypto (no npm web-push), so it runs reliably on Supabase Edge.
 // Deploy: Edge Functions → Deploy a new function → Via Editor → name "push-send" → paste → Deploy.
 // Secrets (Edge Functions → Secrets): VAPID_PUBLIC, VAPID_PRIVATE, VAPID_SUBJECT (mailto:you@skilleaze.com)
@@ -129,12 +129,17 @@ Deno.serve(async (req) => {
       const x = o.extra || {}, puttur = x.branch === 'puttur', checker = ['management', 'ops', 'manager'].includes(me.role);
       const owner = (me.agent_code && me.agent_code === o.agent_code) || (me.staff_id && me.staff_id === x.bde) || (puttur && me.role === 'manager');
       if (!checker && !owner) return out({ error: 'Not allowed' }, 403);
-      if (body.act === 'updated') {
+      if (body.act === 'updated' || body.act === 'resubmitted') {
         to = P.filter(p => p.role === 'management' || p.role === 'ops' || (puttur && p.role === 'manager')).map(p => p.username);
-        title = 'Payment updated · ' + (o.name || 'order'); text = myName + ' updated the payment. Check it again.'; url = '/?go=confirm';
+        const rs = body.act === 'resubmitted';
+        title = (rs ? 'Payment resubmitted · ' : 'Payment updated · ') + (o.name || 'order'); text = myName + (rs ? ' fixed and resubmitted the payment. Check it again.' : ' updated the payment. Check it again.');
+        url = puttur ? '/?go=pchk&o=' + encodeURIComponent(o.id) : '/?go=confirm';
       } else {
         to = P.filter(p => (p.agent_code && p.agent_code === o.agent_code) || (puttur && ((p.staff_id && p.staff_id === x.bde) || p.role === 'manager'))).map(p => p.username);
-        title = 'Payment needs changes · ' + (o.name || 'order'); text = cut(body.note || 'Open the order and tap Update payment.', 160); url = '/?go=orders';
+        const rj = body.act === 'rejected'; /* 17 Dec: a rejection says so, and a Puttur alert opens that order */
+        title = (rj ? 'Payment rejected · ' : 'Payment needs changes · ') + (o.name || 'order');
+        text = cut(body.note || (rj ? 'Open the order and tap Fix & resubmit payment.' : 'Open the order and tap Update payment.'), 160);
+        url = puttur ? '/?go=porder&o=' + encodeURIComponent(o.id) : '/?go=orders';
       }
       tag = 'pay-' + o.id; type = 'issue';
     } else return out({ error: 'Unknown kind' }, 400);
