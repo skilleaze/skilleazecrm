@@ -113,7 +113,8 @@
     const c = sb(), started = new Date(Date.now() - 90000).toISOString(), ks = Object.keys(TBL);
     const [kv, ...rest] = await Promise.all([
       run(() => c.from('app_kv').select('key,value').gt('updated_at', since)).then(r => r.data),
-      ...ks.map(k => soft(k, pageAll(TBL[k], COLS[k], k === 'transfers' ? null : since)))
+      // Transfers too: each carries its screenshot, so the full list is ~10 MB. Opening or reloading the app (loadChanges) still re-reads all of them.
+      ...ks.map(k => soft(k, pageAll(TBL[k], COLS[k], since)))
     ]);
     const ch = {}; ks.forEach((k, i) => { ch[k] = rest[i].map(MAP[k]); });
     const kvo = {}; (kv || []).forEach(r => { kvo[r.key] = r.value; });

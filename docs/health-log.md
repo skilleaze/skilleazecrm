@@ -2,6 +2,14 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 18 Dec 2026, 00:35 IST · automatic check (window 17 Dec 21:20 IST – 18 Dec 00:22 IST)
+**Checked**: API errors (~46k requests, no 5xx), database errors, edge functions (admin-users, push-send all 200), logins (no failures), advisors (health empty, security/performance only the standing warning types), all data checks (clean), live version.txt = repo (b1797527378162 at the start of the run). No new database crash (up since 17:37 IST on 16 Dec).
+**Found — slow screens 22:56–23:16 IST**: ordinary reads and saves took 5–38 s in bursts (~230 requests over 3 s); nothing failed and it was back to normal by 23:30 IST. It was a busy spell (~100 Puttur payments confirmed by the manager, 19 transfers verified by Dhiya, orders, ad days). A clear contributor: after every change by anyone, each open management / Head of Ops app downloaded **all 1,404 transfers again, with their screenshots (~10 MB)**; Dhiya's app did that ~180 times in 22 minutes. These were also the slowest and most frequent slow requests.
+**Fixed**: the live refresh now fetches only transfers changed since the last refresh (`loadDelta` in `supabase/live.js`; build b1797533696884). Opening or reloading the app still re-reads every transfer status, as before. Tested: new vs old code against a mock database (verified, new and deleted transfers merge the same; an idle refresh fetches 0 instead of all), every recorded transfer update moved `updated_at`, and the preview opens for management, ops, sales and Puttur manager without errors. Not tested inside a live signed-in session. It removes a large load; it does not prove that every slow spell is gone.
+**Noise**: 7 × 404 `set_portal_done` from 4 logins (SQL 59 not applied); 1 statement cancelled and 1 realtime connection lost during the slow spell, reconnected by itself.
+**Other**: no transfers await verification; 19 new orders.
+**Still with the owner**: compute size, `activity_log` size (12 GB), SQL 52 and 59.
+
 ## 17 Dec 2026, 21:25 IST · automatic check (window 18:20–21:24 IST)
 Healthy (~18.2k requests, quiet 18:50–19:30 IST after office hours): no 5xx, no new crash (up since 17:37 IST on 16 Dec), no database errors, only 3 × 404 `rpc/set_portal_done` from one login (SQL 59 not applied), no edge function traffic, no login failures, 8 `app_kv` uploads, 18 new orders, response times normal (99% under ~0.7 s, slowest 2.8 s); health advisor empty, security/performance advisors only the standing warning types; data checks all clean (status/`tst`, open-order expert links, `order_experts` on open orders → active experts, `person_key`, closeAt); 16 transfers await verification (oldest entered 18:59 IST on 15 Dec). Live version.txt = repo (b1797503535417). Still with the owner: compute size, `activity_log` size, SQL 52 and 59.
 
