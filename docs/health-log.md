@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 18 Dec 2026, 09:25 IST · automatic check (window 06:20–09:22 IST)
+Healthy (quiet morning, ~4.9k requests): no 4xx/5xx, no database errors, no new crash (up since 17:37 IST on 16 Dec), edge functions all 200, no login failures (only normal token refreshes), 2 new orders; health advisor empty, security/performance advisors only the standing warning types (incl. the duplicate `transfers_updated_at` index noted last run); data checks all clean (status/`tst`, open-order expert links, `order_experts` on open orders → active experts, `person_key`, closeAt); no transfers await verification. Live version.txt = repo (b1797533696884). Still with the owner: compute size, `activity_log` size, SQL 52 and 59.
+
 ## 18 Dec 2026, 06:25 IST · automatic check (window 03:20–06:23 IST)
 Healthy (quiet night, ~540 requests): no 4xx/5xx, no database errors, no new crash (up since 17:37 IST on 16 Dec), no edge function traffic, no login failures (only normal token refreshes), 1 new order, response times normal (slowest 0.8 s); health advisor empty, security/performance advisors the standing warning types plus one small new note: `transfers` has two identical `updated_at` indexes (`transfers_updated` from SQL 33, used; `transfers_updated_at`, 64 kB, never used, not in any repo SQL file). Harmless, left in place; it can be dropped in the next SQL file. Data checks all clean (status/`tst`, open-order expert links, `order_experts` on open orders → active experts, `person_key`, closeAt); no transfers await verification. Live version.txt = repo (b1797533696884). Still with the owner: compute size, `activity_log` size, SQL 52 and 59.
 
