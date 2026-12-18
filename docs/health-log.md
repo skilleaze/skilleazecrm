@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 19 Dec 2026, 00:25 IST · automatic check (window 18 Dec 21:20 IST – 19 Dec 00:22 IST)
+Healthy (~39.8k requests): no 5xx, no database errors, only 3 × 404 `rpc/set_portal_done` (SQL 59 not applied), edge functions (admin-users) all 200, no login failures, 99% under 0.55 s (slowest 7.6 s, single), 8 new orders; health advisor empty, security/performance advisors only the standing warning types; data checks all clean (status/`tst`, open-order expert links, `order_experts` → active experts, `person_key`, closeAt); 1 transfer awaits verification (none older than 7 days). Live version.txt = repo (b1797592544949). Still with the owner: compute size, `activity_log` size, SQL 52 and 59.
+
 ## 18 Dec 2026, 21:25 IST · automatic check (window 18:20–21:23 IST)
 Healthy (~39.4k requests): no 5xx, no database errors, no new crash (up since 17:37 IST on 16 Dec), only 16 × 404 `rpc/set_portal_done` from 3 logins (SQL 59 not applied), edge functions (admin-users) all 200, no login failures (only normal token refreshes), slowest request 2.9 s, 12 new orders; health advisor empty, security/performance advisors only the standing warning types (incl. the duplicate `transfers_updated_at` index); data checks all clean (status/`tst`, open-order expert links, `order_experts` on open orders → active experts, `person_key`, closeAt); no transfers await verification. Live version.txt = repo (b1797592544949). Still with the owner: compute size, `activity_log` size, SQL 52 and 59.
 
