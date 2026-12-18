@@ -1526,7 +1526,7 @@ table[data-stack] td:empty{display:none !important;}
                       <sc-raw-td style="padding:8px 12px;"><input type="number" min="0" step="0.01" inputmode="decimal" value="{{ r.inInr }}" sc-camel-on-change="{{ r.setInInr }}" placeholder="₹ 0" style="width:130px;padding:9px 12px;border:1px solid #e3e4e8;border-radius:12px;font-size:15px;color:#2c3e50;background:#f8f9fa;" style-focus="outline:none;border-color:#042d7c;background:#fff;"></sc-raw-td>
                       <sc-raw-td style="padding:8px 12px;"><input type="number" min="0" step="0.01" inputmode="decimal" value="{{ r.aed }}" sc-camel-on-change="{{ r.setAed }}" placeholder="AED 0" style="width:130px;padding:9px 12px;border:1px solid #e3e4e8;border-radius:12px;font-size:15px;color:#2c3e50;background:#f8f9fa;" style-focus="outline:none;border-color:#042d7c;background:#fff;"></sc-raw-td>
                       <sc-raw-td style="padding:10px 12px;text-align:right;font-weight:700;">{{ r.inr }}</sc-raw-td>
-                      <sc-raw-td style="padding:10px 20px;"><span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:{{ r.bg }};color:{{ r.fg }};">{{ r.status }}</span></sc-raw-td>
+                      <sc-raw-td style="padding:10px 20px;"><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:{{ r.bg }};color:{{ r.fg }};">{{ r.status }}</span><sc-if value="{{ r.hasAct }}" hint-placeholder-val="{{ false }}"><button type="button" sc-camel-on-click="{{ r.move }}" title="Move this entry to another date" style="border:1px solid #cdd5e3;background:#fff;color:#042d7c;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;">Move date</button><button type="button" sc-camel-on-click="{{ r.del }}" title="Delete this day's entry" style="border:1px solid #e3b3a7;background:#fff;color:#a3321f;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;">Delete</button></sc-if></div></sc-raw-td>
                     </sc-raw-tr>
                   </sc-for>
                 </sc-raw-tbody>
@@ -3374,7 +3374,7 @@ class Base extends DCLogic {
     list.forEach(x => { const t = map[x.k]; if (t && box[t]) delete box[t][x.id]; }); try { localStorage.setItem(k, JSON.stringify(box)); } catch (e) {} }
   outboxClear() { const k = this.outboxKey(); if (k) try { localStorage.removeItem(k); } catch (e) {} }
   outboxRestore() { const box = this.outboxRead(), d = this.state.data; if (!d) return; let n = 0; const nd = { ...d };
-    ['orders', 'transfers', 'ads', 'hr'].forEach(t => { const pend = Object.values(box[t] || {}).filter(x => !(t === 'orders' && x && x.id && (window.__skzDel || new Set()).has(x.id))); if (!pend.length) return; const m = new Map((d[t] || []).map(x => [x.id, x])); pend.forEach(x => { m.set(x.id, { ...(m.get(x.id) || {}), ...x }); n++; }); nd[t] = [...m.values()]; });
+    ['orders', 'transfers', 'ads', 'hr'].forEach(t => { const pend = Object.values(box[t] || {}).filter(x => !((t === 'orders' || t === 'ads') && x && x.id && (window.__skzDel || new Set()).has(x.id))); if (!pend.length) return; const m = new Map((d[t] || []).map(x => [x.id, x])); pend.forEach(x => { m.set(x.id, { ...(m.get(x.id) || {}), ...x }); n++; }); nd[t] = [...m.values()]; });
     if (!n) return; this.setState({ data: nd, liveUnsaved: n }, () => { this.toast(n + ' unsaved change' + (n === 1 ? '' : 's') + ' found on this device. Saving now…'); this.livePush(); }); }
   liveOrderImport(e) { const file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return; const r = new FileReader();
     r.onload = () => { let j; try { j = JSON.parse(r.result); } catch (x) { return this.toast('That file could not be read'); } if (!j || !['skilleaze-orders-import', 'skilleaze-accounts-import'].includes(j.kind)) return this.toast('That is not a Skilleaze import file');
@@ -4974,7 +4974,8 @@ class Core extends Base {
         const st = dirty ? ['Unsaved', 'amber'] : ex ? ['Saved', 'green'] : ['Not entered', 'gray'];
         const setD = k => e => { const val = e.target.value; this.setState(ss => ({ opsAdDraft: { ...(ss.opsAdDraft || {}), [c]: { ...((ss.opsAdDraft || {})[c] || {}), [k]: val } } })); };
         const tot = (+ii || 0) * GST_IN + (+ae || 0) * AD_UAE;
-        return { c, m, ae, ii, dirty, has: !!ex, code: agentLabel(c), name: a[1] ? tc(a[1]) : '', messages: m, aed: ae, inInr: ii, inr: (ae !== '' || ii !== '') ? inr(tot) : '-', status: st[0], bg: TONE[st[1]][0], fg: TONE[st[1]][1], setMessages: setD('messages'), setAed: setD('aed'), setInInr: setD('inInr') };
+        return { c, m, ae, ii, dirty, ex, has: !!ex, code: agentLabel(c), name: a[1] ? tc(a[1]) : '', messages: m, aed: ae, inInr: ii, inr: (ae !== '' || ii !== '') ? inr(tot) : '-', status: st[0], bg: TONE[st[1]][0], fg: TONE[st[1]][1], setMessages: setD('messages'), setAed: setD('aed'), setInInr: setD('inInr'),
+          hasAct: !!ex, del: () => this.adDel(c, date), move: () => this.adMoveOpen(c, date) }; /* 18 Dec: delete / move a saved day */
       });
       const entered = rows.filter(r => r.has).length, dayAds = d.ads.filter(x => x.date === date);
       const adTab = s.adsTab === 'puttur' ? 'puttur' : 'cloud', canPut = role === 'management' || (role === 'ops' && !me.ordersOnly);
@@ -4994,11 +4995,16 @@ class Core extends Base {
         opsAds: {
           date, rows, heading: 'Daily ads for all agents', who: 'Agent', tabs, hasTabs: tabs.length > 0, summary: 'Enter each agent’s enquiries and spend: Indian ad account in ₹ (18% GST added) and UAE ad account in AED (×₹28 + 5% VAT). Save once; agents see it instantly.',
           setDate: e => this.setState({ opsAdDate: e.target.value, opsAdDraft: {} }),
-          saveAll: () => {
-            const ok = rows.filter(r => r.dirty && r.m !== '' && (r.ae !== '' || r.ii !== '') && +r.m >= 0 && +(r.ae || 0) >= 0 && +(r.ii || 0) >= 0);
-            if (!ok.length) return this.toast('Nothing new to save');
-            this.setData(dd => ({ ...dd, ads: [...dd.ads.filter(x => !(x.date === date && ok.some(r => r.c === x.agent))), ...ok.map(r => ({ id: r.c + '-' + date, agent: r.c, date, messages: +r.m, ...adMake(r.ii, r.ae) }))] }));
-            this.setState({ opsAdDraft: {} }); this.toast('Saved ads for ' + ok.length + ' agent' + (ok.length > 1 ? 's' : ''));
+          saveAll: () => { /* 18 Dec: a cleared field is saved as cleared, never kept. All three fields cleared on a saved row = remove that day's entry (asks first). */
+            const dirty = rows.filter(r => r.dirty), bad = dirty.find(r => [r.m, r.ae, r.ii].some(x => x !== '' && !(+x >= 0)));
+            if (bad) return this.toast(bad.code + ': enquiries and amounts cannot be negative');
+            const clear = dirty.filter(r => r.m === '' && r.ae === '' && r.ii === ''), put = dirty.filter(r => !clear.includes(r)), drop = clear.filter(r => r.has);
+            if (!put.length && !drop.length) { this.setState({ opsAdDraft: {} }); return this.toast('Nothing new to save'); }
+            const go = () => { const touch = new Set([...put, ...drop].map(r => r.c)); this.adMarkDel(x => x.date === date && touch.has(x.agent), new Set(put.map(r => r.c + '-' + date)));
+              this.setData(dd => ({ ...dd, ads: [...dd.ads.filter(x => !(x.date === date && touch.has(x.agent))), ...put.map(r => ({ id: r.c + '-' + date, agent: r.c, date, messages: +r.m || 0, ...adMake(r.ii, r.ae), ...(r.ex && r.ex.t ? { t: r.ex.t } : {}) }))] }));
+              this.setState({ opsAdDraft: {} }); this.toast([put.length ? 'Saved ' + put.length + ' agent' + (put.length > 1 ? 's' : '') : '', drop.length ? 'removed ' + drop.map(r => r.code).join(', ') : ''].filter(Boolean).join(' · ')); };
+            if (drop.length) return this.ask('Remove the saved ad spend of ' + drop.map(r => r.code).join(', ') + ' on ' + fD(date) + '? You cleared all its fields. It is removed from every total and report.', go);
+            go();
           }
         }
       });
@@ -7263,7 +7269,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797533696884';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797592544949';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
@@ -8935,6 +8941,15 @@ class V3K extends V3J {
 }
 
 class Component extends V3K {
+
+  /* ---- 18 Dec: Operations · Cloud Daily ads: delete a day's entry, move it to another date (no duplicates) ---- */
+  adMarkDel(pred, keep) { const D = (window.__skzDel = window.__skzDel || new Set()); ((this.state.data || {}).ads || []).forEach(x => { if (pred(x) && !(keep && keep.has(x.id))) D.add(x.id); }); if (keep) keep.forEach(id => D.delete(id)); } /* rows removed from the list are only deleted on the server when marked (live.js) */
+  adFind(c, date) { return ((this.state.data || {}).ads || []).filter(x => x.agent === c && x.date === date); }
+  adDel(c, date) { const L = this.adFind(c, date); if (!L.length) return this.toast('Nothing saved for ' + agentLabel(c) + ' on ' + fD(date));
+    const a = L[0], amt = inr((+adIn(a) || 0) * GST_IN + (+adUae(a) || 0) * AD_UAE);
+    this.ask('Delete ' + agentLabel(c) + '’s ad entry for ' + fD(date) + ' (' + num(+a.messages || 0) + ' enquiries · ' + amt + ')? It is removed from every total and report.', () => {
+      this.adMarkDel(x => x.agent === c && x.date === date); this.setData(dd => ({ ...dd, ads: dd.ads.filter(x => !(x.agent === c && x.date === date)) })); this.setState(ss => { const dr = { ...(ss.opsAdDraft || {}) }; delete dr[c]; return { opsAdDraft: dr }; }); this.toast('Deleted ' + agentLabel(c) + ' · ' + fD(date)); }); }
+  adMoveOpen(c, date) { if (!this.adFind(c, date).length) return this.toast('Nothing saved for ' + agentLabel(c) + ' on ' + fD(date)); this.setState({ dialog: 'adMove', err: '', form: { c, from: date, to: '', replace: false } }); }
   /* ---- 17 Dec: Puttur payments · Fix & resubmit, every attempt kept (o.payAtt), payment status on orders, alerts open the order ---- */
   payPartOf(o, part) { const K = pfK(part), fa = firstAmt(o); return { K, st: o[K + 'Status'] || 'confirmed', via: part === 'balance' ? o.balanceVia : o.via, amt: part === 'balance' ? Math.max(0, (+o.price || 0) - fa) : fa, shots: proofsOf(o, part) }; }
   payAmtEd(o, part) { return part === 'first' && !o.balanceVia && !o.payGroup && curOfVia(o.via) === 'INR' && !o.paidAed && !o.paidUsd; }
@@ -8966,7 +8981,14 @@ class Component extends V3K {
     if (!o) { this.setState({ view: 'p_orders', moreOpen: false }); this.toast('That order is not on this device yet. Reload the app and try again.'); return true; }
     const q = String(o.phone || o.name || '').trim(); this.setState({ view: 'p_orders', cseOrdQ: q, cseOrdAll: true, pOrdQ: q, of: 'all', svcF: 'all', stF: 'all', showN: 0, moreOpen: false });
     if (putFixParts(o).length && this.canUpdPay(o)) setTimeout(() => this.payFixOpen(o.id), 400); return true; }
-  dialogVals() { if (this.state.dialog !== 'payFix') return super.dialogVals(); const f = this.state.form || {}, err = this.state.err, o = ((this.state.data || {}).orders || []).find(x => x.id === f.oid);
+  dialogVals() { if (this.state.dialog === 'adMove') { const f = this.state.form || {}, err = this.state.err, a = this.adFind(f.c, f.from)[0], tgt = f.to ? this.adFind(f.c, f.to)[0] : null, set = (k, val) => this.setState(s => ({ form: { ...s.form, [k]: val }, err: '' })), dsc = x => num(+x.messages || 0) + ' enquiries · ' + inr((+adIn(x) || 0) * GST_IN + (+adUae(x) || 0) * AD_UAE);
+      return { hasError: !!err, error: err, title: 'Move ad entry · ' + agentLabel(f.c), cta: 'Move entry', fields: [
+        { key: 'now', label: 'Saved on ' + fD(f.from), isInfo: true, info: a ? dsc(a) : 'Nothing saved' },
+        { key: 'to', label: 'Correct date', isInput: true, inputType: 'date', value: f.to || '', onChange: e => set('to', e.target.value), placeholder: '', cap: 'none', corr: 'off', spell: false, ac: 'off' },
+        ...(tgt ? [{ key: 'tg', label: agentLabel(f.c) + ' already has an entry on ' + fD(f.to), isInfo: true, info: dsc(tgt) + '. Moving would make two entries for one day, so choose what to keep.' },
+          { key: 'replace', label: 'What to do', isChips: true, options: [[false, 'Keep that entry, cancel'], [true, 'Replace it with the moved entry']].map(([k, l]) => { const on = !!f.replace === k; return { label: l, cls: on ? 'btn-primary' : 'btn-secondary', bg: on ? B : '#fff', fg: on ? '#fff' : INK, bd: on ? B : LINE, pick: () => set('replace', k) }; }) }] : []),
+        { key: 'next', label: 'What happens', isInfo: true, info: 'The entry is taken off ' + fD(f.from) + ' and saved on the new date, so it is counted once. Totals, cost per enquiry, profit, Business analysis and reports update straight away.' }] }; }
+    if (this.state.dialog !== 'payFix') return super.dialogVals(); const f = this.state.form || {}, err = this.state.err, o = ((this.state.data || {}).orders || []).find(x => x.id === f.oid);
     if (!o) return { hasError: true, error: 'Order not found', title: 'Fix & resubmit payment', cta: 'Close', fields: [] };
     const set = (k, val) => this.setState(s => ({ form: { ...s.form, [k]: val }, err: '' }));
     const P = this.payPartOf(o, f.part), K = P.K, cur = curOfVia(P.via), A = cur === 'AED' ? [['uae', VIA_L.uae], ['gwuae', VIA_L.gwuae]] : cur === 'USD' ? [['paypal', VIA_L.paypal]] : [['haseeb', VIA_L.haseeb], ['inco', VIA_L.inco], ['gateway', VIA_L.gateway]];
@@ -8982,7 +9004,16 @@ class Component extends V3K {
         onFile: e => { const file = e.target.files && e.target.files[0]; if (!file) return; this.readProof(file, url => this.setState(s => ({ form: { ...s.form, bImg: url, bNew: true, bName: file.name }, err: '' }))); } }]),
       { key: 'note', label: 'What did you correct? (for the manager)', isArea: true, value: f.note ?? '', onChange: e => set('note', e.target.value), placeholder: 'e.g. Customer sent the bank statement; ₹4,500 was paid, not ₹5,000' },
       { key: 'next', label: 'What happens next', isInfo: true, info: 'The payment goes back to the manager’s Awaiting check list. Your earlier attempt, its screenshots and the manager’s reason stay in the payment history. It counts as collected only after the manager confirms it.' }] }; }
-  submitDialog() { if (this.state.dialog !== 'payFix') return super.submitDialog(); const f = this.state.form || {}, d = this.state.data || {}, o = (d.orders || []).find(x => x.id === f.oid);
+  submitDialog() { if (this.state.dialog === 'adMove') { const f = this.state.form || {}, a = this.adFind(f.c, f.from)[0];
+      if (!a) { this.setState({ dialog: null }); return this.toast('That entry is no longer there'); }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(f.to || '')) return this.setState({ err: 'Pick the correct date.' });
+      if (f.to === f.from) return this.setState({ err: 'That is the same date. Pick the correct one.' });
+      if (f.to > istDay(Date.now())) return this.setState({ err: 'The new date cannot be in the future.' });
+      const tgt = this.adFind(f.c, f.to)[0]; if (tgt && !f.replace) return this.setState({ err: agentLabel(f.c) + ' already has an entry on ' + fD(f.to) + '. Choose “Replace it” or cancel.' });
+      const moved = { ...a, id: f.c + '-' + f.to, date: f.to }; this.adMarkDel(x => x.agent === f.c && (x.date === f.from || x.date === f.to), new Set([moved.id]));
+      this.setData(dd => ({ ...dd, ads: [...dd.ads.filter(x => !(x.agent === f.c && (x.date === f.from || x.date === f.to))), moved] }));
+      this.setState({ dialog: null, opsAdDraft: {}, opsAdDate: f.to }); return this.toast('Moved ' + agentLabel(f.c) + ' from ' + fD(f.from) + ' to ' + fD(f.to)); }
+    if (this.state.dialog !== 'payFix') return super.submitDialog(); const f = this.state.form || {}, d = this.state.data || {}, o = (d.orders || []).find(x => x.id === f.oid);
     if (!o) { this.setState({ dialog: null }); return this.toast('Order not found'); }
     const part = f.part, P = this.payPartOf(o, part), K = P.K;
     if (!putFixParts(o).includes(part)) return this.setState({ err: 'This payment is no longer waiting for a fix. Close this window to see its latest status.' });
