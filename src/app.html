@@ -547,6 +547,13 @@ table[data-stack] td:empty{display:none !important;}
           <img src="85093557-1e56-48ef-93a4-ef74b764bddd" alt="Skilleaze" style="width:44px;height:44px;border-radius:50%;">
           <div style="display:flex;flex-direction:column;"><span style="font-family:'Cormorant Garamond',serif;font-weight:700;font-size:22px;color:#042d7c;line-height:1;">Skilleaze</span><span style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#5f6f7f;margin-top:3px;">{{ roleLabel }}</span></div>
         </div>
+        <sc-if value="{{ showLz }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:6px;padding:0 6px;">
+            <span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#5f6f7f;">Working for</span>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;"><sc-for list="{{ lzBtns }}" as="b" hint-placeholder-count="2"><button type="button" sc-camel-on-click="{{ b.pick }}" style="border:1px solid {{ b.bd }};background:{{ b.bg }};color:{{ b.fg }};border-radius:999px;padding:9px 6px;font-size:13px;font-weight:800;cursor:pointer;letter-spacing:0.02em;">{{ b.label }}</button></sc-for></div>
+            <sc-if value="{{ hasLzNote }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;line-height:1.4;color:#353B2A;">{{ lzNote }}</span></sc-if>
+          </div>
+        </sc-if>
         <sc-if value="{{ showBranch }}">
           <div style="display:flex;flex-direction:column;gap:6px;padding:0 6px;">
             <span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#5f6f7f;">Branch</span>
@@ -590,6 +597,12 @@ table[data-stack] td:empty{display:none !important;}
         </header>
       </sc-if>
 
+      <sc-if value="{{ narrow }}"><sc-if value="{{ showLz }}">
+          <div style="display:flex;align-items:center;gap:8px;padding:12px 16px 0;flex-wrap:wrap;">
+            <span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#5f6f7f;">Working for</span>
+            <sc-for list="{{ lzBtns }}" as="b" hint-placeholder-count="2"><button type="button" sc-camel-on-click="{{ b.pick }}" style="border:1px solid {{ b.bd }};background:{{ b.bg }};color:{{ b.fg }};border-radius:999px;padding:8px 14px;font-size:13px;font-weight:800;cursor:pointer;">{{ b.label }}</button></sc-for>
+          </div>
+        </sc-if></sc-if>
       <sc-if value="{{ narrow }}"><sc-if value="{{ showWs }}">
           <div style="display:flex;flex-direction:column;gap:6px;padding:12px 16px 0;">
             <span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#5f6f7f;">Workspace</span>
@@ -3931,7 +3944,10 @@ const EXPERT_TYPE = {}; EXPERTS.forEach(e => EXPERT_TYPE[e] = 'cv');
 const TYPE_NAME = { cv: 'CV expert', linkedin: 'LinkedIn expert', portfolio: 'Portfolio expert', jobportal: 'Job portal expert', interview: 'Interview training expert' };
 const ALL_T = ['cv', 'linkedin', 'portfolio', 'jobportal', 'interview'];
 const typeOf = e => EXPERT_TYPE[e] || 'cv';
-const orderTypes = o => { const t = new Set(); (o.services || []).forEach(sv => t.add(svcType(sv))); return [...t]; };
+const LZ_SVC = ['3D visualisation', 'Interior design', 'Exterior design', 'Space planning', '2D plans', '3D walkthrough video', 'Turnkey', 'Contracting', 'Consultation'];   // same list as Liveeze admin → Settings → services
+const isLZ = o => !!(o && o.brand === 'liveeze');
+// Liveeze orders (added by the Puttur team) have no expert work: no tasks, no pool, no points.
+const orderTypes = o => { if (isLZ(o)) return []; const t = new Set(); (o.services || []).forEach(sv => t.add(svcType(sv))); return [...t]; };
 const exN = s => String(s || '').toUpperCase().replace(/\s+/g, ' ').trim();
 const isMine = (o, e) => { if (!e) return false; const k = exN(e); const ts = taskTypes(o); if (!ts.length) return exN(o.expert) === k; return ts.some(T => exN(getExpert(o, T)) === k) || jpOnlyMine(o, e); };
 const ST_RANK = { PENDING: 0, 'DRAFT SHARED': 1, REVISION: 2, 'CV SUBMITTED': 3, CLOSED: 4 };
@@ -5221,10 +5237,10 @@ class Core2 extends Core {
       this.setState({ liveSaving: false }); if (/not assigned to you|not open to your login/i.test(m)) { this.dropUnseen([o.id]); return this.toast('Not saved: ' + m.slice(0, 120) + '.'); }
       this.toast((/fetch|network|offline|load failed/i.test(m) ? 'No internet. ' : 'Not saved: ' + m.slice(0, 120) + '. ') + 'Nothing was changed, try again.');
     } finally { delete this._stBusy[o.id]; } }
-  openConvert(id) { const eq = (putOf(this.state.data).enquiries || []).find(x => x.id === id) || {}; this.openDialog('pOrder'); this.setState(s => ({ form: { ...s.form, name: eq.name || '', phone: eq.phone || '', enqId: id, enqNote: '', source: eq.source || '', bde: eq.by && eq.by !== 'MGR' ? eq.by : s.form.bde } })); }
+  openConvert(id) { const eq = (putOf(this.state.data).enquiries || []).find(x => x.id === id) || {}; this.openDialog('pOrder'); this.setState(s => ({ form: { ...s.form, brand: isLZ(eq) ? 'liveeze' : '', services: [], name: eq.name || '', phone: eq.phone || '', enqId: id, enqNote: '', source: eq.source || '', bde: eq.by && eq.by !== 'MGR' ? eq.by : s.form.bde } })); }
   enqVals(v, P, u, pm, kk, prim, mine) {
     const s = this.state, staffNm = id => String(id || '').startsWith('MGMT:') ? tc(String(id).slice(5) || 'Management') + ' · Management' : (P.staff.find(x => x.id === id) || {}).name || (id === 'MGR' ? 'Mohammed Munavvir' : 'Manager');
-    const all0 = (P.enquiries || []).filter(e => !e.deleted && (!mine || e.by === u.id));
+    const lzM = !!s.lzMode, all0 = (P.enquiries || []).filter(e => !e.deleted && (!mine || e.by === u.id) && isLZ(e) === lzM);
     const PDs = this.state.pDate || { k: 'month' }, pdK = PDs.k || 'month', T0 = istToday(), Y0 = dAddG(T0, -1), pdA = PDs.a || T0, pdB0 = PDs.b || T0, pdLo = pdA <= pdB0 ? pdA : pdB0, pdHi = pdA <= pdB0 ? pdB0 : pdA;
     const pdOk = dd => !dd ? false : pdK === 'all' ? true : pdK === 'today' ? dd === T0 : pdK === 'yesterday' ? dd === Y0 : pdK === 'date' ? dd === pdA : pdK === 'range' ? dd >= pdLo && dd <= pdHi : dd.startsWith(pm);
     const pdLbl = pdK === 'all' ? 'all time' : pdK === 'today' ? 'today' : pdK === 'yesterday' ? 'yesterday' : pdK === 'date' ? fD(pdA) : pdK === 'range' ? fD(pdLo) + ' – ' + fD(pdHi) : fMon(pm);
@@ -5273,12 +5289,12 @@ class Core2 extends Core {
   }
   openDialog(type, extra) {
     if (type === 'liManual') return this.setState({ dialog: 'liManual', form: { date: iso(new Date()), count: '', note: '' }, err: '' });
-    if (type === 'pEnq') return this.setState({ dialog: 'pEnq', form: { name: '', phone: '', note: '', status: 'NEW', source: '' }, err: '' });
+    if (type === 'pEnq') return this.setState({ dialog: 'pEnq', form: { brand: this.state.lzMode ? 'liveeze' : '', name: '', phone: '', note: '', status: 'NEW', source: '' }, err: '' });
     if (type === 'pEnqEdit') { const e = (putOf(this.state.data).enquiries || []).find(x => x.id === extra) || {}; return this.setState({ dialog: 'pEnqEdit', form: { id: e.id, name: e.name || '', phone: e.phone || '', source: e.source || '', by: e.by || 'MGR', status: e.status || 'NEW', note: e.note || '', svc: e.svc || '', orig: { name: e.name || '', phone: e.phone || '', source: e.source || '', by: e.by || 'MGR', status: e.status || 'NEW', note: e.note || '', svc: e.svc || '' } }, err: '' }); }
     if (type === 'pEnqUp') { const id = typeof extra === 'object' ? extra.id : extra, e = (putOf(this.state.data).enquiries || []).find(x => x.id === id) || {}; return this.setState({ dialog: 'pEnqUp', form: { id, name: e.name, phone: e.phone, source: e.source || '', needSrc: !e.source, status: (typeof extra === 'object' && extra.status) || '', note: '' }, err: '' }); }
     if (type === 'skills') return this.setState({ dialog: 'skills', form: { e: extra, skills: [...skillsOf(extra)], cvs: [...cvSubOf(extra)] }, err: '' });
     if (type === 'skillsAll') { const ex = EXPERTS.filter(e => !(this.state.data.expertOff || []).includes(e)); const m = {}; ex.forEach(e => { m[e] = { skills: [...skillsOf(e)], cvs: [...cvSubOf(e)] }; }); return this.setState({ dialog: 'skillsAll', form: { m, q: '' }, err: '' }); }
-    if (type === 'pOrder') return this.setState({ dialog: 'pOrder', form: { name: '', phone: '', services: [], price: '', paid: '', payType: '', via: '', paidAed: '', priceAed: '', proof: '', proofName: '', bde: this.state.user && this.state.user.role === 'cse' ? this.state.user.id : '', priceTouched: false }, err: '' });
+    if (type === 'pOrder') return this.setState({ dialog: 'pOrder', form: { brand: this.state.lzMode ? 'liveeze' : '', name: '', phone: '', services: [], price: '', paid: '', payType: '', via: '', paidAed: '', priceAed: '', proof: '', proofName: '', bde: this.state.user && this.state.user.role === 'cse' ? this.state.user.id : '', priceTouched: false }, err: '' });
     if (type === 'pStaff') return this.setState({ dialog: 'pStaff', form: { name: '', phone: '', joined: iso(new Date()), base: '10000', target: '100000' }, err: '' });
     if (type === 'pExpense') { const e0 = extra && extra.id ? extra : null; this._pxFiles = []; return this.setState({ dialog: 'pExpense', form: e0 ? { editId: e0.id, type: e0.type || 'Other', name: e0.name || '', amount: String(e0.amount || ''), date: e0.date || iso(new Date()), acct: e0.acct || '', keep: (e0.proofs || []).slice(), nf: 0 } : { type: 'Bill Payment', name: '', amount: '', date: iso(new Date()), acct: '', keep: [], nf: 0 }, err: '' }); }
     if (type === 'pxVerify' || type === 'pxHist') return this.setState({ dialog: type, form: { id: extra, dec: '', note: '' }, err: '' });
@@ -5307,7 +5323,7 @@ class Core2 extends Core {
     const base = { hasError: !!err, error: err };
     if (t === 'pAssign') { const o = this.state.data.orders.find(x => x.id === f.id) || {}; return { ...base, title: 'Experts & instructions · ' + (o.name || ''), cta: 'Save', fields: [{ key: 'who', label: 'Order', isInfo: true, info: svcText(o) + ' · ' + inr(o.price || 0) + (o.payGroupN > 1 ? ' · CV ' + (o.groupNo || 1) + ' of ' + o.payGroupN + ' in one payment' : '') }, { key: 'brief', label: 'Instructions for the expert', isArea: true, value: f.brief ?? '', onChange: e => set('brief', e.target.value), placeholder: 'Target role, country, what to highlight' },
       ...orderTypes(o).map(T => PM_ANY(this.state, o) ? { key: 'wx_' + T, label: SKILL_LABEL[T] + ' expert', isSelect: true, search: true, placeholder: 'Choose an expert', value: f['wx_' + T] ?? '', onChange: e => set('wx_' + T, e.target.value), options: this.pmExpertOpts(T, f['wx_' + T]) } : sel('wx_' + T, SKILL_LABEL[T] + ' expert', [['', 'Not assigned'], ...EXPERTS.filter(e => skillsOf(e).includes(T) && expAllowed(e, this.state, ownKey(o))).sort().map(e => [e, tc(e)])]))] }; }
-    if (t === 'pEnq') return { ...base, title: 'Add enquiry', cta: 'Save enquiry', fields: [inp('name', 'Customer name', 'text'), inp('phone', 'Contact number', 'tel', { placeholder: '+91 98765 43210' }),
+    if (t === 'pEnq') return { ...base, title: f.brand === 'liveeze' ? 'Add enquiry · LIVEEZE' : 'Add enquiry', cta: 'Save enquiry', fields: [...this.lzBrandField(f, set), inp('name', 'Customer name', 'text'), inp('phone', 'Contact number', 'tel', { placeholder: '+91 98765 43210' }),
       { key: 'source', label: 'Where did they come from?', isChips: true, options: ENQ_SRC.map(([k, l]) => ({ label: l, cls: f.source === k ? 'btn-primary' : 'btn-secondary', pick: () => set('source', k) })) },
       { key: 'status', label: 'First step', isChips: true, options: ENQ_ST.filter(x => ['NEW', 'INITIAL', 'CALLED'].includes(x[0])).map(([k, l]) => ({ label: l, cls: f.status === k ? 'btn-primary' : 'btn-secondary', pick: () => set('status', k) })) },
       inp('note', 'Note (optional)', 'text', { placeholder: 'What they asked about, where they came from' }), { key: 'stamp', label: 'Logged at', isInfo: true, info: new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · set automatically' }] };
@@ -5326,16 +5342,17 @@ class Core2 extends Core {
       { key: 'status', label: 'What happened?', isChips: true, options: ENQ_ST.filter(x => x[0] !== 'NEW').map(([k, l]) => ({ label: l, cls: f.status === k ? 'btn-primary' : 'btn-secondary', pick: () => set('status', k) })) },
       inp('note', 'Note (optional)', 'text', { placeholder: 'e.g. Wants ATS CV, will pay tomorrow' }), { key: 'stamp', label: 'Logged at', isInfo: true, info: new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · set automatically' }] };
     if (t === 'pOrder') { const P = putOf(this.state.data);
-      return { ...base, title: f.enqId ? 'Order confirmed · ' + (f.name || 'order details') : 'New order · Puttur office', cta: f.enqId ? 'Confirm order' : 'Add order', fields: [
-        inp('name', 'Customer name', 'text'), inp('phone', 'Contact number', 'tel', { placeholder: '+91 98765 43210' }),
+      const LZf = f.brand === 'liveeze';
+      return { ...base, title: (f.enqId ? 'Order confirmed · ' + (f.name || 'order details') : 'New order · Puttur office') + (LZf ? ' · LIVEEZE' : ''), cta: f.enqId ? 'Confirm order' : 'Add order', fields: [
+        ...(f.enqId ? [] : this.lzBrandField(f, set)), inp('name', 'Customer name', 'text'), inp('phone', 'Contact number', 'tel', { placeholder: '+91 98765 43210' }),
         ...(f.enqId ? [{ key: 'source', label: 'Where did they come from?', isChips: true, options: ENQ_SRC.map(([k, l]) => ({ label: l, cls: f.source === k ? 'btn-primary' : 'btn-secondary', pick: () => set('source', k) })) }] : []),
-        { key: 'services', label: 'Service', isChips: true, options: SERVICES.map(([k]) => { const on = f.services.includes(k); return { label: k === JP ? 'Other job portal optimisation' : (SVC_NICE[k] || tc(k)), cls: on ? 'btn-primary' : 'btn-secondary', pick: () => set('services', on ? f.services.filter(x => x !== k) : [...f.services, k]) }; }) },
-        ...[...new Set(f.services.map(svcType))].map(T => PM_ANY(this.state) ? { key: 'wx_' + T, label: 'Assign ' + SKILL_LABEL[T] + ' expert', isSelect: true, search: true, placeholder: 'Choose an expert', value: f['wx_' + T] ?? '', onChange: e => set('wx_' + T, e.target.value), options: this.pmExpertOpts(T, f['wx_' + T], 'Leave for operations to assign') } : sel('wx_' + T, 'Assign ' + SKILL_LABEL[T] + ' expert', [['', 'Leave for operations to assign'], ...EXPERTS.filter(e => skillsOf(e).includes(T) && expAllowed(e, this.state)).sort().map(e => [e, tc(e)])])),
-        ...this.pCopyFields(f, set, inp, sel),
+        ...(LZf ? [{ key: 'services', label: 'Liveeze service', isChips: true, options: LZ_SVC.map(k => { const on = f.services.includes(k); return { label: k, cls: on ? 'btn-primary' : 'btn-secondary', pick: () => set('services', on ? f.services.filter(x => x !== k) : [...f.services, k]) }; }) }] : [{ key: 'services', label: 'Service', isChips: true, options: SERVICES.map(([k]) => { const on = f.services.includes(k); return { label: k === JP ? 'Other job portal optimisation' : (SVC_NICE[k] || tc(k)), cls: on ? 'btn-primary' : 'btn-secondary', pick: () => set('services', on ? f.services.filter(x => x !== k) : [...f.services, k]) }; }) }]),
+        ...(LZf ? [] : [...new Set(f.services.map(svcType))]).map(T => PM_ANY(this.state) ? { key: 'wx_' + T, label: 'Assign ' + SKILL_LABEL[T] + ' expert', isSelect: true, search: true, placeholder: 'Choose an expert', value: f['wx_' + T] ?? '', onChange: e => set('wx_' + T, e.target.value), options: this.pmExpertOpts(T, f['wx_' + T], 'Leave for operations to assign') } : sel('wx_' + T, 'Assign ' + SKILL_LABEL[T] + ' expert', [['', 'Leave for operations to assign'], ...EXPERTS.filter(e => skillsOf(e).includes(T) && expAllowed(e, this.state)).sort().map(e => [e, tc(e)])])),
+        ...(LZf ? [] : this.pCopyFields(f, set, inp, sel)),
         { key: 'currency', label: 'Paid in', isSeg: true, hasHint: false, hint: '', options: [['INR', 'India (₹)'], ['AED', 'UAE (AED)'], ['SKZ', 'Skilleaze Pay']].map(([k, l]) => ({ label: l, active: k === 'SKZ' ? f.via === 'gwuae' : ((f.currency || curOfVia(f.via)) === k && !!(f.currency || f.via) && !(k === 'AED' && f.via === 'gwuae')), pick: () => this.setState(s => ({ form: { ...s.form, currency: k === 'SKZ' ? 'AED' : k, via: k === 'SKZ' ? 'gwuae' : '' }, err: '' })) })) },
         ...((f.currency || f.via) ? [{ key: 'via', label: 'Payment received to', isSeg: true, hasHint: f.via === 'gwuae', hint: 'Skilleaze Pay: enter the AED that actually reached the account, after VAT and fees.', options: ((f.currency || curOfVia(f.via)) === 'AED' ? (f.via === 'gwuae' ? [['gwuae', 'Skilleaze Pay UAE']] : [['uae', 'UAE bank account (Ani, Botim, bank transfer…)']]) : [['haseeb', 'Skilleaze account - 1'], ['inco', 'Indian company account'], ['gateway', 'Indian payment gateway']]).map(([k, l]) => ({ label: l, active: f.via === k, pick: () => set('via', k) })) }] : []),
         ...(USDV(f.via) ? [inp('priceUsd', 'Price (USD)', 'number', { placeholder: 'Price in USD', hasHint: true, hint: +f.priceUsd > 0 ? '$' + (+f.priceUsd) + ' − PayPal fee (3% or $0.30, whichever is higher) = ₹' + num(ppInr(+f.priceUsd || 0)) + ' at ₹' + USD_RATE + ' per $. Saved in ₹.' : 'Enter the USD price. PayPal fee (3% or $0.30, whichever is higher) is taken off, then saved in ₹ at ₹' + USD_RATE + ' per $.' })] : AEDV(f.via) ? [inp('priceAed', (f.via === 'gwuae' ? 'Received via Skilleaze Pay (AED, after VAT & fees)' : 'Price (AED)') + ((+f.copies || 1) > 1 ? ' · total for ' + (+f.copies) + ' CVs' : ''), 'number', { placeholder: 'Price in AED', hasHint: true, hint: ((+f.copies || 1) > 1 && +f.priceAed > 0 ? 'AED ' + num(Math.round(+f.priceAed / (+f.copies) * 100) / 100) + ' per CV. ' : '') + (+f.priceAed > 0 ? 'AED ' + num(+f.priceAed) + ' = ₹' + num(Math.round((+f.priceAed || 0) * AED_RATE)) + ' at ₹' + AED_RATE + '. Saved in ₹.' : 'Enter the AED price. It is saved in ₹ at ₹' + AED_RATE + ' per AED.') })]
-          : f.via ? [inp('price', (+f.copies || 1) > 1 ? 'Total price for ' + (+f.copies) + ' CVs (₹)' : 'Price (₹)', 'number', { hasHint: true, hint: (+f.copies || 1) > 1 ? (f.services.length ? '₹' + num(priceFor(f.services)) + ' per CV × ' + (+f.copies) + ' = ₹' + num(priceFor(f.services) * (+f.copies)) + '. ' : '') + (+f.price > 0 ? 'Each CV order gets ₹' + num(Math.round(+f.price / (+f.copies) * 100) / 100) + '. ' : '') + 'Change it for a discount or top-up on the whole payment.' : 'Filled from the price list. Change it for discounts.' })] : []),
+          : f.via ? [inp('price', (+f.copies || 1) > 1 ? 'Total price for ' + (+f.copies) + ' CVs (₹)' : 'Price (₹)', 'number', { hasHint: true, hint: (+f.copies || 1) > 1 ? (f.services.length ? '₹' + num(priceFor(f.services)) + ' per CV × ' + (+f.copies) + ' = ₹' + num(priceFor(f.services) * (+f.copies)) + '. ' : '') + (+f.price > 0 ? 'Each CV order gets ₹' + num(Math.round(+f.price / (+f.copies) * 100) / 100) + '. ' : '') + 'Change it for a discount or top-up on the whole payment.' : (LZf ? 'Type the agreed amount for this Liveeze work.' : 'Filled from the price list. Change it for discounts.') })] : []),
         ...(f.via ? [{ key: 'payType', label: 'Payment', isChips: true, options: [['FULL', 'Payment completed'], ['PARTIAL', 'Partial payment received']].map(([k, l]) => ({ label: l, cls: f.payType === k ? 'btn-primary' : 'btn-secondary', pick: () => set('payType', k) })) }] : []),
         ...(f.payType === 'PARTIAL' && f.via ? [USDV(f.via) ? inp('paidUsd', 'How much was received? (USD)', 'number', { placeholder: 'Amount in USD', hasHint: true, hint: +f.paidUsd > 0 ? '$' + (+f.paidUsd) + ' = ₹' + num(ppInr(+f.paidUsd || 0)) : 'Enter the USD amount received so far.' }) : AEDV(f.via)
           ? inp('paidAed', 'How much was received? (AED)', 'number', { placeholder: 'Amount in AED', hasHint: true, hint: +f.paidAed > 0 ? 'AED ' + num(+f.paidAed) + ' = ₹' + num(Math.round((+f.paidAed || 0) * AED_RATE)) + (+f.priceAed > 0 ? ' · balance due AED ' + num(Math.max(0, +f.priceAed - +f.paidAed)) : '') : 'Enter the AED amount received so far.' })
@@ -5391,7 +5408,7 @@ class Core2 extends Core {
       if (!f.name.trim() || !f.phone.trim()) return this.setState({ err: 'Enter the customer name and number.' });
       if (!f.source) return this.setState({ err: 'Pick where the enquiry came from: ad, referral or direct message.' });
       const now = Date.now(), by = this.state.user.role === 'cse' ? this.state.user.id : 'MGR';
-      const e = { id: 'ENQ-' + now, name: f.name.trim(), phone: f.phone.trim(), note: f.note.trim(), source: f.source, by, createdAt: now, updatedAt: now, status: f.status || 'NEW', log: [{ at: now, status: f.status || 'NEW', note: f.note.trim(), by }] };
+      const e = { id: 'ENQ-' + now, ...(f.brand === 'liveeze' ? { brand: 'liveeze' } : {}), name: f.name.trim(), phone: f.phone.trim(), note: f.note.trim(), source: f.source, by, createdAt: now, updatedAt: now, status: f.status || 'NEW', log: [{ at: now, status: f.status || 'NEW', note: f.note.trim(), by }] };
       this.setData(dd => { const P = putOf(dd); return { ...dd, puttur: { ...P, enquiries: [...(P.enquiries || []), e] } }; }); this.setState({ dialog: null, enqF: 'open' }); return this.toast('Enquiry added');
     }
     if (t === 'pEnqEdit') {
@@ -5425,14 +5442,14 @@ class Core2 extends Core {
       const recv = USDV(f.via) ? ppInr(+f.paidUsd || 0) : AEDV(f.via) ? Math.round((+f.paidAed || 0) * AED_RATE) : +f.paid;
       if (f.payType === 'PARTIAL' && !(recv > 0 && recv < priceInr)) return this.setState({ err: 'Enter how much was received. It must be more than 0 and less than the price.' });
       const now = Date.now(), paid = f.payType === 'PARTIAL' ? recv : priceInr;
-      const wx = {}; [...new Set(f.services.map(svcType))].forEach(T => { if (f['wx_' + T]) wx[T] = f['wx_' + T]; });
-      const o = { id: 'PUT-' + now, agent: 'PUTTUR', branch: 'puttur', bde: f.bde || '', wx, assignedAt: Object.keys(wx).length ? now : undefined, date: iso(new Date(now)), createdAt: now, name: f.name.trim(), phone: f.phone.trim(), services: f.services, price: priceInr, paid, pay: paid >= priceInr ? 'PAID' : 'PARTIAL', expert: mainExpert([...new Set(f.services.map(svcType))], wx), status: 'PENDING', urgent: false, payAt: now, submitAt: null, closeAt: null, via: f.via, proof: f.proof, ...(Array.isArray(f.proofs) && f.proofs.length > 1 ? { proofs: f.proofs.slice(0, PROOF_MAX) } : {}), proofStatus: 'pending', currency: AEDV(f.via) ? 'AED' : USDV(f.via) ? 'USD' : undefined, aed: AEDV(f.via) ? +f.priceAed : undefined, aedPaid: AEDV(f.via) ? (f.payType === 'PARTIAL' ? +f.paidAed : +f.priceAed) : undefined, usd: USDV(f.via) ? +f.priceUsd : undefined, paidUsd: USDV(f.via) ? (f.payType === 'PARTIAL' ? +f.paidUsd : +f.priceUsd) : undefined, t: 'P', enqId: f.enqId || undefined, source: f.source || undefined, brief: String(f.brief || '').trim() || undefined };
-      const nCp = Math.max(1, Math.min(5, Math.round(+f.copies || 1))), extraO = [];
+      const LZs = f.brand === 'liveeze', wx = {}; if (!LZs) [...new Set(f.services.map(svcType))].forEach(T => { if (f['wx_' + T]) wx[T] = f['wx_' + T]; });
+      const o = { id: (LZs ? 'LZP-' : 'PUT-') + now, ...(LZs ? { brand: 'liveeze' } : {}), agent: 'PUTTUR', branch: 'puttur', bde: f.bde || '', wx, assignedAt: Object.keys(wx).length ? now : undefined, date: iso(new Date(now)), createdAt: now, name: f.name.trim(), phone: f.phone.trim(), services: f.services, price: priceInr, paid, pay: paid >= priceInr ? 'PAID' : 'PARTIAL', expert: LZs ? '' : mainExpert([...new Set(f.services.map(svcType))], wx), status: 'PENDING', urgent: false, payAt: now, submitAt: null, closeAt: null, via: f.via, proof: f.proof, ...(Array.isArray(f.proofs) && f.proofs.length > 1 ? { proofs: f.proofs.slice(0, PROOF_MAX) } : {}), proofStatus: 'pending', currency: AEDV(f.via) ? 'AED' : USDV(f.via) ? 'USD' : undefined, aed: AEDV(f.via) ? +f.priceAed : undefined, aedPaid: AEDV(f.via) ? (f.payType === 'PARTIAL' ? +f.paidAed : +f.priceAed) : undefined, usd: USDV(f.via) ? +f.priceUsd : undefined, paidUsd: USDV(f.via) ? (f.payType === 'PARTIAL' ? +f.paidUsd : +f.priceUsd) : undefined, t: 'P', enqId: f.enqId || undefined, source: f.source || undefined, brief: String(f.brief || '').trim() || undefined };
+      const nCp = LZs ? 1 : Math.max(1, Math.min(5, Math.round(+f.copies || 1))), extraO = [];
       if (nCp > 1) { const sp = (v, k) => { const tot = +v || 0, each = Math.floor(tot / nCp * 100) / 100; return k === 1 ? +(tot - each * (nCp - 1)).toFixed(2) : each; }, SK = ['price', 'paid', 'aed', 'aedPaid', 'usd', 'paidUsd'], b0 = { ...o };
         Object.assign(o, { payGroup: b0.id, payGroupN: nCp, groupNo: 1 }); SK.forEach(k => { if (typeof b0[k] === 'number') o[k] = sp(b0[k], 1); });
         for (let k = 2; k <= nCp; k++) { const kk = 'cp' + k + '_', ex = f[kk + 'ex'] || '', wx2 = ex ? { ...(b0.wx || {}), cv: ex } : Object.fromEntries(Object.entries(b0.wx || {}).filter(([T]) => T !== 'cv')), x = { ...b0, id: b0.id + '-' + k, payGroup: b0.id, payGroupN: nCp, groupNo: k, enqId: undefined, createdAt: b0.createdAt + k, name: String(f[kk + 'name'] || '').trim() || b0.name, phone: String(f[kk + 'phone'] || '').trim() || b0.phone, brief: String(f[kk + 'brief'] || '').trim() || undefined, wx: wx2, expert: Object.values(wx2).find(Boolean) || '', assignedAt: Object.values(wx2).some(Boolean) ? now : undefined };
           SK.forEach(q => { if (typeof b0[q] === 'number') x[q] = sp(b0[q], k); }); extraO.push(x); } }
-      this.setData(dd => { const P = putOf(dd); return { ...dd, orders: [...dd.orders, o, ...extraO], puttur: f.enqId ? { ...P, enquiries: (P.enquiries || []).map(e => e.id === f.enqId ? { ...e, source: f.source || e.source, orderId: o.id, status: 'CONFIRMED', updatedAt: now, log: [...(e.log || []), { at: now, status: 'CONFIRMED', note: (f.enqNote || '') + (f.enqNote ? ' · ' : '') + 'Order ₹' + num(priceInr) + (AEDV(f.via) ? ' (AED ' + num(+f.priceAed) + ')' : '') + ' · ' + f.services.map(k => k === JP ? 'Job portal' : tc(k)).join(', '), by: this.state.user.role === 'cse' ? this.state.user.id : 'MGR' }] } : e) } : dd.puttur }; }); this.setState({ dialog: null }); return this.toast((nCp > 1 ? nCp + ' orders added · one payment · ' : '') + (f.enqId ? 'Enquiry converted · order sent to experts' : 'Puttur order added · ready for experts'));
+      this.setData(dd => { const P = putOf(dd); return { ...dd, orders: [...dd.orders, o, ...extraO], puttur: f.enqId ? { ...P, enquiries: (P.enquiries || []).map(e => e.id === f.enqId ? { ...e, source: f.source || e.source, orderId: o.id, status: 'CONFIRMED', updatedAt: now, log: [...(e.log || []), { at: now, status: 'CONFIRMED', note: (f.enqNote || '') + (f.enqNote ? ' · ' : '') + 'Order ₹' + num(priceInr) + (AEDV(f.via) ? ' (AED ' + num(+f.priceAed) + ')' : '') + ' · ' + f.services.map(k => k === JP ? 'Job portal' : tc(k)).join(', '), by: this.state.user.role === 'cse' ? this.state.user.id : 'MGR' }] } : e) } : dd.puttur }; }); this.setState({ dialog: null }); return this.toast((nCp > 1 ? nCp + ' orders added · one payment · ' : '') + (LZs ? (f.enqId ? 'Enquiry converted · Liveeze order added' : 'Liveeze order added · it also goes to the Liveeze admin') : f.enqId ? 'Enquiry converted · order sent to experts' : 'Puttur order added · ready for experts'));
     }
     if (t === 'pStaff') {
       if (!f.name.trim()) return this.setState({ err: 'Enter a name.' });
@@ -5555,6 +5572,7 @@ class Core2 extends Core {
     const s = this.state, u = s.user, d = s.data;
     if (u.role === 'management') v.branchDd = this.mkDd('branch', s.branch === 'puttur' ? 'puttur' : s.branch === 'cloud' ? 'cloud' : 'all', [{ value: 'all', label: 'Overall · both branches' }, { value: 'cloud', label: 'Skilleaze Cloud' }, { value: 'puttur', label: 'Puttur office' }], b => this.setState({ branch: b, view: b === 'puttur' ? 'p_overview' : b === 'all' ? 'brief' : 'overview', dd: null }));
     v.showBranch = u.role === 'management' && v.wide;
+    v.showLz = !!(this.lzOn && this.lzOn()); if (v.showLz) { const on = !!s.lzMode, b = (act, l, val) => ({ label: l, bg: act ? (val ? '#353B2A' : '#042d7c') : '#fff', fg: act ? '#fff' : '#2c3e50', bd: act ? (val ? '#353B2A' : '#042d7c') : '#e3e4e8', pick: () => this.setState({ lzMode: val, dd: null }) }); v.lzBtns = [b(!on, 'Skilleaze', false), b(on, 'LIVEEZE', true)]; v.lzNote = on ? 'You are adding Liveeze enquiries and orders. They count in your target too.' : ''; v.hasLzNote = on; }
     if (u.role === 'manager') { v.roleLabel = 'MANAGER · PUTTUR'; v.userSub = 'Manager · Puttur office'; }
     if (u.role === 'expert' && skillsOf(u.id).length > 1) { const SK = skillsOf(u.id), WT = SK.includes(s.expWs) ? s.expWs : 'all'; EXP_WS = WT;
       v.showWs = true; v.wsDd = this.mkDd('expWs', WT, [{ value: 'all', label: 'All my works' }, ...SK.map(k => ({ value: k, label: SKILL_LABEL[k] }))], k => this.setState({ expWs: k, dd: null })); }
@@ -5572,7 +5590,7 @@ class Core2 extends Core {
         expenseRows: ex.map(e => ({ date: fD(e.date), type: expCat(e) === 'Ad Payment' ? 'Ad card top-up · cash flow' : expCat(e), name: e.name, paidBy: e.paidBy, amount: inr(e.amount), del: () => { (window.__skzDel = window.__skzDel || new Set()).add(e.id); this.setData(dd => ({ ...dd, expenses: dd.expenses.filter(y => y.id !== e.id) })); this.toast('Expense deleted'); } })) });
     }
     if (!putMode) return v;
-    const keep = { showApp: true, hasToast: v.hasToast, dialogOpen: v.dialogOpen, showBranch: v.showBranch };
+    const keep = { showApp: true, hasToast: v.hasToast, dialogOpen: v.dialogOpen, showBranch: v.showBranch, showLz: v.showLz, hasLzNote: v.hasLzNote };
     Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean') v[k] = false; });
     Object.assign(v, keep, { isPut: true, canNewOrder: false, kicker: 'Puttur office' + (u.role === 'management' ? ' · ' + tc(u.id) : '') });
     const view = s.view, cur = istToday().slice(0, 7);
@@ -5937,7 +5955,7 @@ class HRMix extends Core2 {
     rows.push([]); rows.push(['P = present', 'HD = half day', 'S = sick', 'W = work from home', 'H = holiday', 'O = weekly off', 'A = absent']);
     this.dl('skilleaze-attendance-' + ym + '.csv', '\ufeff' + this.csv(rows), 'text/csv'); }
 
-  hrClear(v) { Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch', 'hasIssueAlert', 'hasAnn'].includes(k)) v[k] = false; }); Object.assign(v, { hasKpis: false, hasPrimary: false, showTopPrimary: false, showMonth: false }); }
+  hrClear(v) { Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch', 'showLz', 'hasLzNote', 'hasIssueAlert', 'hasAnn'].includes(k)) v[k] = false; }); Object.assign(v, { hasKpis: false, hasPrimary: false, showTopPrimary: false, showMonth: false }); }
   hrCodeStyle(c) { return ({ P: ['#e3f4ea', '#1e6b3f'], W: ['#e8eef9', '#042d7c'], HD: ['#fdf0d9', '#8a5300'], S: ['#f1e8f7', '#6b2e8a'], H: ['#eef1f5', '#5f6f7f'], O: ['#f4f6fa', '#9aa5b1'], A: ['#fbe9e5', '#a3321f'], '–': ['#fff', '#9aa5b1'] })[c] || ['#fff', '#cdd5e3']; }
   hrMonths() { const out = [], cur = iso(new Date()).slice(0, 7); let y = +cur.slice(0, 4), m = +cur.slice(5); for (let i = 0; i < 6; i++) { out.unshift(y + '-' + String(m).padStart(2, '0')); m--; if (!m) { m = 12; y--; } } return out; }
   hrMonthPicker(stateKey) { const ms = this.hrMonths(), cur = this.state[stateKey] && ms.includes(this.state[stateKey]) ? this.state[stateKey] : ms[ms.length - 1];
@@ -6038,7 +6056,7 @@ class HRMix extends Core2 {
 class ComponentBase extends HRMix {
   cfReviewVals(v) {
     const s = this.state, d = s.data, OV = d.transferAcct || {};
-    Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch'].includes(k)) v[k] = false; });
+    Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch', 'showLz', 'hasLzNote'].includes(k)) v[k] = false; });
     const auto = t => { const n = (t.note || '').toUpperCase(); if (/HASHIM|HSM/.test(n)) return 'Hashim'; if (/MNZ|MUNEEZ|MNS/.test(n)) return 'Muneez'; const ag = AG.find(x => x[0] === t.agent); return (ag && ag[5]) || 'Muneez'; };
     const acct = t => { const x = OV[t.id] || t.to || null; return x === 'none' ? null : x; };
     const setAcct = (ids, val) => this.setData(dd => { const o = { ...(dd.transferAcct || {}) }; ids.forEach(id => { o[id] = val; }); return { ...dd, transferAcct: o }; });
@@ -6070,7 +6088,7 @@ class ComponentBase extends HRMix {
   }
   putAccVals(v) {
     const s = this.state, d = vT(s.data), RG = rangeOf(s, istToday(), 'month'), inR = x => x.date >= RG.from && x.date <= RG.to;
-    Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch', 'showMonth'].includes(k)) v[k] = false; });
+    Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch', 'showLz', 'hasLzNote', 'showMonth'].includes(k)) v[k] = false; });
     const kk = (label, value, sub, color) => ({ label, value, sub: sub || '', color: color || '#2c3e50', bg: '#fff', bd: '#e3e4e8', labelFg: '#5f6f7f' });
     const rs = n => (n < 0 ? '− ' : '') + inr(Math.abs(Math.round(n))), R_ = '#a3321f', G_ = '#1e6b3f';
     const C_ = (x, o) => ({ v: x, al: (o && o.al) || 'right', fw: (o && o.fw) || '400', color: (o && o.color) || '#2c3e50' }), L_ = (x, o) => C_(x, { al: 'left', ...(o || {}) }), H_ = (t, al) => ({ t, al: al || 'right' });
@@ -6104,7 +6122,7 @@ class ComponentBase extends HRMix {
     const kk = (label, value, sub) => ({ label, value, sub: sub || '', color: '#2c3e50', bg: '#fff', bd: '#e3e4e8', labelFg: '#5f6f7f' });
     const phoneOut = p => { const t = String(p || '').trim(); return t || '–'; };
     const s = this.state, d = vT(s.data), RATE = 29.4, RG = rangeOf(s, istToday(), 'month'), inR = x => x.date >= RG.from && x.date <= RG.to;
-    Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch', 'showMonth'].includes(k)) v[k] = false; });
+    Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch', 'showLz', 'hasLzNote', 'showMonth'].includes(k)) v[k] = false; });
     const CC = [['971','UAE'],['966','Saudi Arabia'],['974','Qatar'],['965','Kuwait'],['968','Oman'],['973','Bahrain'],['962','Jordan'],['961','Lebanon'],['964','Iraq'],['967','Yemen'],['960','Maldives'],['977','Nepal'],['880','Bangladesh'],['852','Hong Kong'],['886','Taiwan'],['855','Cambodia'],['353','Ireland'],['351','Portugal'],['380','Ukraine'],['420','Czechia'],['249','Sudan'],['254','Kenya'],['234','Nigeria'],['233','Ghana'],['256','Uganda'],['255','Tanzania'],['251','Ethiopia'],['212','Morocco'],['213','Algeria'],['216','Tunisia'],['91','India'],['92','Pakistan'],['94','Sri Lanka'],['44','UK'],['61','Australia'],['64','New Zealand'],['49','Germany'],['33','France'],['39','Italy'],['34','Spain'],['31','Netherlands'],['32','Belgium'],['41','Switzerland'],['43','Austria'],['45','Denmark'],['46','Sweden'],['47','Norway'],['48','Poland'],['30','Greece'],['40','Romania'],['36','Hungary'],['60','Malaysia'],['65','Singapore'],['63','Philippines'],['62','Indonesia'],['66','Thailand'],['84','Vietnam'],['95','Myanmar'],['81','Japan'],['82','South Korea'],['86','China'],['90','Turkey'],['98','Iran'],['20','Egypt'],['27','South Africa'],['55','Brazil'],['52','Mexico'],['7','Russia'],['1','USA / Canada']];
     const country = p => { const raw = String(p || '').trim(), dg = raw.replace(/\D/g, ''); if (!dg) return 'Unknown'; if (!raw.startsWith('+') && dg.length === 10 && /^[6-9]/.test(dg)) return 'India'; if (!raw.startsWith('+') && /^05\d{8}$/.test(dg)) return 'UAE'; const h = CC.find(([c]) => dg.startsWith(c)); return h ? h[1] : 'Other'; };
     const rv = o => o.pay === 'REFUNDED' ? 0 : (+o.price || 0);
@@ -6173,7 +6191,7 @@ class ComponentBase extends HRMix {
     const SS = {}, STT = {};
     const diyaCf = m => { const [y, mo] = m.split('-').map(Number), nx = new Date(y, mo, 1), a = m + '-16', b = m === '2026-08' ? '2026-09-30' : nx.getFullYear() + '-' + String(nx.getMonth() + 1).padStart(2, '0') + '-15'; return (d.transfers || []).filter(t => t.agent !== 'GAMMA' && t.date >= a && t.date <= b && (/^DIYA (M COST )?PAID$/.test((t.note || '').toUpperCase().trim()) || /DIYA M ?COST/i.test(t.note || ''))).reduce((s, t) => s + t.amount, 0); };
     ['2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08'].forEach(m => { const dy = diyaExp(m), base = SS0[m] || []; if (!base.length && !dy) return; SS[m] = [...base, ...(dy ? [{ name: 'DIYA · M-COST (SALARY)', total: dy, agent: '', diya: true }] : [])]; STT[m] = (STT0[m] != null ? STT0[m] : base.reduce((a, x) => a + x.total, 0)) + dy; });
-    Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch'].includes(k)) v[k] = false; });
+    Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch', 'showLz', 'hasLzNote'].includes(k)) v[k] = false; });
     const isDiya = n => { const t = (n || '').toUpperCase().trim(); return /^DIYA (M COST )?PAID$/.test(t) || /DIYA M ?COST/.test(t); };
     const isSal = n => { const t = (n || '').toUpperCase(); if (/SHARE PAID TO AGENT/.test(t)) return false; if (/DIYA/.test(t)) return isDiya(n); return /SAL+A?R[YI]|SALERY|SALRY/.test(t); };
     const OVC = d.transferAcct || {};
@@ -6215,7 +6233,7 @@ class ComponentBase extends HRMix {
   }
   accountsVals(v) {
     const s = this.state, d = { ...s.data, orders: s.data.orders.filter(o => o.branch !== 'puttur') }, RG = rangeOf(s, istToday(), 'month'), inR = x => x.date >= RG.from && x.date <= RG.to;
-    Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch', 'showMonth'].includes(k)) v[k] = false; });
+    Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch', 'showLz', 'hasLzNote', 'showMonth'].includes(k)) v[k] = false; });
     const trade = (pred) => AG.reduce((acc, a) => { const g = agg(PR(d.orders).filter(o => o.agent === a[0] && pred(o)), d.ads.filter(x => x.agent === a[0] && pred(x)), a[4]); ['revenue', 'adINR', 'mcost', 'share', 'company'].forEach(k => acc[k] += g[k]); return acc; }, { revenue: 0, adINR: 0, mcost: 0, share: 0, company: 0 });
     const exIn = pred => (d.expenses || []).filter(pred), cat = e => expCat(e);
     const salKind = n => { const t = (n || '').toUpperCase(); if (/SHARE PAID TO AGENT/.test(t)) return null; if (/^DIYA (M COST )?PAID$/.test(t.trim()) || /DIYA M ?COST/.test(t)) return 'diya'; if (/SAL+A?R[YI]|SALERY|SALRY/.test(t)) return 'staff'; return null; };
@@ -6336,7 +6354,7 @@ class ComponentBase extends HRMix {
     r.onload = () => { try { const j = JSON.parse(r.result); if (!j || !Array.isArray(j.orders) || !Array.isArray(j.transfers)) return this.toast('That file is not a Skilleaze backup'); this.ask('Replace ALL data with the backup from ' + file.name + '? (' + j.orders.length + ' orders, ' + j.transfers.length + ' transfers)', () => { this.dl('skilleaze-before-restore-' + iso(new Date()) + '.json', JSON.stringify(this.state.data)); this.setData(() => ({ ...j, lastBackup: Date.now() })); this.toast('Backup restored. The data before it was downloaded too.'); }, 'Replace', true); } catch (x) { this.toast('Could not read that file'); } };
     r.readAsText(file); e.target.value = ''; }
   backupVals(v) { const s = this.state, d = s.data;
-    Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch'].includes(k)) v[k] = false; });
+    Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch', 'showLz', 'hasLzNote'].includes(k)) v[k] = false; });
     const fT = ms => new Date(ms).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
     const L = { orders: 'orders', transfers: 'transfers', expenses: 'expenses', ads: 'ad days', issues: 'customer issues', passwords: 'passwords', pwTemp: 'passwords', users: 'user accounts', puttur: 'Puttur data', transferAcct: 'transfer accounts', payroll: 'payroll', photos: 'photos' };
     const who = k => { const [r, id] = String(k).split(':'); return r === 'sales' ? agentLabel(id) : r === 'system' ? 'System' : tc(id || r); };
@@ -6359,7 +6377,7 @@ class ComponentBase extends HRMix {
   addIssueLog(id, text, extra) { const k = this.meKey(), nm = this.meName(), rl = this.meRole(); if (this.pushOut) this.pushOut({ kind: 'issue', id, note: text }, 5000); this.setData(d => ({ ...d, issues: (d.issues || []).map(i => i.id === id ? { ...i, ...(extra || {}), log: [...(i.log || []), { at: Date.now(), by: k, name: nm, role: rl, text }] } : i), issueSeen: { ...(d.issueSeen || {}), [k]: Date.now() } })); }
   lookupVals(v) {
     const s = this.state, d = s.data, u = s.user, P = putOf(d);
-    Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch'].includes(k)) v[k] = false; });
+    Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch', 'showLz', 'hasLzNote'].includes(k)) v[k] = false; });
     const digits = x => String(x || '').replace(/\D/g, ''), keyOf = o => { const p = digits(o.phone); return p.length >= 7 ? 'p' + p.slice(-9) : 'n' + String(o.name || '').trim().toLowerCase(); };
     const q = (s.lkQ || '').trim(), qd = digits(q), ql = q.toLowerCase();
     const ownerOf = o => o.branch === 'puttur' ? { code: o.bde || '', label: 'Puttur · ' + (((P.staff || []).find(x => x.id === o.bde) || {}).name || 'Career Consultant') } : { code: o.agent, label: agentLabel(o.agent) + ' · ' + tc(agentName(o.agent)) };
@@ -6519,7 +6537,7 @@ class ComponentCore extends ComponentBase {
   pxCur(t, f) { return t === 'pOrder' ? (f.currency || curOfVia(f.via)) : (f.currency || 'INR'); }
   dialogVals() {
     const v = super.dialogVals(), t = this.state.dialog, f = this.state.form || {};
-    if ((t !== 'order' && t !== 'pOrder') || !v || !Array.isArray(v.fields)) return v;
+    if ((t !== 'order' && t !== 'pOrder') || !v || !Array.isArray(v.fields) || (t === 'pOrder' && f.brand === 'liveeze')) return v;
     const setF = k => e => { const val = e.target.value; this.setState(s => ({ form: { ...s.form, [k]: val }, err: '' })); };
     const cur = this.pxCur(t, f), P = pxCalc(f, cur), cy = P.U ? '$' : P.A ? 'AED' : '₹';
     const idx = v.fields.findIndex(x => ['price', 'aed', 'priceAed', 'usd', 'priceUsd'].includes(x.key));
@@ -6536,7 +6554,7 @@ class ComponentCore extends ComponentBase {
   }
   submitDialog() {
     const t = this.state.dialog, f = this.state.form || {};
-    if ((t === 'order' || (t === 'pOrder' && f.via)) && (f.services || []).length) {
+    if ((t === 'order' || (t === 'pOrder' && f.via && f.brand !== 'liveeze')) && (f.services || []).length) {
       const P = pxCalc(f, this.pxCur(t, f));
       if (+f.disc < 0 || +f.topup < 0) return this.setState({ err: 'Discount and top-up cannot be negative.' });
       if (P.disc > P.base) return this.setState({ err: 'Discount can’t be more than the price (' + pxM(P, P.base) + ').' });
@@ -7198,7 +7216,7 @@ class InvMix extends OrderEditMix {
     this.toast(old ? 'Invoice saved' : 'Invoice ' + inv.no + ' created');
     this.custDoc('inv', this.invDocObj(inv)); }
   invVals(v) { const s = this.state, u = s.user;
-    Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch'].includes(k)) v[k] = false; });
+    Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch', 'showLz', 'hasLzNote'].includes(k)) v[k] = false; });
     const all = this.invVisible().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)), q = (s.ivQ || '').trim().toLowerCase(), qd = q.replace(/\D/g, ''), fl = s.ivF || 'all';
     const isConv = x => x.status === 'converted', P0 = putOf(s.data), sn = id => ((P0.staff || []).find(z => z.id === id) || {}).name;
     const list = all.filter(x => fl === 'all' || (fl === 'open' ? !isConv(x) : isConv(x))).filter(x => !q || String(x.name || '').toLowerCase().includes(q) || String(x.no || '').toLowerCase().includes(q) || (qd.length >= 4 && String(x.phone || '').replace(/\D/g, '').includes(qd)));
@@ -7293,7 +7311,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797702257565';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797710219875';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
@@ -7388,7 +7406,7 @@ class AppCore extends PayFromMix {
       if (!inr0 && !aed0) return; rows.push({ key: key(name), name, from: from <= to ? from : to, to: from <= to ? to : from, inr: inr0, aed: aed0, auto: guess(name) }); });
     if (!rows.length) throw new Error('No spend rows found in that file.');
     return { file, rows, pick: {}, from: rows.reduce((a, x) => x.from < a ? x.from : a, rows[0].from), to: rows.reduce((a, x) => x.to > a ? x.to : a, rows[0].to), inr: rows.reduce((a, x) => a + x.inr, 0), aed: rows.reduce((a, x) => a + x.aed, 0) }; }
-  clearFlags(v) { Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch', 'showWs', 'wide', 'narrow', 'hasIssueAlert', 'hasAnn'].includes(k)) v[k] = false; }); Object.assign(v, { hasKpis: false, hasPrimary: false, showTopPrimary: false, showMonth: false }); }
+  clearFlags(v) { Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch', 'showLz', 'hasLzNote', 'showWs', 'wide', 'narrow', 'hasIssueAlert', 'hasAnn'].includes(k)) v[k] = false; }); Object.assign(v, { hasKpis: false, hasPrimary: false, showTopPrimary: false, showMonth: false }); }
   chkVals(v) { const s = this.state, u = s.user, d = s.data; this.clearFlags(v);
     const putOnly = u.role === 'manager' && false, brK = s.chkBr || 'all', tab = s.chkTab || 'pending';
     const inB = it => brK === 'all' || (brK === 'puttur' ? it.o.branch === 'puttur' : it.o.branch !== 'puttur');
@@ -7455,7 +7473,7 @@ class AppCore extends PayFromMix {
         rows, empty: !rows.length, emptyTxt: people.length ? 'Nobody matches.' : (tab === 'cloud' ? 'No agents yet.' : 'No career consultants yet. Add them in People & payroll.') } });
     return v; }
   briefVals(v) { const s = this.state, d = s.data; if (!d) return v;
-    Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch', 'wide', 'narrow'].includes(k)) v[k] = false; });
+    Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen', 'showBranch', 'showLz', 'hasLzNote', 'wide', 'narrow'].includes(k)) v[k] = false; });
     const T0 = iso(new Date()), Y = dAddG(T0, -1), mS = T0.slice(0, 8) + '01', lmE = dAddG(mS, -1), lmS = lmE.slice(0, 8) + '01';
     const firstDay = d.orders.reduce((m, o) => o.date && o.date < m ? o.date : m, T0);
     const R = s.briefR || { k: 'yesterday' }; let A, B;
@@ -8984,6 +9002,14 @@ class Component extends V3K {
   /* ---- 17 Dec: Puttur payments · Fix & resubmit, every attempt kept (o.payAtt), payment status on orders, alerts open the order ---- */
   payPartOf(o, part) { const K = pfK(part), fa = firstAmt(o); return { K, st: o[K + 'Status'] || 'confirmed', via: part === 'balance' ? o.balanceVia : o.via, amt: part === 'balance' ? Math.max(0, (+o.price || 0) - fa) : fa, shots: proofsOf(o, part) }; }
   payAmtEd(o, part) { return part === 'first' && !o.balanceVia && !o.payGroup && curOfVia(o.via) === 'INR' && !o.paidAed && !o.paidUsd; }
+  // Send LIVEEZE orders/enquiries to the Liveeze admin a few seconds after any of them changes (after the save reaches the server).
+  setData(fn) { const d0 = this.state.data, r = super.setData(fn); setTimeout(() => { try { this.lzWatch(d0); } catch (e) {} }, 0); return r; }
+  lzWatch(d0) { const d1 = this.state.data; if (!d1 || d1 === d0 || typeof window === 'undefined' || !window.SKZLive || !window.SKZLive.liveezeSync) return; const u = this.state.user; if (!u || !['cse', 'manager', 'management'].includes(u.role)) return;
+    const o0 = new Map(((d0 && d0.orders) || []).map(o => [o.id, o])), e0 = new Map((((d0 && d0.puttur) || {}).enquiries || []).map(e => [e.id, e]));
+    const ch = (d1.orders || []).some(o => isLZ(o) && o0.get(o.id) !== o) || ((d1.puttur || {}).enquiries || []).some(e => isLZ(e) && e0.get(e.id) !== e);
+    if (!ch) return; clearTimeout(this._lzT); this._lzT = setTimeout(() => { window.SKZLive.liveezeSync().catch(() => {}); clearTimeout(this._lzT2); this._lzT2 = setTimeout(() => window.SKZLive.liveezeSync().catch(() => {}), 25000); }, 6000); }
+  lzOn() { const u = this.state.user; return !!u && (u.role === 'cse' || u.role === 'manager' || (u.role === 'management' && this.state.branch === 'puttur')); }
+  lzBrandField(f, set) { if (!this.lzOn()) return []; return [{ key: 'brand', label: 'Order for', isSeg: true, hasHint: f.brand === 'liveeze', hint: 'Liveeze work: no CV expert. It counts in your target and revenue, and also goes to the Liveeze admin.', options: [['', 'Skilleaze'], ['liveeze', 'LIVEEZE']].map(([k, l]) => ({ label: l, active: (f.brand || '') === k, pick: () => this.setState(s => ({ form: { ...s.form, brand: k, services: [] }, err: '' })) })) }]; }
   payParts(o) { return ['first', 'balance'].filter(p => p === 'first' || o.balanceVia || o.balanceProof); }
   payCurItems(o, part) { const P = this.payPartOf(o, part), K = P.K, n = (+o[K + 'Resub'] || 0) + 1, nm = part === 'balance' ? 'Balance payment' : (this.payParts(o).length > 1 ? 'Payment 1' : 'Payment'), stL = { pending: 'Awaiting the manager’s check', changes: 'Sent back for changes', confirmed: 'Confirmed', rejected: 'Rejected' };
     const sent = o[K + 'ResubAt'] ? 'resubmitted ' + fTm(o[K + 'ResubAt']) + (o[K + 'ResubBy'] ? ' by ' + o[K + 'ResubBy'] : '') : (part === 'balance' ? (o.balanceAt ? 'sent ' + fTm(o.balanceAt) : '') : ((o.payAt || o.createdAt) ? 'sent ' + fTm(o.payAt || o.createdAt) : ''));
@@ -9135,7 +9161,7 @@ class Component extends V3K {
     { const Z = s.zoom; v.zoomShow = !!(Z && Z.list && Z.list.length); if (v.zoomShow) { const it = Z.list[Z.i] || Z.list[0], zs = [0, 1, 1.5, 2, 3, 4], zi = Math.max(0, zs.indexOf(Z.z)), setZ = z => this.setState(ss => ({ zoom: { ...ss.zoom, z } })), mv = d => this.setState(ss => ({ zoom: { ...ss.zoom, i: (ss.zoom.i + d + ss.zoom.list.length) % ss.zoom.list.length, z: 0 } }));
       v.zoom = { title: it.label || 'Payment screenshot', many: Z.list.length > 1, pos: (Z.i + 1) + ' / ' + Z.list.length, prev: () => mv(-1), next: () => mv(1), pct: Z.z ? Math.round(Z.z * 100) + '%' : 'Fit', inn: () => setZ(zs[Math.min(zs.length - 1, zi + 1)]), out: () => setZ(zs[Math.max(0, zi - 1)]), fit: () => setZ(0), full: () => this.zoomFull(it.src), close: () => this.setState({ zoom: null }), al: Z.z ? 'flex-start' : 'center',
         imgEl: React.createElement('img', { src: it.src, alt: it.label || 'Payment screenshot', onClick: () => setZ(Z.z ? 0 : 2), style: Z.z ? { width: (Z.z * 100) + '%', maxWidth: 'none', height: 'auto', cursor: 'zoom-out', display: 'block', margin: '0 auto', background: '#fff' } : { maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', cursor: 'zoom-in', display: 'block', background: '#fff' } }) }; } }
-    if (Array.isArray(v.putOrderRows) && s.data && u && ['cse', 'manager', 'management'].includes(u.role)) { const byId = new Map((s.data.orders || []).map(o => [o.id, o])); v.putOrderRows = v.putOrderRows.map(r => { const o = r && byId.get(r.id); return o && o.branch === 'puttur' ? { ...r, ...this.payRowBits(o) } : r; }); }
+    if (Array.isArray(v.putOrderRows) && s.data && u && ['cse', 'manager', 'management'].includes(u.role)) { const byId = new Map((s.data.orders || []).map(o => [o.id, o])); const lzM = !!s.lzMode; v.putOrderRows = v.putOrderRows.filter(r => { const o = r && byId.get(r.id); return !o || o.branch !== 'puttur' || isLZ(o) === lzM; }).map(r => { const o = r && byId.get(r.id); return o && o.branch === 'puttur' ? { ...r, ...this.payRowBits(o), ...(isLZ(o) ? { service: 'LIVEEZE · ' + (o.services || []).join(', '), expert: 'No expert work' } : {}) } : r; }); }
     if (!v.showApp || !u || u.role !== 'cse' || !s.data) return v;
     const S = this.rjSeen(), all = this.rjItems(), unread = all.filter(n => !S.has(n.key)); if (!all.length) return v;
     const open = !!s.rjAll, shown = open ? all : (unread.length ? unread : all.slice(0, 1));
