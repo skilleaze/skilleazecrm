@@ -206,8 +206,12 @@ const patchJob = (k, o, x) => async () => { const ra = ROW[k](o), rb = ROW[k](x)
       }
     }
     const keys = new Set([...Object.keys(next), ...Object.keys(prev)]);
+    // Same content in a new object is not a change. A whole-store copy on app open re-sent all 62 keys (61 identical,
+    // puttur 1.3 MB) and woke every open app each time; on 19 Dec 11:51 IST that preceded the slowdown and the 12:04 IST database restart.
+    const kvSame = (a, b) => { if (a === undefined) return false; try { const cj = v => JSON.stringify(v, function (q, x) { return x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, z) => { o[z] = x[z]; return o; }, {}) : x; }); return cj(a) === cj(b); } catch (e) { return false; } };
     keys.forEach(k => {
       if (KV_SKIP.has(k) || TBL[k] || next[k] === undefined || prev[k] === next[k]) return;
+      if (kvSame(prev[k], next[k])) return;
       { const rl = ME && ME.role, admin = rl === 'management' || rl === 'ops' || rl === 'manager';
         if (!admin && !(k === 'issueSeen' || (k === 'puttur' && rl === 'cse') || (ME && k === 'inv_' + ME.id))) return; }
       if (k === 'users') { jobs.push(async () => {
