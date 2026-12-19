@@ -7311,7 +7311,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797711343333';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797712292522';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
@@ -9159,8 +9159,13 @@ class Component extends V3K {
     this._rjInit = true; }
   // LIVEEZE mode: every Puttur screen sees only LIVEEZE orders and enquiries (no Skilleaze numbers). Skilleaze mode keeps the combined figures.
   lzView() { const d = this.state.data; if (!this.state.lzMode || !d || !this.lzOn()) return null;
-    if (this._lzSrc === d && this._lzOut) return this._lzOut; const P = d.puttur || {};
-    this._lzSrc = d; this._lzOut = { ...d, orders: (d.orders || []).filter(o => o.branch !== 'puttur' || isLZ(o)), puttur: { ...P, enquiries: (P.enquiries || []).filter(isLZ) } }; return this._lzOut; }
+    if (this._lzSrc === d && this._lzAdsUsed === this._lzAds && this._lzOut) return this._lzOut; const P = d.puttur || {};
+    this.lzAdsLoad();
+    // Ad spend in LIVEEZE mode = the Liveeze admin's Puttur office ad spend, per sales agent (same row shape as Puttur daily ads: aed × AD_UAE = ₹)
+    const ads = (this._lzAds || []).filter(a => a.office === 'Puttur').map(a => ({ id: 'LZAD-' + a.id, date: String(a.date || '').slice(0, 10), staff: a.agent || '', aed: a.currency === 'AED' ? +a.amount || 0 : (+a.amount || 0) / AD_UAE, messages: (+a.leads || 0) + (+a.messages || 0), lz: true, note: [a.platform, a.campaign].filter(Boolean).join(' · ') }));
+    this._lzSrc = d; this._lzAdsUsed = this._lzAds; this._lzOut = { ...d, orders: (d.orders || []).filter(o => o.branch !== 'puttur' || isLZ(o)), puttur: { ...P, enquiries: (P.enquiries || []).filter(isLZ), ads } }; return this._lzOut; }
+  lzAdsLoad() { if (typeof window === 'undefined' || !window.SKZLive || !window.SKZLive.liveezeAds) return; const now = Date.now(); if (this._lzAdsAt && now - this._lzAdsAt < 5 * 60e3) return; this._lzAdsAt = now;
+    window.SKZLive.liveezeAds().then(rows => { if (Array.isArray(rows)) { this._lzAds = rows; this.setState({ lzAdsTick: Date.now() }); } }).catch(() => { this._lzAdsAt = now - 4 * 60e3; }); }
   renderVals() { const lzd = this.lzView(); let v; if (lzd) { const saved = this.state; this.state = { ...saved, data: lzd }; try { v = this.renderVals0(); } finally { this.state = saved; } return v; } return this.renderVals0(); }
   renderVals0() { const v = super.renderVals(); const s = this.state, u = s.user; if (!v) return v; v.rjShow = false;
     { const Z = s.zoom; v.zoomShow = !!(Z && Z.list && Z.list.length); if (v.zoomShow) { const it = Z.list[Z.i] || Z.list[0], zs = [0, 1, 1.5, 2, 3, 4], zi = Math.max(0, zs.indexOf(Z.z)), setZ = z => this.setState(ss => ({ zoom: { ...ss.zoom, z } })), mv = d => this.setState(ss => ({ zoom: { ...ss.zoom, i: (ss.zoom.i + d + ss.zoom.list.length) % ss.zoom.list.length, z: 0 } }));

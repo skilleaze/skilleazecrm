@@ -27,9 +27,19 @@ Deno.serve(async (req) => {
       const { data: me } = await admin.from('profiles').select('role,active').eq('id', user.id).single();
       if (!me || !me.active || !['cse', 'manager', 'management'].includes(me.role)) return out({ error: 'Not allowed' }, 403);
     }
+    // LIVEEZE ad spend for HQ's LIVEEZE mode (read-only)
+    const body = await req.json().catch(() => ({}));
+    const H = { apikey: SITE_KEY, Authorization: 'Bearer ' + SITE_KEY, 'Content-Type': 'application/json' };
+    // current Puttur sales team → Liveeze admin (agent picker for Puttur office ad spend)
+    const { data: kv0 } = await admin.from('app_kv').select('value').eq('key', 'puttur').maybeSingle();
+    const team = (((kv0 && kv0.value) || {}).staff || []).filter((x: any) => x && x.id && !x.left && !x.demo).map((x: any) => ({ id: x.id, name: x.name }));
+    await fetch(SITE_URL + '/rest/v1/rpc/lz_hq_staff', { method: 'POST', headers: H, body: JSON.stringify({ p_user: 'hq-bridge', p_pass: b.k, p: team }) }).catch(() => null);
+    if (body && body.fn === 'ads') {
+      const ra = await fetch(SITE_URL + '/rest/v1/rpc/lz_hq_ads', { method: 'POST', headers: H, body: JSON.stringify({ p_user: 'hq-bridge', p_pass: b.k }) });
+      return new Response(await ra.text(), { status: ra.status, headers: { ...cors, 'Content-Type': 'application/json' } });
+    }
     // staff names (consultants) from app_kv.puttur.staff
-    const { data: kv } = await admin.from('app_kv').select('key,value').eq('key', 'puttur').maybeSingle();
-    const P = (kv && kv.value) || {};
+    const P = (kv0 && kv0.value) || {};
     const staffName = (id: string) => { const s = (P.staff || []).find((x: any) => x.id === id); return s ? s.name : (id === 'MGR' || !id ? 'Puttur manager' : id); };
     // LIVEEZE orders
     const { data: ords, error: e1 } = await admin.from('orders').select('id,date,price,paid,pay_status,status,extra').eq('branch', 'puttur').eq('extra->>brand', 'liveeze');
