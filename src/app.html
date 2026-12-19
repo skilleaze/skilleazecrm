@@ -550,7 +550,7 @@ table[data-stack] td:empty{display:none !important;}
         <sc-if value="{{ showLz }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex;flex-direction:column;gap:6px;padding:0 6px;">
             <span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#5f6f7f;">Working for</span>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;"><sc-for list="{{ lzBtns }}" as="b" hint-placeholder-count="2"><button type="button" sc-camel-on-click="{{ b.pick }}" style="border:1px solid {{ b.bd }};background:{{ b.bg }};color:{{ b.fg }};border-radius:999px;padding:9px 6px;font-size:13px;font-weight:800;cursor:pointer;letter-spacing:0.02em;">{{ b.label }}</button></sc-for></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;"><sc-for list="{{ lzBtns }}" as="b" hint-placeholder-count="2"><button type="button" sc-camel-on-click="{{ b.pick }}" style="border:1px solid {{ b.bd }};background:{{ b.bg }};color:{{ b.fg }};border-radius:999px;padding:9px 6px;font-size:13px;font-weight:800;cursor:pointer;letter-spacing:0.02em;">{{ b.label }}</button></sc-for></div>
             <sc-if value="{{ hasLzNote }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;line-height:1.4;color:#353B2A;">{{ lzNote }}</span></sc-if>
           </div>
         </sc-if>
@@ -5111,7 +5111,7 @@ class Core2 extends Core {
     const expert = closed.reduce((s, o) => s + ALL_T.reduce((y, T) => y + ptsAny(o, T), 0), 0);
     let sCons = 0, sMgr = 0, rent = 0, other = 0, days = 0;
     if (a <= b) { let ym = a.slice(0, 7); while (ym <= b.slice(0, 7)) { const dm = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate(), ms = ym + '-01', me = ym + '-' + String(dm).padStart(2, '0'), s1 = a > ms ? a : ms, e1 = b < me ? b : me, n = Math.round((new Date(e1 + 'T12:00:00') - new Date(s1 + 'T12:00:00')) / 864e5) + 1, fr = Math.min(n, 30) / 30, M = this.putMonth(ym, d);
-      sCons += M.bdePay * fr; sMgr += (M.mgrBase + M.mgrBonus) * fr; rent += PUT_RENT * fr; other += M.other * fr; days += n; ym = ymAdd(ym, 1); } }
+      sCons += M.bdePay * fr; sMgr += (M.mgrBase + M.mgrBonus) * fr; rent += (P.brandOnly ? 0 : PUT_RENT) * fr; other += M.other * fr; days += n; ym = ymAdd(ym, 1); } }
     const netAd = rev - ad, gross = netAd - expert, ours = gross - sCons - sMgr - rent - other;
     return { a, b, os, rev, ad, adL, adEnq, expert, sCons, sMgr, rent, other, days, netAd, gross, ours }; }
   // One Career Consultant's results for dates a..b (YYYY-MM-DD, IST order/enquiry dates). Every Puttur screen uses this:
@@ -5137,9 +5137,10 @@ class Core2 extends Core {
     const closed = d.orders.filter(o => o.branch === 'puttur' && o.status === 'CLOSED' && o.pay !== 'REFUNDED' && o.closeAt && ptsDay(o).startsWith(ym));
     const expert = closed.reduce((a, o) => a + ALL_T.reduce((y, T) => y + ptsAny(o, T), 0), 0);
     const payOn = ym >= PUT_PAY_START; if (!payOn) bdes.forEach(b => { b.base = 0; b.bonus = 0; b.total = 0; });
-    const SM = SSo('MGR', null), bdePay = bdes.reduce((a, b) => a + b.total, 0), mgrBase = payOn ? (SM ? +SM.fixed || 0 : 10000) : 0, mgrPct = SM ? (SM.bonus === 'profit' ? (+SM.pct || 0) / 100 : 0) : 0.1;
+    const BO = !!P.brandOnly; /* Skilleaze-only / LIVEEZE-only view: no salaries, rent or office expenses */
+    const SM = SSo('MGR', null), bdePay = BO ? 0 : bdes.reduce((a, b) => a + b.total, 0), mgrBase = payOn && !BO ? (SM ? +SM.fixed || 0 : 10000) : 0, mgrPct = SM ? (SM.bonus === 'profit' ? (+SM.pct || 0) / 100 : 0) : 0.1;
     const adL = (P.ads || []).filter(x => x.date.startsWith(ym)), ad = adL.reduce((a, x) => a + (+x.aed || 0) * AD_UAE, 0), adEnq = adL.reduce((a, x) => a + (+x.messages || 0), 0);
-    const before = rev - bdePay - PUT_RENT - other - expert - mgrBase - ad, mgrBonus = payOn ? Math.max(0, before) * mgrPct : 0, net = before - mgrBonus;
+    const before = rev - bdePay - (BO ? 0 : PUT_RENT) - other - expert - mgrBase - ad, mgrBonus = payOn && !BO ? Math.max(0, before) * mgrPct : 0, net = before - mgrBonus;
     return { ym, os, rev, cash, cashWait, cashRej, bdes, exp, other, expert, bdePay, mgrBase, mgrBonus, net, costs: rev - net, ad, adEnq, adL, payOn };
   }
   putAdsBlock(d, date, staffList, heading, summary) {
@@ -5240,7 +5241,7 @@ class Core2 extends Core {
   openConvert(id) { const eq = (putOf(this.state.data).enquiries || []).find(x => x.id === id) || {}; this.openDialog('pOrder'); this.setState(s => ({ form: { ...s.form, brand: isLZ(eq) ? 'liveeze' : '', services: [], name: eq.name || '', phone: eq.phone || '', enqId: id, enqNote: '', source: eq.source || '', bde: eq.by && eq.by !== 'MGR' ? eq.by : s.form.bde } })); }
   enqVals(v, P, u, pm, kk, prim, mine) {
     const s = this.state, staffNm = id => String(id || '').startsWith('MGMT:') ? tc(String(id).slice(5) || 'Management') + ' · Management' : (P.staff.find(x => x.id === id) || {}).name || (id === 'MGR' ? 'Mohammed Munavvir' : 'Manager');
-    const lzM = !!s.lzMode, all0 = (P.enquiries || []).filter(e => !e.deleted && (!mine || e.by === u.id) && isLZ(e) === lzM);
+    const lzM = s.lzMode === true, lzT = s.lzMode !== true && s.lzMode !== 'sk', all0 = (P.enquiries || []).filter(e => !e.deleted && (!mine || e.by === u.id) && (lzT || isLZ(e) === lzM));
     const PDs = this.state.pDate || { k: 'month' }, pdK = PDs.k || 'month', T0 = istToday(), Y0 = dAddG(T0, -1), pdA = PDs.a || T0, pdB0 = PDs.b || T0, pdLo = pdA <= pdB0 ? pdA : pdB0, pdHi = pdA <= pdB0 ? pdB0 : pdA;
     const pdOk = dd => !dd ? false : pdK === 'all' ? true : pdK === 'today' ? dd === T0 : pdK === 'yesterday' ? dd === Y0 : pdK === 'date' ? dd === pdA : pdK === 'range' ? dd >= pdLo && dd <= pdHi : dd.startsWith(pm);
     const pdLbl = pdK === 'all' ? 'all time' : pdK === 'today' ? 'today' : pdK === 'yesterday' ? 'yesterday' : pdK === 'date' ? fD(pdA) : pdK === 'range' ? fD(pdLo) + ' – ' + fD(pdHi) : fMon(pm);
@@ -5289,12 +5290,12 @@ class Core2 extends Core {
   }
   openDialog(type, extra) {
     if (type === 'liManual') return this.setState({ dialog: 'liManual', form: { date: iso(new Date()), count: '', note: '' }, err: '' });
-    if (type === 'pEnq') return this.setState({ dialog: 'pEnq', form: { brand: this.state.lzMode ? 'liveeze' : '', name: '', phone: '', note: '', status: 'NEW', source: '' }, err: '' });
+    if (type === 'pEnq') return this.setState({ dialog: 'pEnq', form: { brand: this.state.lzMode === true ? 'liveeze' : '', name: '', phone: '', note: '', status: 'NEW', source: '' }, err: '' });
     if (type === 'pEnqEdit') { const e = (putOf(this.state.data).enquiries || []).find(x => x.id === extra) || {}; return this.setState({ dialog: 'pEnqEdit', form: { id: e.id, name: e.name || '', phone: e.phone || '', source: e.source || '', by: e.by || 'MGR', status: e.status || 'NEW', note: e.note || '', svc: e.svc || '', orig: { name: e.name || '', phone: e.phone || '', source: e.source || '', by: e.by || 'MGR', status: e.status || 'NEW', note: e.note || '', svc: e.svc || '' } }, err: '' }); }
     if (type === 'pEnqUp') { const id = typeof extra === 'object' ? extra.id : extra, e = (putOf(this.state.data).enquiries || []).find(x => x.id === id) || {}; return this.setState({ dialog: 'pEnqUp', form: { id, name: e.name, phone: e.phone, source: e.source || '', needSrc: !e.source, status: (typeof extra === 'object' && extra.status) || '', note: '' }, err: '' }); }
     if (type === 'skills') return this.setState({ dialog: 'skills', form: { e: extra, skills: [...skillsOf(extra)], cvs: [...cvSubOf(extra)] }, err: '' });
     if (type === 'skillsAll') { const ex = EXPERTS.filter(e => !(this.state.data.expertOff || []).includes(e)); const m = {}; ex.forEach(e => { m[e] = { skills: [...skillsOf(e)], cvs: [...cvSubOf(e)] }; }); return this.setState({ dialog: 'skillsAll', form: { m, q: '' }, err: '' }); }
-    if (type === 'pOrder') return this.setState({ dialog: 'pOrder', form: { brand: this.state.lzMode ? 'liveeze' : '', name: '', phone: '', services: [], price: '', paid: '', payType: '', via: '', paidAed: '', priceAed: '', proof: '', proofName: '', bde: this.state.user && this.state.user.role === 'cse' ? this.state.user.id : '', priceTouched: false }, err: '' });
+    if (type === 'pOrder') return this.setState({ dialog: 'pOrder', form: { brand: this.state.lzMode === true ? 'liveeze' : '', name: '', phone: '', services: [], price: '', paid: '', payType: '', via: '', paidAed: '', priceAed: '', proof: '', proofName: '', bde: this.state.user && this.state.user.role === 'cse' ? this.state.user.id : '', priceTouched: false }, err: '' });
     if (type === 'pStaff') return this.setState({ dialog: 'pStaff', form: { name: '', phone: '', joined: iso(new Date()), base: '10000', target: '100000' }, err: '' });
     if (type === 'pExpense') { const e0 = extra && extra.id ? extra : null; this._pxFiles = []; return this.setState({ dialog: 'pExpense', form: e0 ? { editId: e0.id, type: e0.type || 'Other', name: e0.name || '', amount: String(e0.amount || ''), date: e0.date || iso(new Date()), acct: e0.acct || '', keep: (e0.proofs || []).slice(), nf: 0 } : { type: 'Bill Payment', name: '', amount: '', date: iso(new Date()), acct: '', keep: [], nf: 0 }, err: '' }); }
     if (type === 'pxVerify' || type === 'pxHist') return this.setState({ dialog: type, form: { id: extra, dec: '', note: '' }, err: '' });
@@ -5572,7 +5573,7 @@ class Core2 extends Core {
     const s = this.state, u = s.user, d = s.data;
     if (u.role === 'management') v.branchDd = this.mkDd('branch', s.branch === 'puttur' ? 'puttur' : s.branch === 'cloud' ? 'cloud' : 'all', [{ value: 'all', label: 'Overall · both branches' }, { value: 'cloud', label: 'Skilleaze Cloud' }, { value: 'puttur', label: 'Puttur office' }], b => this.setState({ branch: b, view: b === 'puttur' ? 'p_overview' : b === 'all' ? 'brief' : 'overview', dd: null }));
     v.showBranch = u.role === 'management' && v.wide;
-    v.showLz = !!(this.lzOn && this.lzOn()); if (v.showLz) { const on = !!s.lzMode, b = (act, l, val) => ({ label: l, bg: act ? (val ? '#353B2A' : '#042d7c') : '#fff', fg: act ? '#fff' : '#2c3e50', bd: act ? (val ? '#353B2A' : '#042d7c') : '#e3e4e8', pick: () => this.setState({ lzMode: val, dd: null }) }); v.lzBtns = [b(!on, 'Skilleaze', false), b(on, 'LIVEEZE', true)]; v.lzNote = on ? 'You are adding Liveeze enquiries and orders. They count in your target too.' : ''; v.hasLzNote = on; }
+    v.showLz = !!(this.lzOn && this.lzOn()); if (v.showLz) { const md = s.lzMode === true ? 'lz' : s.lzMode === 'sk' ? 'sk' : 'all', on = md === 'lz', b = (act, l, val) => ({ label: l, bg: act ? (val ? '#353B2A' : '#042d7c') : '#fff', fg: act ? '#fff' : '#2c3e50', bd: act ? (val ? '#353B2A' : '#042d7c') : '#e3e4e8', pick: () => this.setState({ lzMode: val, dd: null }) }); v.lzBtns = [b(md === 'sk', 'Skilleaze', 'sk'), b(on, 'LIVEEZE', true), b(md === 'all', 'Together', false)]; v.lzNote = on ? 'LIVEEZE only: its orders, ad spend and profit. New enquiries and orders are saved as Liveeze. They count in your target too.' : md === 'sk' ? 'Skilleaze only: its orders, ad spend and profit.' : 'Skilleaze + LIVEEZE together: full P&L with salaries, rent and expenses.'; v.hasLzNote = true; }
     if (u.role === 'manager') { v.roleLabel = 'MANAGER · PUTTUR'; v.userSub = 'Manager · Puttur office'; }
     if (u.role === 'expert' && skillsOf(u.id).length > 1) { const SK = skillsOf(u.id), WT = SK.includes(s.expWs) ? s.expWs : 'all'; EXP_WS = WT;
       v.showWs = true; v.wsDd = this.mkDd('expWs', WT, [{ value: 'all', label: 'All my works' }, ...SK.map(k => ({ value: k, label: SKILL_LABEL[k] }))], k => this.setState({ expWs: k, dd: null })); }
@@ -5681,12 +5682,12 @@ class Core2 extends Core {
         pills: pk.map(([k, l]) => { const on = (PR0.k || 'month') === k; return { label: l, bg: on ? B : '#fff', fg: on ? '#fff' : INK, bd: on ? B : LINE, pick: () => setR(k) }; }) };
       const fixNote = (mo, x) => x ? 'monthly ÷ 30 × ' + per2 + (mo ? ' · ' + mo : '') : (QQ.a < PUT_PAY_START + '-01' && QQ.b < PUT_PAY_START + '-01' ? 'Starts from November 2026' : 'none in this period');
       v.putPnl = [row('Revenue', rs(QQ.rev), { bold: true, note: num(QQ.os.length) + (QQ.os.length === 1 ? ' order' : ' orders') }), row('Ad spend', pd(QQ.ad), { note: num(QQ.adEnq) + ' enquiries · ' + QQ.adL.length + ' daily entries · incl. GST / VAT' }), row('Net profit', rs(Math.round(QQ.netAd)), { bold: true, note: 'revenue − ad spend', color: QQ.netAd < 0 ? RED : '#1e6b3f' }), row('M-cost · expert work', pd(QQ.expert), { note: 'Points of closed Puttur works (1 point = ₹1)' }), row('Gross profit', rs(Math.round(QQ.gross)), { bold: true, color: QQ.gross < 0 ? RED : '#1e6b3f' }),
-        row('Salaries · career consultants', pd(QQ.sCons), { note: fixNote('', QQ.sCons) }), row('Salary · manager', pd(QQ.sMgr), { note: fixNote('', QQ.sMgr) }), row('Office rent', pd(QQ.rent), { note: 'monthly ' + rs(PUT_RENT) + ' ÷ 30 × ' + per2 }), row('Office expenses', pd(QQ.other), { note: QQ.other ? 'bills and other expenses · monthly ÷ 30 × ' + per2 : 'none in this period' }),
-        row('Our profit', rs(Math.round(QQ.ours)), { bold: true, color: QQ.ours < 0 ? RED : '#1e6b3f', note: 'after salaries, rent and office expenses for these days' })];
+        ...(P.brandOnly ? [] : [row('Salaries · career consultants', pd(QQ.sCons), { note: fixNote('', QQ.sCons) }), row('Salary · manager', pd(QQ.sMgr), { note: fixNote('', QQ.sMgr) }), row('Office rent', pd(QQ.rent), { note: 'monthly ' + rs(PUT_RENT) + ' ÷ 30 × ' + per2 }), row('Office expenses', pd(QQ.other), { note: QQ.other ? 'bills and other expenses · monthly ÷ 30 × ' + per2 : 'none in this period' })]),
+        row('Our profit', rs(Math.round(QQ.ours)), { bold: true, color: QQ.ours < 0 ? RED : '#1e6b3f', note: P.brandOnly ? 'after ads and expert work · salaries, rent and expenses are in Together' : 'after salaries, rent and office expenses for these days' })];
       v.title = 'Puttur office · overview · ' + v.putR.label; v.showMonth = false; v.putMonthLabel = v.putR.label;
       const QP = (QQ.os || []).map(putPay), qC = QP.reduce((a, x) => a + x.conf, 0), qW = QP.reduce((a, x) => a + x.waitAll, 0); /* 17 Dec */
-      v.kpis = [kk('Revenue · order value', rs(QQ.rev), num(QQ.os.length) + (QQ.os.length === 1 ? ' order' : ' orders')), kk('Collected · confirmed', rs(qC), qW ? rs(qW) + ' waiting for the manager\'s check' : 'all payments checked', qW ? '#8a5300' : INK), kk('Ad spend', rs(Math.round(QQ.ad)), num(QQ.adEnq) + ' enquiries'), kk('Gross profit', rs(Math.round(QQ.gross)), 'after ads and expert work', QQ.gross < 0 ? RED : '#1e6b3f'), kk('Our profit', rs(Math.round(QQ.ours)), 'after salaries & rent · ' + per2, QQ.ours < 0 ? RED : '#1e6b3f')];
-      Object.assign(v, expBreakdown([{ type: 'Rent', name: 'Office rent', amount: PUT_RENT }, ...M.exp], fMon(pm)));
+      v.kpis = [kk('Revenue · order value', rs(QQ.rev), num(QQ.os.length) + (QQ.os.length === 1 ? ' order' : ' orders')), kk('Collected · confirmed', rs(qC), qW ? rs(qW) + ' waiting for the manager\'s check' : 'all payments checked', qW ? '#8a5300' : INK), kk('Ad spend', rs(Math.round(QQ.ad)), num(QQ.adEnq) + ' enquiries'), kk('Gross profit', rs(Math.round(QQ.gross)), 'after ads and expert work', QQ.gross < 0 ? RED : '#1e6b3f'), kk('Our profit', rs(Math.round(QQ.ours)), (P.brandOnly ? 'after ads and expert work · ' : 'after salaries & rent · ') + per2, QQ.ours < 0 ? RED : '#1e6b3f')];
+      Object.assign(v, expBreakdown([...(P.brandOnly ? [] : [{ type: 'Rent', name: 'Office rent', amount: PUT_RENT }]), ...M.exp], fMon(pm)));
       const PS = months.map(m => this.putMonth(m, d)).reduce((a, x) => ({ o: a.o + x.os.length, r: a.r + x.rev, c: a.c + Math.round(x.ad), n: a.n + Math.round(x.net) }), { o: 0, r: 0, c: 0, n: 0 });
       v.putSum = { orders: num(PS.o), revenue: rs(PS.r), costs: rs(PS.c), net: rs(PS.n), color: PS.n < 0 ? RED : '#1e6b3f' };
       v.putMonthsRows = months.slice().reverse().map(m => { const x = this.putMonth(m, d); return { month: fMon(m), orders: num(x.os.length), revenue: rs(x.rev), costs: rs(Math.round(x.ad)), net: rs(Math.round(x.net)), color: x.net < 0 ? RED : '#1e6b3f' }; });
@@ -7311,7 +7312,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797712292522';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797713081993';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
@@ -9158,12 +9159,17 @@ class Component extends V3K {
     if (nw.length) { nw.forEach(n => this._rjToasted.add(n.key)); if (this._rjInit) this.toast((nw[0].st === 'changes' ? 'Payment needs changes: ' : 'Payment rejected: ') + (nw[0].o.name || 'customer') + (nw.length > 1 ? ' and ' + (nw.length - 1) + ' more' : '') + '. Check the alert on your dashboard.'); }
     this._rjInit = true; }
   // LIVEEZE mode: every Puttur screen sees only LIVEEZE orders and enquiries (no Skilleaze numbers). Skilleaze mode keeps the combined figures.
-  lzView() { const d = this.state.data; if (!this.state.lzMode || !d || !this.lzOn()) return null;
+  // Modes (owner 20 Dec): Skilleaze ('sk') = Skilleaze only, LIVEEZE (true) = Liveeze only — each shows its own orders, ad spend and profit
+  // (revenue − ad spend − expert cost; no salaries, rent or office expenses: brandOnly). Together (default) = both + full P&L.
+  // Payroll, expenses, cash flow and accounts always use the full data.
+  lzView() { const d = this.state.data, M = this.state.lzMode; if ((M !== true && M !== 'sk') || !d || !this.lzOn() || ['p_staff', 'p_expenses', 'p_cash', 'p_accounts'].includes(this.state.view)) return null;
+    if (M === 'sk') { if (this._skSrc === d && this._skOut) return this._skOut; const P = d.puttur || {};
+      this._skSrc = d; this._skOut = { ...d, orders: (d.orders || []).filter(o => !isLZ(o)), puttur: { ...P, enquiries: (P.enquiries || []).filter(e => !isLZ(e)), brandOnly: true, expenses: [] } }; return this._skOut; }
     if (this._lzSrc === d && this._lzAdsUsed === this._lzAds && this._lzOut) return this._lzOut; const P = d.puttur || {};
     this.lzAdsLoad();
     // Ad spend in LIVEEZE mode = the Liveeze admin's Puttur office ad spend, per sales agent (same row shape as Puttur daily ads: aed × AD_UAE = ₹)
     const ads = (this._lzAds || []).filter(a => a.office === 'Puttur').map(a => ({ id: 'LZAD-' + a.id, date: String(a.date || '').slice(0, 10), staff: a.agent || '', aed: a.currency === 'AED' ? +a.amount || 0 : (+a.amount || 0) / AD_UAE, messages: (+a.leads || 0) + (+a.messages || 0), lz: true, note: [a.platform, a.campaign].filter(Boolean).join(' · ') }));
-    this._lzSrc = d; this._lzAdsUsed = this._lzAds; this._lzOut = { ...d, orders: (d.orders || []).filter(o => o.branch !== 'puttur' || isLZ(o)), puttur: { ...P, enquiries: (P.enquiries || []).filter(isLZ), ads } }; return this._lzOut; }
+    this._lzSrc = d; this._lzAdsUsed = this._lzAds; this._lzOut = { ...d, orders: (d.orders || []).filter(o => o.branch !== 'puttur' || isLZ(o)), puttur: { ...P, enquiries: (P.enquiries || []).filter(isLZ), ads, brandOnly: true, expenses: [] } }; return this._lzOut; }
   lzAdsLoad() { if (typeof window === 'undefined' || !window.SKZLive || !window.SKZLive.liveezeAds) return; const now = Date.now(); if (this._lzAdsAt && now - this._lzAdsAt < 5 * 60e3) return; this._lzAdsAt = now;
     window.SKZLive.liveezeAds().then(rows => { if (Array.isArray(rows)) { this._lzAds = rows; this.setState({ lzAdsTick: Date.now() }); } }).catch(() => { this._lzAdsAt = now - 4 * 60e3; }); }
   renderVals() { const lzd = this.lzView(); let v; if (lzd) { const saved = this.state; this.state = { ...saved, data: lzd }; try { v = this.renderVals0(); } finally { this.state = saved; } return v; } return this.renderVals0(); }
@@ -9171,7 +9177,7 @@ class Component extends V3K {
     { const Z = s.zoom; v.zoomShow = !!(Z && Z.list && Z.list.length); if (v.zoomShow) { const it = Z.list[Z.i] || Z.list[0], zs = [0, 1, 1.5, 2, 3, 4], zi = Math.max(0, zs.indexOf(Z.z)), setZ = z => this.setState(ss => ({ zoom: { ...ss.zoom, z } })), mv = d => this.setState(ss => ({ zoom: { ...ss.zoom, i: (ss.zoom.i + d + ss.zoom.list.length) % ss.zoom.list.length, z: 0 } }));
       v.zoom = { title: it.label || 'Payment screenshot', many: Z.list.length > 1, pos: (Z.i + 1) + ' / ' + Z.list.length, prev: () => mv(-1), next: () => mv(1), pct: Z.z ? Math.round(Z.z * 100) + '%' : 'Fit', inn: () => setZ(zs[Math.min(zs.length - 1, zi + 1)]), out: () => setZ(zs[Math.max(0, zi - 1)]), fit: () => setZ(0), full: () => this.zoomFull(it.src), close: () => this.setState({ zoom: null }), al: Z.z ? 'flex-start' : 'center',
         imgEl: React.createElement('img', { src: it.src, alt: it.label || 'Payment screenshot', onClick: () => setZ(Z.z ? 0 : 2), style: Z.z ? { width: (Z.z * 100) + '%', maxWidth: 'none', height: 'auto', cursor: 'zoom-out', display: 'block', margin: '0 auto', background: '#fff' } : { maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', cursor: 'zoom-in', display: 'block', background: '#fff' } }) }; } }
-    if (Array.isArray(v.putOrderRows) && s.data && u && ['cse', 'manager', 'management'].includes(u.role)) { const byId = new Map((s.data.orders || []).map(o => [o.id, o])); const lzM = !!s.lzMode; v.putOrderRows = v.putOrderRows.filter(r => { const o = r && byId.get(r.id); return !o || o.branch !== 'puttur' || isLZ(o) === lzM; }).map(r => { const o = r && byId.get(r.id); return o && o.branch === 'puttur' ? { ...r, ...this.payRowBits(o), ...(isLZ(o) ? { service: 'LIVEEZE · ' + (o.services || []).join(', '), expert: 'No expert work' } : {}) } : r; }); }
+    if (Array.isArray(v.putOrderRows) && s.data && u && ['cse', 'manager', 'management'].includes(u.role)) { const byId = new Map((s.data.orders || []).map(o => [o.id, o])); const lzM = s.lzMode === true, lzT = s.lzMode !== true && s.lzMode !== 'sk'; v.putOrderRows = v.putOrderRows.filter(r => { const o = r && byId.get(r.id); return !o || o.branch !== 'puttur' || lzT || isLZ(o) === lzM; }).map(r => { const o = r && byId.get(r.id); return o && o.branch === 'puttur' ? { ...r, ...this.payRowBits(o), ...(isLZ(o) ? { service: 'LIVEEZE · ' + (o.services || []).join(', '), expert: 'No expert work' } : {}) } : r; }); }
     if (!v.showApp || !u || u.role !== 'cse' || !s.data) return v;
     const S = this.rjSeen(), all = this.rjItems(), unread = all.filter(n => !S.has(n.key)); if (!all.length) return v;
     const open = !!s.rjAll, shown = open ? all : (unread.length ? unread : all.slice(0, 1));
