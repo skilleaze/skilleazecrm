@@ -6008,7 +6008,7 @@ class HRMix extends Core2 {
     Object.assign(v, { isHrAdmin: true, title: 'HR · ' + (sc === 'all' ? 'Everyone' : sc === 'puttur' ? 'Puttur office' : 'Cloud team'), hr: H });
     return v; }
   hrMissing(p, pfOver) { const pf = pfOver || this.hrAll().find(r => r.kind === 'profile' && r.key === p.key) || {}, docs = (pfOver && pfOver.docs) || (this.hrAll().find(r => r.kind === 'profile' && r.key === p.key) || {}).docs || [], m = [];
-    if (String(pf.legalName || '').trim().split(/\s+/).filter(Boolean).length < 2) m.push('legal name');
+    if (String(pf.legalName || '').replace(/[^\p{L}]/gu, '').length < 2) m.push('legal name');
     if (!pf.dob) m.push('date of birth');
     if (String(pf.phone || '').replace(/\D/g, '').length < 8) m.push('personal number');
     if (!pf.emName || String(pf.emPhone || '').replace(/\D/g, '').length < 8) m.push('emergency contact');
@@ -6444,7 +6444,7 @@ class ComponentBase extends HRMix {
             err: this.state.kycErr || '', hasErr: !!this.state.kycErr, left: miss.length + ' item' + (miss.length === 1 ? '' : 's') + ' left',
             later: () => this.setState({ kycLater: true, kycOpen: false }),
             save: () => { const L = { legalName: val('legalName').trim(), dob: val('dob'), phone: val('phone').trim(), emName: val('emName').trim(), emPhone: val('emPhone').trim() };
-              if (L.legalName.split(/\s+/).filter(Boolean).length < 2) return this.setState({ kycErr: 'Enter your full legal name as on your Aadhaar (first and last name).' });
+              if (L.legalName.replace(/[^\p{L}]/gu, '').length < 2) return this.setState({ kycErr: 'Enter your name exactly as it is on your Aadhaar card.' });
               if (!L.dob) return this.setState({ kycErr: 'Enter your date of birth.' });
               if (L.phone.replace(/\D/g, '').length < 8) return this.setState({ kycErr: 'Enter your personal contact number.' });
               if (!L.emName || L.emPhone.replace(/\D/g, '').length < 8) return this.setState({ kycErr: 'Enter an emergency contact name and number.' });
@@ -7285,7 +7285,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797660911769';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797681004617';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
