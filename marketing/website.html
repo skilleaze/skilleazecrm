@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/marketing/support.js"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/admin-32.png?v=4">
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/admin-16.png?v=4">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/admin-192.png?v=4">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/admin-apple.png?v=4">
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="robots" content="noindex,nofollow">
+<title>Marketing · Website · Skilleaze HQ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&amp;family=Lato:wght@400;700;900&amp;display=swap">
+<script>window.SKP_CONFIG={supabaseUrl:'https://ojshkwpvkzrkiwannqkk.supabase.co',supabaseAnonKey:'sb_publishable_m8RvHOepsDfqbMQxLDH_NA_qfv6Vc5G'};</script>
+<style>
+html,body{margin:0;background:#F4F6FA;font-family:Lato,system-ui,sans-serif;color:#2C3E50;-webkit-font-smoothing:antialiased}
+a{color:#042D7C}a:hover{color:#053BA0}
+*:focus-visible{outline:2px solid #2F5BEA;outline-offset:2px}
+input[type=date]{color-scheme:light}
+[data-m=lbl]{display:none}
+@media (max-width:760px){[data-m=irow]{grid-template-columns:repeat(2,minmax(0,1fr))!important;row-gap:8px!important;padding:12px 0!important}[data-m=irow]>*:first-child{grid-column:1/-1}[data-m=lbl]{display:block!important}}
+@media (max-width:760px){
+[data-m=pad]{padding-left:14px!important;padding-right:14px!important}
+main[data-m=pad]{padding-top:18px!important;gap:20px!important}
+[data-m=stack]{grid-template-columns:minmax(0,1fr)!important}
+[data-m=stats]{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+[data-m=chan]{grid-template-columns:minmax(0,1fr) auto!important;row-gap:8px!important}
+[data-m=chan]>*:nth-child(3){grid-column:1/-1}
+[data-m=tbl]{min-width:0!important}
+[data-m=thead]{display:none!important}
+[data-m=row]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;row-gap:4px!important;padding:12px 0!important}
+[data-m=row]>*:last-child{grid-column:1/-1}
+[data-m=map]{border-radius:12px!important}
+h2{font-size:24px!important}
+h1{font-size:28px!important}
+header img{height:24px!important}
+section{min-width:0}
+input[type=date]{min-width:0;max-width:100%}
+}
+@media (max-width:420px){[data-m=stats]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}[data-m=row]{grid-template-columns:minmax(0,1fr)!important}}
+[data-m=nav] button{transition:background .15s,color .15s}
+[data-m=nav] button:hover{background:rgba(255,255,255,.08)!important;color:#FFFFFF!important}
+[data-m=nav]::-webkit-scrollbar{display:none}
+@media (max-width:900px){
+[data-m=shell]{grid-template-columns:minmax(0,1fr)!important;background:#F4F6FA!important}
+[data-m=side]{height:auto!important;padding:10px 12px!important;gap:10px!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand foot" "nav nav"}
+[data-m=brand]{grid-area:brand;padding:0!important}
+[data-m=sidefoot]{grid-area:foot;flex-direction:row!important;margin:0!important;padding:0!important;align-items:center}
+[data-m=sidefoot]>div{display:none!important}
+[data-m=sidefoot] button{padding:8px 12px!important}
+[data-m=nav]{grid-area:nav;flex-direction:row!important;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}
+[data-m=nav] button{width:auto!important;padding:9px 12px!important;flex-shrink:0}
+[data-m=navlbl]{display:none!important}
+[data-m=top]{position:static!important}
+}
+@keyframes skpulse{0%{r:3;opacity:.9}70%{r:13;opacity:0}100%{r:13;opacity:0}}
+</style>
+</helmet>
+
+<sc-if value="{{ showLogin }}" hint-placeholder-val="{{ true }}">
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box">
+<form onSubmit="{{ login }}" style="width:100%;max-width:400px;background:#FFFFFF;border:1px solid #E3E4E8;border-radius:24px;padding:32px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px;box-shadow:0 20px 60px rgba(4,45,124,.08)">
+<img src="/marketing/wordmark-blue.png" onerror="this.onerror=null;this.src='https://www.skilleaze.com/assets/wordmark-blue.png'" alt="Skilleaze" width="110" height="34" style="height:34px;width:auto;align-self:flex-start">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-family:'Cormorant Garamond',serif;font-weight:700;font-size:34px;color:#042D7C;line-height:1.05">Website admin</h1>
+<div style="font-size:14px;color:#5B6B7F">skilleaze.com visitors, enquiries and marketing tags.</div>
+</div>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:#2C3E50">Username
+<input value="{{ user }}" onInput="{{ setUser }}" autocomplete="username" style="font:inherit;font-size:15px;font-weight:400;padding:13px 14px;border:1px solid #D5DAE3;border-radius:12px;background:#FFFFFF;color:#2C3E50;outline:none">
+</label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:#2C3E50">Password
+<input type="password" value="{{ pass }}" onInput="{{ setPass }}" autocomplete="current-password" style="font:inherit;font-size:15px;font-weight:400;padding:13px 14px;border:1px solid #D5DAE3;border-radius:12px;background:#FFFFFF;color:#2C3E50;outline:none">
+</label>
+<sc-if value="{{ err }}"><div style="font-size:13px;color:#B42318;background:#FEF3F2;border-radius:10px;padding:10px 12px">{{ err }}</div></sc-if>
+<button type="submit" style="background:#042D7C;color:#FFFFFF;border:none;border-radius:12px;padding:14px 18px;font:inherit;font-weight:900;font-size:15px;cursor:pointer;text-align:left" style-hover="background:#053BA0">{{ loginLabel }}</button>
+</form>
+</div>
+</sc-if>
+
+<sc-if value="{{ showDash }}">
+<div data-m="shell" style="min-height:100vh;display:grid;grid-template-columns:252px minmax(0,1fr);background:linear-gradient(90deg,#042D7C 252px,#F4F6FA 252px)">
+
+<aside data-m="side" style="position:sticky;top:0;height:100vh;box-sizing:border-box;background:#042D7C;color:#FFFFFF;display:flex;flex-direction:column;padding:22px 14px;gap:22px;z-index:30">
+<div data-m="brand" style="display:flex;align-items:center;gap:12px;padding:0 10px">
+<img src="/marketing/logo-blue.png" onerror="this.style.display='none'" alt="" width="36" height="36" style="width:36px;height:36px;border-radius:50%;background:#FFFFFF;padding:3px;box-sizing:border-box;object-fit:contain">
+<div style="display:flex;flex-direction:column;line-height:1.15"><span style="font-family:'Cormorant Garamond',serif;font-weight:700;font-size:22px">Skilleaze</span><span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:rgba(255,255,255,.6);text-transform:uppercase">Website admin</span></div>
+</div>
+<nav data-m="nav" style="display:flex;flex-direction:column;gap:2px">
+<div data-m="navlbl" style="font-size:11px;font-weight:900;letter-spacing:.14em;color:rgba(255,255,255,.45);text-transform:uppercase;padding:0 12px 8px">Menu</div>
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="8">
+<button onClick="{{ n.go }}" style="{{ n.style }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="{{ n.d }}"></path></svg><span style="flex:1;text-align:left;white-space:nowrap">{{ n.label }}</span><sc-if value="{{ n.hasBadge }}"><span style="background:#1E8F6A;color:#FFFFFF;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:900">{{ n.badge }}</span></sc-if></button>
+</sc-for>
+</nav>
+<div data-m="sidefoot" style="margin-top:auto;display:flex;flex-direction:column;gap:10px;padding:0 6px">
+<div style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border-radius:14px;padding:12px 14px;font-size:13px;font-weight:700"><span style="width:8px;height:8px;border-radius:50%;background:#3DD39A;box-shadow:0 0 0 4px rgba(61,211,154,.2)"></span>{{ liveText }}</div>
+<button onClick="{{ logout }}" style="border:1px solid rgba(255,255,255,.22);background:transparent;color:#FFFFFF;border-radius:12px;padding:11px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-align:left" style-hover="background:rgba(255,255,255,.08)">← Back to HQ</button>
+</div>
+</aside>
+
+<div style="min-width:0;display:flex;flex-direction:column">
+<header data-m="top" style="position:sticky;top:0;z-index:20;background:rgba(244,246,250,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #E3E4E8">
+<div data-m="pad" style="max-width:1240px;margin:0 auto;padding:16px 32px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+<div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+<h1 style="margin:0;font-family:'Cormorant Garamond',serif;font-weight:700;font-size:30px;line-height:1.1;color:#042D7C">{{ pageTitle }}</h1>
+<span style="font-size:13px;color:#5B6B7F">{{ pageSub }}</span>
+</div>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+<div style="display:flex;background:#FFFFFF;border:1px solid #E3E4E8;border-radius:999px;padding:3px;gap:2px">
+<sc-for list="{{ ranges }}" as="r" hint-placeholder-count="4">
+<button onClick="{{ r.pick }}" style="border:none;background:{{ r.bg }};color:{{ r.fg }};border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">{{ r.label }}</button>
+</sc-for>
+</div>
+<div style="display:flex;align-items:center;gap:6px;background:#FFFFFF;border:1px solid #E3E4E8;border-radius:999px;padding:3px 10px">
+<input type="date" value="{{ from }}" onChange="{{ setFrom }}" style="font:inherit;font-size:13px;padding:5px 2px;border:none;background:transparent;color:#2C3E50">
+<span style="font-size:13px;color:#8A96A8">→</span>
+<input type="date" value="{{ to }}" onChange="{{ setTo }}" style="font:inherit;font-size:13px;padding:5px 2px;border:none;background:transparent;color:#2C3E50">
+</div>
+<button onClick="{{ refresh }}" style="border:none;background:#042D7C;color:#FFFFFF;border-radius:999px;padding:10px 18px;font:inherit;font-size:13px;font-weight:900;cursor:pointer" style-hover="background:#053BA0">{{ refreshLabel }}</button>
+</div>
+</div>
+</header>
+
+<main data-m="pad" style="width:100%;max-width:1240px;margin:0 auto;padding:28px 32px 72px;display:flex;flex-direction:column;gap:24px;box-sizing:border-box">
+
+<sc-if value="{{ err }}"><div style="font-size:14px;color:#B42318;background:#FEF3F2;border:1px solid #FECDCA;border-radius:14px;padding:14px 16px">{{ err }}</div></sc-if>
+<sc-if value="{{ insErr }}"><div style="font-size:14px;color:#B42318;background:#FEF3F2;border:1px solid #FECDCA;border-radius:14px;padding:12px 16px">{{ insErr }}</div></sc-if>
+
+<sc-if value="{{ showKpis }}">
+<div data-m="stats" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px">
+<sc-for list="{{ kpiCards }}" as="k" hint-placeholder-count="8">
+<div style="background:#FFFFFF;border:1px solid #E3E4E8;border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:6px;min-width:0;box-shadow:0 1px 2px rgba(4,45,124,.04)">
+<span style="font-size:12px;font-weight:900;letter-spacing:.06em;color:#5B6B7F;text-transform:uppercase">{{ k.label }}</span>
+<span style="font-size:30px;font-weight:900;color:#042D7C;line-height:1.1;letter-spacing:-.01em">{{ k.value }}</span>
+<span style="font-size:12px;color:#8A96A8">{{ k.sub }}</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ pg.overview }}">
+<div style="background:#FFFFFF;border:1px solid #E3E4E8;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap">
+<h3 style="margin:0;font-size:16px;font-weight:900;color:#2C3E50">Daily visitors and WhatsApp enquiries</h3>
+<div style="display:flex;gap:14px;font-size:12px;color:#5B6B7F"><span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:#B9C8F5"></span>Visitors</span><span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:#1E8F6A"></span>WhatsApp</span></div>
+</div>
+<div style="height:220px;display:flex;align-items:flex-end;gap:3px;border-bottom:1px solid #E3E4E8;overflow-x:auto">
+<sc-for list="{{ daily }}" as="d" hint-placeholder-count="14">
+<div title="{{ d.tip }}" style="flex:1 0 8px;min-width:8px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:2px">
+<div style="height:{{ d.ph }};background:#1E8F6A;border-radius:3px 3px 0 0"></div>
+<div style="height:{{ d.vh }};background:#B9C8F5;border-radius:3px 3px 0 0"></div>
+</div>
+</sc-for>
+</div>
+<div style="display:flex;justify-content:space-between;font-size:11px;color:#8A96A8"><span>{{ from }}</span><span>{{ to }}</span></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showMap }}">
+<div style="background:#FFFFFF;border:1px solid #E3E4E8;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+<h3 style="margin:0;font-size:16px;font-weight:900;color:#2C3E50">Visitors around the world</h3>
+<span style="display:inline-flex;align-items:center;gap:8px;background:#E7F6EF;color:#14684D;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:900"><span style="width:8px;height:8px;border-radius:50%;background:#1E8F6A;box-shadow:0 0 0 4px rgba(30,143,106,.18)"></span>{{ liveText }}</span>
+</div>
+<div style="display:flex;gap:14px;font-size:12px;color:#5B6B7F;flex-wrap:wrap"><span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#2F5BEA;opacity:.55"></span>In period</span><span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#1E8F6A"></span>Live (last 5 min)</span></div>
+</div>
+<div data-m="stack" style="display:grid;grid-template-columns:minmax(0,3fr) minmax(220px,1fr);gap:20px;align-items:start">
+<div data-m="map" style="position:relative;width:100%;aspect-ratio:2/1;background:#F4F7FC;border-radius:16px;overflow:hidden;min-width:0">
+<div ref="{{ mapRef }}" style="position:absolute;inset:0"></div>
+<sc-if value="{{ mapMsg }}"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:#8A96A8;padding:16px;text-align:center">{{ mapMsg }}</div></sc-if>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+<div style="font-size:12px;font-weight:900;letter-spacing:.1em;color:#8A96A8">TOP COUNTRIES</div>
+<sc-if value="{{ noCountries }}"><div style="font-size:13px;color:#8A96A8">No location data yet.</div></sc-if>
+<sc-for list="{{ countries }}" as="c" hint-placeholder-count="6">
+<div style="display:flex;flex-direction:column;gap:5px">
+<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.label }}</span><strong style="color:#042D7C">{{ c.n }}</strong></div>
+<div style="height:6px;background:#EEF1F5;border-radius:999px;overflow:hidden"><div style="height:100%;width:{{ c.pct }};background:#2F5BEA;border-radius:999px"></div></div>
+</div>
+</sc-for>
+<sc-if value="{{ hasLive }}">
+<div style="font-size:12px;font-weight:900;letter-spacing:.1em;color:#8A96A8;margin-top:8px">LIVE NOW</div>
+<sc-for list="{{ live }}" as="v" hint-placeholder-count="3">
+<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ v.label }}</span><span style="color:#14684D;font-weight:900">{{ v.n }}</span></div>
+</sc-for>
+</sc-if>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showChips }}">
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#FFFFFF;border:1px solid #E3E4E8;border-radius:16px;padding:12px 14px"><span style="font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#5B6B7F;margin-right:4px">Channel</span>
+<sc-for list="{{ insChips }}" as="c" hint-placeholder-count="6"><button onClick="{{ c.pick }}" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }};border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">{{ c.label }}</button></sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ pg.google }}">
+<div style="background:linear-gradient(135deg,#042D7C,#0A4BC2);color:#FFFFFF;border-radius:20px;padding:24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+<div style="display:flex;flex-direction:column;gap:6px;max-width:620px"><h3 style="margin:0;font-size:17px;font-weight:900">Organic Google keywords</h3><div style="font-size:13px;line-height:1.5;color:rgba(255,255,255,.8)">Pulled from Google Search Console. Data runs 2–3 days behind.</div></div>
+<button onClick="{{ loadGsc }}" style="background:#FFFFFF;color:#042D7C;border:none;border-radius:999px;padding:11px 20px;font:inherit;font-size:14px;font-weight:900;cursor:pointer" style-hover="background:#EEF3FF">{{ gscLabel }}</button>
+</div>
+<sc-if value="{{ hasGscMsg }}"><div style="font-size:13px;color:#9A6100;background:#FFF6E5;border-radius:12px;padding:10px 14px">{{ gscMsg }}</div></sc-if>
+</sc-if>
+
+<sc-for list="{{ insTables }}" as="t" hint-placeholder-count="3">
+<div style="background:#FFFFFF;border:1px solid #E3E4E8;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px;min-width:0">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3 style="margin:0;font-size:16px;font-weight:900;color:#2C3E50">{{ t.title }}</h3><span style="font-size:12px;color:#5B6B7F">{{ t.note }}</span></div>
+<sc-if value="{{ t.empty }}"><div style="font-size:13px;color:#8A96A8;line-height:1.5">{{ t.emptyText }}</div></sc-if>
+<sc-if value="{{ t.has }}"><div style="display:flex;flex-direction:column">
+<div data-m="thead" style="display:grid;grid-template-columns:{{ t.grid }};gap:12px;padding:8px 0;font-size:11px;font-weight:900;letter-spacing:.06em;color:#8A96A8;text-transform:uppercase;border-bottom:1px solid #EEF1F5"><sc-for list="{{ t.cols }}" as="h" hint-placeholder-count="5"><span>{{ h.l }}</span></sc-for></div>
+<sc-for list="{{ t.rows }}" as="r" hint-placeholder-count="5"><div data-m="irow" style="display:grid;grid-template-columns:{{ t.grid }};gap:12px;padding:11px 0;font-size:13px;border-bottom:1px solid #EEF1F5;align-items:center"><sc-for list="{{ r.c }}" as="c" hint-placeholder-count="5"><span style="min-width:0;display:flex;flex-direction:column;gap:2px"><span data-m="lbl" style="font-size:10px;font-weight:900;color:#8A96A8;text-transform:uppercase;letter-spacing:.05em">{{ c.l }}</span><span style="{{ c.vs }}">{{ c.v }}</span></span></sc-for></div></sc-for>
+</div></sc-if>
+</div>
+</sc-for>
+
+<sc-if value="{{ pg.visitors }}">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px">
+<sc-for list="{{ insGroups }}" as="g" hint-placeholder-count="6"><div style="background:#FFFFFF;border:1px solid #E3E4E8;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:12px;min-width:0"><h3 style="margin:0;font-size:16px;font-weight:900;color:#2C3E50">{{ g.title }}</h3><sc-if value="{{ g.empty }}"><div style="font-size:13px;color:#8A96A8">No data yet.</div></sc-if>
+<sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="4"><div style="display:flex;flex-direction:column;gap:4px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span style="min-width:0;overflow-wrap:anywhere">{{ r.label }}</span><span style="font-weight:900;white-space:nowrap">{{ r.n }}</span></div><div style="height:6px;background:#EEF1F5;border-radius:999px;overflow:hidden"><div style="height:100%;width:{{ r.pct }};background:#2F5BEA;border-radius:999px"></div></div></div></sc-for></div></sc-for>
+</div>
+<div style="background:#FFFFFF;border:1px solid #E3E4E8;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px;min-width:0">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3 style="margin:0;font-size:16px;font-weight:900;color:#2C3E50">When people visit</h3><span style="font-size:12px;color:#5B6B7F">India time · darker = busier</span></div>
+<div style="overflow-x:auto"><div style="min-width:560px;display:flex;flex-direction:column;gap:3px">
+<div style="display:grid;grid-template-columns:40px repeat(24,minmax(0,1fr));gap:3px;font-size:10px;color:#8A96A8"><span></span><sc-for list="{{ insHourLabels }}" as="h" hint-placeholder-count="24"><span style="text-align:center">{{ h.l }}</span></sc-for></div>
+<sc-for list="{{ insHeat }}" as="w" hint-placeholder-count="7"><div style="display:grid;grid-template-columns:40px repeat(24,minmax(0,1fr));gap:3px;align-items:center"><span style="font-size:11px;font-weight:700;color:#5B6B7F">{{ w.day }}</span><sc-for list="{{ w.cells }}" as="c" hint-placeholder-count="24"><span title="{{ c.tip }}" style="height:18px;border-radius:4px;background:{{ c.bg }}"></span></sc-for></div></sc-for>
+</div></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ pg.sessions }}">
+<div style="background:#FFFFFF;border:1px solid #E3E4E8;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+<div style="display:flex;flex-direction:column;gap:4px;max-width:640px"><h3 style="margin:0;font-size:16px;font-weight:900;color:#2C3E50">Screen recordings</h3><div style="font-size:13px;color:#5B6B7F;line-height:1.5">In Clarity: Recordings → Filters → Custom tags → <strong>sk_sid</strong>, then paste a session ID from a card.</div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><a href="{{ clarityUrl }}" target="_blank" rel="noopener" style="display:inline-flex;white-space:nowrap;background:#042D7C;color:#FFFFFF;border-radius:999px;padding:10px 16px;font-size:13px;font-weight:900;text-decoration:none">Watch recordings ↗</a><a href="{{ heatmapUrl }}" target="_blank" rel="noopener" style="display:inline-flex;white-space:nowrap;background:#FFFFFF;color:#042D7C;border:1px solid #C9D3E8;border-radius:999px;padding:9px 14px;font-size:13px;font-weight:900;text-decoration:none">Heatmaps ↗</a></div>
+</div>
+</div>
+<sc-if value="{{ noInsSessions }}"><div style="font-size:13px;color:#8A96A8;background:#FFFFFF;border:1px solid #E3E4E8;border-radius:16px;padding:16px">No sessions in this period yet.</div></sc-if>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px">
+<sc-for list="{{ insSessions }}" as="v" hint-placeholder-count="4"><div style="border:1px solid #E3E4E8;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:7px;min-width:0;background:#FFFFFF">
+<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#5B6B7F"><span>{{ v.when }}</span><span style="background:#EEF3FF;color:#042D7C;border-radius:999px;padding:2px 8px;font-weight:900">{{ v.tag }}</span></div>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:15px;font-weight:900;color:#2C3E50">{{ v.where }}</span><span title="{{ v.qwhy }}" style="background:{{ v.qbg }};color:{{ v.qfg }};border-radius:999px;padding:2px 8px;font-size:11px;font-weight:900">{{ v.q }}</span></div>
+<div style="font-size:12px;color:#5B6B7F">{{ v.who }}</div>
+<div style="font-size:13px;color:#042D7C;font-weight:700">{{ v.src }}</div>
+<div style="font-size:12px;color:#2C3E50">{{ v.stats }}</div>
+<sc-if value="{{ v.hasActs }}"><div style="font-size:12px;font-weight:900;color:#14684D">Key action: {{ v.acts }}</div></sc-if>
+<div style="font-size:12px;color:#5B6B7F;overflow-wrap:anywhere;line-height:1.5">{{ v.journey }}</div>
+<div style="font-size:11px;color:#8A96A8;overflow-wrap:anywhere;user-select:all;border-top:1px solid #EEF1F5;padding-top:8px">Session ID: {{ v.sid }}</div>
+</div></sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ pg.activity }}">
+<div style="background:#FFFFFF;border:1px solid #E3E4E8;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px;min-width:0">
+<sc-if value="{{ noEvents }}"><div style="font-size:13px;color:#8A96A8">No activity in this period.</div></sc-if>
+<div style="overflow-x:auto">
+<div data-m="tbl" style="min-width:640px;display:flex;flex-direction:column">
+<div data-m="thead" style="display:grid;grid-template-columns:150px 140px minmax(0,1fr) 140px 90px;gap:12px;padding:8px 0;font-size:11px;font-weight:900;letter-spacing:.06em;color:#8A96A8;text-transform:uppercase;border-bottom:1px solid #EEF1F5"><span>When</span><span>Event</span><span>Page</span><span>Source</span><span>Device</span></div>
+<sc-for list="{{ events }}" as="e" hint-placeholder-count="6">
+<div data-m="row" style="display:grid;grid-template-columns:150px 140px minmax(0,1fr) 140px 90px;gap:12px;padding:11px 0;font-size:13px;border-bottom:1px solid #EEF1F5;align-items:center">
+<span style="color:#5B6B7F">{{ e.date }}</span>
+<span><span style="background:#EEF3FF;color:#042D7C;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:900">{{ e.ev }}</span></span>
+<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ e.path }}</span>
+<span style="color:#5B6B7F;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ e.source }}</span>
+<span style="color:#5B6B7F">{{ e.dev }}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ pg.tracking }}">
+<div style="background:#FFFFFF;border:1px solid #E3E4E8;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap">
+<h3 style="margin:0;font-size:16px;font-weight:900;color:#2C3E50">Marketing tags</h3>
+<span style="font-size:12px;color:#5B6B7F">{{ tagNote }}</span>
+</div>
+<div style="display:flex;flex-direction:column">
+<sc-for list="{{ channels }}" as="c" hint-placeholder-count="2">
+<div data-m="chan" style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1.2fr);gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid #EEF1F5">
+<div style="display:flex;flex-direction:column;gap:3px;min-width:0"><span style="font-size:15px;font-weight:900;color:#2C3E50">{{ c.name }}</span><span style="font-size:12px;color:#8A96A8;word-break:break-all">{{ c.id }}</span></div>
+<div><span style="display:inline-flex;align-items:center;gap:6px;background:{{ c.bg }};color:{{ c.fg }};border-radius:999px;padding:6px 12px;font-size:12px;font-weight:900"><span style="width:7px;height:7px;border-radius:50%;background:{{ c.fg }}"></span>{{ c.status }}</span></div>
+<div style="font-size:13px;color:#5B6B7F;line-height:1.45;min-width:0;word-break:break-word">{{ c.detail }}</div>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+</main>
+</div>
+</div>
+</sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const CH=[
+ {k:'ga',name:'Google Analytics 4',id:'G-B6NCT8M3FH'},
+ {k:'clarity',name:'Microsoft Clarity',id:'tk0tiom1u6'}];
+const SITE='web',CLARITY='tk0tiom1u6',ACT='WhatsApp, free CV, call, email';
+const KIND={ats:'ATS CV',europass:'Europass CV',cover:'Cover letter',sub:'Tailor subscription'};
+const EVN={free_cv:'Free CV click',call:'Phone call',email:'Email',social:'Social link',page_view:'Page view',checkout:'Checkout',purchase:'Purchase',whatsapp:'WhatsApp',download:'Download',signin:'Sign in',ats_check:'ATS check'};
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return iso(d);};
+const nf=n=>Number(n||0).toLocaleString('en-IN');
+const when=t=>{if(!t)return '';const d=new Date(t);return d.toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});};
+const rel=t=>{if(!t)return 'never';const s=(Date.now()-new Date(t))/1000;if(s<90)return 'just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';return Math.round(s/86400)+' d ago';};
+const money=(c,v)=>{try{return new Intl.NumberFormat('en',{style:'currency',currency:c||'USD',maximumFractionDigits:2}).format(v||0);}catch(e){return (c||'')+' '+(v||0);}};
+class Component extends DCLogic {
+  state={page:'overview',user:'',pass:'',err:'',busy:false,authed:false,data:null,range:30,from:ago(29),to:iso(new Date())};
+  componentWillUnmount(){clearInterval(this._lt);}
+  libs(){if(this._libs)return this._libs;const add=u=>new Promise((r,j)=>{const x=document.createElement('script');x.src=u;x.onload=r;x.onerror=j;document.head.appendChild(x);});
+    this._libs=add('https://cdn.jsdelivr.net/npm/d3-array@3').then(()=>add('https://cdn.jsdelivr.net/npm/d3-geo@3')).then(()=>add('https://cdn.jsdelivr.net/npm/topojson-client@3')).then(()=>fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')).then(r=>r.json()).then(w=>{this._world=w;});return this._libs;}
+  async loadGeo(){if(!this.cred)return;try{const g=await this.rpc('sk_admin_geo',{p_user:this.cred.u,p_pass:this.cred.p,p_from:this.state.from,p_to:this.state.to});this.setState({geo:g,geoErr:''},()=>this.drawMap());}catch(x){this.setState({geoErr:/setup needed/i.test(x.message)?'Map setup needed: run website-admin.sql in Supabase → SQL Editor.':x.message});}}
+  async drawMap(){const el=this.mapEl;if(!el)return;try{await this.libs();}catch(e){this.setState({geoErr:'Could not load the world map. Check your connection.'});return;}const d3=window.d3,tj=window.topojson;if(!d3||!tj||!this._world)return;
+    const W=1000,H=500,pr=d3.geoEqualEarth().fitExtent([[12,12],[W-12,H-12]],{type:'Sphere'}),pa=d3.geoPath(pr);const land=tj.feature(this._world,this._world.objects.countries);
+    const g=this.state.geo||{},pts=g.points||[],lv=g.live||[],mx=Math.max(1,...pts.map(p=>p.n));const K=el.clientWidth&&el.clientWidth<640?Math.min(2.4,640/el.clientWidth):1;const esc=v=>String(v||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+    let h='<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" style="display:block"><path d="'+pa({type:'Sphere'})+'" fill="#F4F7FC"/><path d="'+pa(land)+'" fill="#DCE3EF" stroke="#FFFFFF" stroke-width="0.6"/>';
+    pts.forEach(p=>{const c=pr([+p.lon,+p.lat]);if(!c)return;const r=((3+Math.sqrt(p.n/mx)*9)*K).toFixed(1);const tp=esc([p.city,p.country].filter(Boolean).join(', ')||'Unknown')+' · '+p.n+' visitor'+(p.n==1?'':'s');h+='<circle data-tip="'+tp+'" cx="'+c[0].toFixed(1)+'" cy="'+c[1].toFixed(1)+'" r="'+r+'" fill="#2F5BEA" fill-opacity=".45" stroke="#2F5BEA" stroke-opacity=".7" stroke-width="1"><title>'+esc([p.city,p.country].filter(Boolean).join(', '))+' · '+p.n+' visitor'+(p.n==1?'':'s')+'</title></circle>';});
+    lv.forEach(p=>{const c=pr([+p.lon,+p.lat]);if(!c)return;const x=c[0].toFixed(1),y=c[1].toFixed(1);const tl='Live: '+esc([p.city,p.country].filter(Boolean).join(', ')||'Unknown')+' · '+p.n+' now';h+='<circle cx="'+x+'" cy="'+y+'" r="'+(3*K).toFixed(1)+'" fill="#1E8F6A" style="animation:skpulse 1.8s ease-out infinite"/><circle data-tip="'+tl+'" cx="'+x+'" cy="'+y+'" r="'+(4.5*K).toFixed(1)+'" fill="#1E8F6A" stroke="#FFFFFF" stroke-width="1.5"><title>Live: '+esc([p.city,p.country].filter(Boolean).join(', '))+' · '+p.n+' now'+(p.path?' · '+esc(p.path):'')+'</title></circle>';});
+    el.innerHTML=h+'</svg><div data-maptip style="position:absolute;display:none;pointer-events:none;background:#0B1A3A;color:#FFFFFF;font-size:12px;font-weight:700;padding:6px 10px;border-radius:10px;white-space:nowrap;transform:translate(-50%,-130%);box-shadow:0 6px 20px rgba(0,0,0,.2)"></div>';const tip=el.querySelector('[data-maptip]');const show=ev=>{const c=ev.target.closest&&ev.target.closest('[data-tip]');if(!c){tip.style.display='none';return;}const b=el.getBoundingClientRect(),cb=c.getBoundingClientRect();tip.textContent=c.getAttribute('data-tip');tip.style.left=Math.min(b.width-60,Math.max(60,cb.left-b.left+cb.width/2))+'px';tip.style.top=(cb.top-b.top)+'px';tip.style.display='block';};el.onclick=show;el.onmousemove=show;el.onmouseleave=()=>{tip.style.display='none';};if(!this._mapRs){this._mapRs=1;let t;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>this.drawMap(),250);});}}
+  componentDidMount(){this._lt=setInterval(()=>{if(this.cred&&document.visibilityState==='visible')this.loadGeo();},30000);this.cred={u:'hq',p:''};this.setState({authed:true},()=>this.load());}
+  hq(){let L=null;try{L=window.parent&&window.parent!==window&&window.parent.SKZLive;}catch(e){}if(!L||!L.siteStats)throw new Error('Open this page from Skilleaze HQ → Marketing.');return L;}
+  async rpc(fn,body){const b={...(body||{})};delete b.p_user;delete b.p_pass;let j=null;try{j=await this.hq().siteStats(fn,b);}catch(x){const m=x.message||'Request failed';if(/sk_admin|cvb_admin|function .* does not exist|Could not find the function/i.test(m))throw new Error('Database setup needed: run website-admin.sql in Supabase → SQL Editor.');throw new Error(m);}return j;}
+  async login(e){e&&e.preventDefault&&e.preventDefault();const u=this.state.user.trim(),p=this.state.pass;if(!u||!p){this.setState({err:'Enter your username and password.'});return;}
+    this.setState({busy:true,err:''});try{const ok=await this.rpc('cvb_admin_login',{p_user:u,p_pass:p});if(!ok){this.setState({busy:false,err:'Wrong username or password.'});return;}this.cred={u,p};window.SKNotify&&SKNotify.start(this.cred);try{sessionStorage.setItem('sk_site_admin',JSON.stringify(this.cred));}catch(x){}this.setState({authed:true,busy:false,pass:''},()=>this.load());}catch(x){this.setState({busy:false,err:x.message});}}
+  async load(){if(!this.cred)return;this.setState({busy:true,err:''});try{const d=await this.rpc('sk_admin_stats',{p_user:this.cred.u,p_pass:this.cred.p,p_from:this.state.from,p_to:this.state.to});this.setState({data:d,busy:false});this.loadGeo();this.loadIns();}catch(x){if(/Wrong username/i.test(x.message)){this.logout();return;}this.setState({busy:false,err:x.message});}}
+
+  async loadIns(){if(!this.cred)return;try{const d=await this.rpc('sk_insights',{p_user:this.cred.u,p_pass:this.cred.p,p_site:SITE,p_from:this.state.from,p_to:this.state.to});this.setState({ins:d,insErr:''});}catch(x){this.setState({insErr:/setup needed|sk_insights|does not exist|Could not find/i.test(x.message)?'Insights setup needed: run admin-insights.sql in Supabase → SQL Editor.':x.message});}}
+  async loadGsc(){if(!this.cred)return;this.setState({gscBusy:true,gscErr:''});try{let j={},bad='';try{j=await this.hq().siteStats('gsc',{site:SITE,from:this.state.from,to:this.state.to})||{};}catch(x){bad=x.message||'Request failed';}const r={ok:!bad,status:bad};if(bad)j={error:bad};if(j.setup){this.setState({gscBusy:false,gscErr:'Search Console is not connected yet. Follow “Connect Google Search Console” in the README (one time).'});return;}if(!r.ok||j.error)throw new Error(j.error||('Error '+r.status));this.setState({gsc:j,gscBusy:false});}catch(x){this.setState({gscBusy:false,gscErr:/Failed to fetch|404|not found/i.test(x.message)?'Search Console is not connected yet. Deploy the gsc-insights function (see README).':x.message});}}
+  insVals(){const s=this.state,I=s.ins||{},K=I.kpi||{},S=K.sessions||0,cur=s.insCh||'All';
+    const fmt=v=>{v=Math.round(+v||0);if(v<60)return v+'s';return Math.floor(v/60)+'m '+String(v%60).padStart(2,'0')+'s';};const pc=(a,b)=>b?((a||0)/b*100).toFixed(1)+'%':'—';
+    const Q=I.quality||{},QS=Q.split||[],qn=k=>QS.filter(x=>x.k===k).reduce((a,x)=>a+(+x.n||0),0),botN=qn('Bot'),susN=qn('Suspicious'),realN=qn('Real'),allN=botN+susN+realN;
+    const insKpis=[{label:'Real visitors',value:nf(realN),sub:pc(realN,allN)+' of all traffic'},{label:'Suspicious',value:nf(susN),sub:'Kept in numbers, flagged'},{label:'Bots removed',value:nf(botN),sub:pc(botN,allN)+' of all traffic'},{label:'Sessions',value:nf(S),sub:nf(K.users)+' users · bots excluded'},{label:'New users',value:nf(K.new_users),sub:pc(K.new_users,K.users)+' of users'},
+      {label:'Engagement rate',value:pc(K.engaged,S),sub:nf(K.engaged)+' engaged sessions'},{label:'Bounce rate',value:S?pc(S-(K.engaged||0),S):'—',sub:'Left without engaging'},
+      {label:'Avg engagement time',value:fmt(S?(K.sec||0)/S:0),sub:'Active time per session'},{label:'Pages per session',value:S?((K.pages||0)/S).toFixed(1):'—',sub:nf(K.pages)+' page views'},
+      {label:'Key actions',value:nf(K.conv),sub:ACT},{label:'Conversion rate',value:pc(K.conv_sessions,S),sub:'Sessions with a key action'}];
+    const CHS=['All','Organic search','Organic social','Paid search','Paid social','AI assistants','Direct','Referral','Email','Paid other','Other campaigns'];const have=new Set((I.channels||[]).map(c=>c.ch));
+    const insChips=CHS.filter(c=>c==='All'||have.has(c)).map(c=>{const on=cur===c;return {label:c,pick:()=>this.setState({insCh:c}),bg:on?'#042D7C':'#FFFFFF',fg:on?'#FFFFFF':'#2C3E50',bd:on?'#042D7C':'#E3E4E8'};});
+    const tb=(title,note,cols,grid,rows,emptyText)=>({title,note,grid,cols:cols.map(l=>({l})),empty:!rows.length,has:rows.length>0,emptyText:emptyText||'No data in this period yet.',
+      rows:rows.map(r=>({c:r.map((v,i)=>({l:cols[i],v:v==null||v===''?'—':String(v),vs:i===0?'font-weight:700;color:#2C3E50;overflow-wrap:anywhere':'color:#2C3E50'}))}))});
+    const by=x=>cur==='All'||x.ch===cur;const sfx=cur==='All'?'':' · '+cur;
+    const T=[tb('Traffic by channel','Organic, paid, social, AI and direct',['Channel','Sessions','Users','Engaged','Avg time','Key actions','Conv. rate'],'minmax(0,1.6fr) repeat(6,minmax(0,1fr))',(I.channels||[]).map(c=>[c.ch,nf(c.sessions),nf(c.users),pc(c.engaged,c.sessions),fmt(c.avg_sec),nf(c.conv),pc(c.conv,c.sessions)]))];
+    const pm={};(I.platforms||[]).filter(by).forEach(p=>{const k=p.plat+'|'+p.ch;pm[k]=p;});
+    T.push(tb('Platforms'+sfx,'Google, Instagram, ChatGPT, LinkedIn and more',['Platform','Channel','Sessions','Engaged','Key actions'],'minmax(0,1.4fr) minmax(0,1.2fr) repeat(3,minmax(0,1fr))',Object.values(pm).sort((a,b)=>b.sessions-a.sessions).slice(0,25).map(p=>[p.plat,p.ch,nf(p.sessions),pc(p.engaged,p.sessions),nf(p.conv)])));
+    const lm={};(I.landing||[]).filter(by).forEach(l=>{const o=lm[l.land]||(lm[l.land]={land:l.land,sessions:0,engaged:0,sec:0,conv:0});o.sessions+=+l.sessions;o.engaged+=+l.engaged;o.sec+=+l.sec||0;o.conv+=+l.conv;});
+    T.push(tb('Landing pages'+sfx,'The page each visit started on',['Landing page','Sessions','Engaged','Avg time','Key actions'],'minmax(0,2.4fr) repeat(4,minmax(0,1fr))',Object.values(lm).sort((a,b)=>b.sessions-a.sessions).slice(0,30).map(l=>[l.land,nf(l.sessions),pc(l.engaged,l.sessions),fmt(l.sec/Math.max(1,l.sessions)),nf(l.conv)])));
+    T.push(tb('All pages','Views, active time, scroll depth and exits',['Page','Views','Sessions','Avg time','Scroll','Exits','Key actions'],'minmax(0,2.2fr) repeat(6,minmax(0,1fr))',(I.pages||[]).map(p=>[p.path,nf(p.views),nf(p.sess),fmt(p.avg_sec),p.scroll?p.scroll+'%':'—',nf(p.exits),nf(p.conv)])));
+    T.push(tb('Campaigns (UTM)','utm_campaign · utm_source / utm_medium',['Campaign','Source / medium','Sessions','Engaged','Key actions'],'minmax(0,1.6fr) minmax(0,1.4fr) repeat(3,minmax(0,1fr))',(I.campaigns||[]).map(c=>[c.camp||'(no campaign name)',[c.src,c.med].filter(Boolean).join(' / '),nf(c.sessions),pc(c.engaged,c.sessions),nf(c.conv)]),'No tagged campaigns yet. Add utm_source, utm_medium and utm_campaign to your ad and social links.'));
+    T.unshift(tb('Traffic quality','Real people vs bots. Bots are removed from every other number.',['Type','Why','Sessions','Share'],'minmax(0,1fr) minmax(0,2.4fr) repeat(2,minmax(0,1fr))',QS.map(x=>[x.k,x.why,nf(x.n),pc(x.n,allN)])));
+    T.push(tb('Countries','Where real visitors are from',['Country','Sessions','Engaged','Key actions','Conv. rate'],'minmax(0,1.8fr) repeat(4,minmax(0,1fr))',((I.audience||{}).countries||[]).map(c=>[c.k,nf(c.n),pc(c.engaged,c.n),nf(c.conv),pc(c.conv,c.n)])));
+    T.push(tb('Ad keywords by country','Which keyword brought each visit (from utm_term in ad links)',['Keyword','Source','Country','Sessions','Engaged','Key actions'],'minmax(0,1.8fr) minmax(0,1fr) minmax(0,1.2fr) repeat(3,minmax(0,1fr))',(I.keywords||[]).map(k=>[k.term,k.src,k.country,nf(k.sessions),pc(k.engaged,k.sessions),nf(k.conv)]),'No ad keywords yet. In Google Ads → Settings → Tracking template, use {lpurl}?utm_source=google&utm_medium=cpc&utm_campaign={campaignid}&utm_term={keyword}'));
+    const G=s.gsc;const cn=c=>{try{const m={gbr:'GB',are:'AE',ind:'IN',usa:'US',sau:'SA',qat:'QA',kwt:'KW',omn:'OM',bhr:'BH',can:'CA',aus:'AU',deu:'DE',irl:'IE',nzl:'NZ',sgp:'SG',mys:'MY',pak:'PK',bgd:'BD',lka:'LK',npl:'NP',egy:'EG',jor:'JO',lbn:'LB',phl:'PH',zaf:'ZA',nga:'NG',ken:'KE'};const a=m[String(c).toLowerCase()];return a?new Intl.DisplayNames(['en'],{type:'region'}).of(a):String(c).toUpperCase();}catch(e){return String(c).toUpperCase();}};if(G){const pth=u=>String(u||'').replace(/^https?:\/\/[^/]+/,'')||'/';
+      T.push(tb('Organic Google keywords','Search Console · '+s.from+' to '+s.to,['Keyword','Clicks','Impressions','CTR','Position'],'minmax(0,2.2fr) repeat(4,minmax(0,1fr))',(G.queries||[]).map(r=>[r.keys[0],nf(r.clicks),nf(r.impressions),(r.ctr*100).toFixed(1)+'%',(+r.position).toFixed(1)]),'No search data for this period.'));
+      T.push(tb('Google keywords by country','Search Console · which country searched what',['Keyword','Country','Clicks','Impressions','Position'],'minmax(0,1.8fr) minmax(0,1fr) repeat(3,minmax(0,1fr))',(G.qc||[]).map(r=>[r.keys[0],cn(r.keys[1]),nf(r.clicks),nf(r.impressions),(+r.position).toFixed(1)])));
+      T.push(tb('Google countries','Search Console clicks by country',['Country','Clicks','Impressions','CTR','Position'],'minmax(0,1.8fr) repeat(4,minmax(0,1fr))',(G.countries||[]).map(r=>[cn(r.keys[0]),nf(r.clicks),nf(r.impressions),(r.ctr*100).toFixed(1)+'%',(+r.position).toFixed(1)])));
+      T.push(tb('Keyword → page','Which page ranks for which search',['Keyword','Page','Clicks','Impressions','Position'],'minmax(0,1.6fr) minmax(0,1.8fr) repeat(3,minmax(0,1fr))',(G.qp||[]).map(r=>[r.keys[0],pth(r.keys[1]),nf(r.clicks),nf(r.impressions),(+r.position).toFixed(1)])));
+      T.push(tb('Pages in Google search','Clicks and impressions per page',['Page','Clicks','Impressions','CTR','Position'],'minmax(0,2.2fr) repeat(4,minmax(0,1fr))',(G.pages||[]).map(r=>[pth(r.keys[0]),nf(r.clicks),nf(r.impressions),(r.ctr*100).toFixed(1)+'%',(+r.position).toFixed(1)])));}
+    const A=I.audience||{};const mk=(title,rows)=>{const m=Math.max(1,...rows.map(r=>+r.n));return {title,empty:!rows.length,rows:rows.map(r=>({label:r.k||'Unknown',n:nf(r.n),pct:Math.round(r.n/m*100)+'%'}))};};
+    const insGroups=[mk('New vs returning',A.newret||[]),mk('Devices',A.devices||[]),mk('Browsers and apps',A.browsers||[]),mk('Operating systems',A.os||[]),mk('Screen sizes',A.screens||[]),mk('Languages',A.langs||[]),mk('Cities',A.cities||[])];
+    const HM={};(I.hours||[]).forEach(x=>HM[x.d+'-'+x.h]=+x.n);const hm=Math.max(1,...Object.values(HM));const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const insHeat=DN.map((dn,i)=>({day:dn,cells:Array.from({length:24},(_,h)=>{const n=HM[(i+1)+'-'+h]||0;return {bg:n?'rgba(4,45,124,'+(0.15+0.85*n/hm).toFixed(2)+')':'#F1F3F7',tip:dn+' '+String(h).padStart(2,'0')+':00 · '+n+' session'+(n===1?'':'s')};})}));
+    const insHourLabels=Array.from({length:24},(_,h)=>({l:h%3===0?String(h):''}));
+    const insSessions=(I.sessions||[]).filter(by).slice(0,40).map(x=>({when:when(x.st),where:[x.city,x.country].filter(Boolean).join(', ')||'Unknown location',who:[x.dev,x.br,x.os].filter(Boolean).join(' · '),
+      src:x.ch+' · '+(x.plat||'direct')+(x.term?' · keyword: '+x.term:'')+(x.camp?' · campaign: '+x.camp:''),q:x.quality||'Real',qwhy:x.qreason||'',qbg:x.quality==='Suspicious'?'#FFF6E5':'#E8F7EF',qfg:x.quality==='Suspicious'?'#9A6100':'#14684D',stats:x.pages+' page'+(x.pages==1?'':'s')+' · '+fmt(x.sec)+' active'+(x.depth?' · scrolled '+x.depth+'%':''),acts:x.acts||'',hasActs:!!x.acts,journey:x.journey||x.land||'/',tag:x.isnew==='1'?'New':'Returning',sid:x.sid}));
+    const SEC=t=>/^(Traffic quality|Traffic by channel|Platforms|Campaigns|Ad keywords)/.test(t)?'traffic':/^(Landing pages|All pages)/.test(t)?'pages':/^(Countries)/.test(t)?'visitors':/(Google|Keyword → page)/.test(t)?'google':'other';
+    const insTablesPg=T.filter(t=>SEC(t.title)===(s.page||'overview'));
+    return {insKpis,insChips,insTables:insTablesPg,insGroups,insHeat,insHourLabels,insSessions,noInsSessions:!insSessions.length,insErr:s.insErr||'',
+      insNote:'Bots removed · Engaged = 10+ s active, 2+ pages or a key action',clarityUrl:'https://clarity.microsoft.com/projects/view/'+CLARITY+'/impressions',heatmapUrl:'https://clarity.microsoft.com/projects/view/'+CLARITY+'/heatmaps',
+      gscLabel:s.gscBusy?'Loading…':(s.gsc?'Refresh Google keywords':'Load Google keywords'),loadGsc:()=>this.loadGsc(),gscMsg:s.gscErr||'',hasGscMsg:!!s.gscErr};}
+  logout(){try{window.parent.postMessage({skz:'mkt-close'},location.origin);}catch(e){}return;this.cred=null;window.SKNotify&&SKNotify.stop();try{sessionStorage.removeItem('sk_site_admin');}catch(e){}this.setState({authed:false,data:null,ins:null,gsc:null,pass:'',err:''});}
+  pick(n){const to=iso(new Date()),from=n===1?to:ago(n-1);this.setState({range:n,from,to},()=>this.load());}
+  renderVals(){const s=this.state,d=s.data||{},T=d.totals||{},P=d.payments||{};
+    const paid=P.paid||0,vis=T.visitors||0;
+    const wa=T.whatsapp||0,fc=T.free_cv||0,ce=(T.calls||0)+(T.emails||0);const kpis=[{label:'Visitors',value:nf(vis),sub:nf(T.pageviews)+' page views'},{label:'WhatsApp enquiries',value:nf(wa),sub:vis?((wa/vis*100).toFixed(1)+'% of visitors'):'—'},{label:'Free CV clicks',value:nf(fc),sub:'Sent to cvbuilder.skilleaze.com'},{label:'Calls and emails',value:nf(ce),sub:nf(T.calls||0)+' calls · '+nf(T.emails||0)+' emails'},{label:'Enquiry rate',value:vis?(((wa+fc+ce)/vis*100).toFixed(1)+'%'):'—',sub:'Any enquiry ÷ visitors'},{label:'Pages per visitor',value:vis?(T.pageviews/vis).toFixed(1):'—',sub:'Average'},{label:'Social clicks',value:nf(T.social||0),sub:'Instagram, LinkedIn, Facebook'},{label:'Blog views',value:nf(T.blog||0),sub:'Page views on /blog'}];
+    const days=d.daily||[];const mx=Math.max(1,...days.map(x=>x.visitors||0));const pm=Math.max(1,...days.map(x=>x.paid||0));
+    const daily=days.map(x=>({vh:Math.round((x.visitors||0)/mx*100*0.8)+'%',ph:(x.paid?Math.max(4,Math.round(x.paid/pm*18)):0)+'%',tip:x.d+' · '+(x.visitors||0)+' visitors · '+(x.paid||0)+' WhatsApp'}));
+    const rev=(P.revenue||[]).map(r=>({total:money(r.cur,r.total),n:r.n+' paid order'+(r.n===1?'':'s')}));
+    const B=d.channels_browser||{},checked=B.checked||0,SV={};(d.channels_server||[]).forEach(x=>SV[x.channel]=x);
+    const st=(lbl,c)=>({status:lbl,bg:c==='g'?'#E7F6EF':c==='a'?'#FFF6E5':c==='r'?'#FEF3F2':'#F1F3F7',fg:c==='g'?'#14684D':c==='a'?'#9A6100':c==='r'?'#B42318':'#5B6B7F'});
+    const channels=CH.map(c=>{if(c.srv){const x=SV[c.srv];if(!x)return Object.assign({name:c.name,id:c.id,detail:'No paid orders sent yet in this period. Needs its token in Supabase secrets.'},st('Waiting','n'));
+        const good=x.ok>0&&!x.failed;return Object.assign({name:c.name,id:c.id,detail:x.ok+' sent · '+x.failed+' failed · last '+rel(x.last)+(x.failed&&x.last_reply?' · '+String(x.last_reply).slice(0,120):'')},st(good?'Working':(x.ok?'Some errors':'Failing'),good?'g':x.ok?'a':'r'));}
+      const y=B[c.k]||{n:0};if(!checked)return Object.assign({name:c.name,id:c.id,detail:'No visits checked yet in this period.'},st('No data','n'));
+      const pct=Math.round((y.n||0)/checked*100);return Object.assign({name:c.name,id:c.id,detail:'Fired on '+pct+'% of '+nf(checked)+' checked visits · last '+rel(y.last)},st(pct>=40?'Firing':pct>0?'Partly':'Not firing',pct>=40?'g':pct>0?'a':'r'));});
+    const lst=(title,rows,lab,val)=>{const m=Math.max(1,...rows.map(val));return {title,empty:!rows.length,rows:rows.map(r=>({label:lab(r),n:nf(val(r)),pct:Math.round(val(r)/m*100)+'%'}))};};
+    const lists=[lst('Traffic sources',d.sources||[],r=>r.source+(r.medium?' · '+r.medium:''),r=>r.visitors),lst('Top pages',d.pages||[],r=>r.path,r=>r.views),
+      lst('Devices',d.devices||[],r=>r.dev,r=>r.n),lst('Regions (time zone)',d.regions||[],r=>r.tz.replace(/_/g,' '),r=>r.n),
+      lst('All events',(d.events||[]).filter(r=>r.ev!=='tags'&&r.ev!=='ping'),r=>EVN[r.ev]||r.ev,r=>r.n)];
+    const payments=(d.recent_payments||[]).map(p=>{const S={paid:['Paid','#E7F6EF','#14684D'],pending:['Pending','#FFF6E5','#9A6100'],failed:['Failed','#FEF3F2','#B42318'],ended:['Ended','#F1F3F7','#5B6B7F']}[p.status]||[p.status,'#F1F3F7','#5B6B7F'];
+      return {date:when(p.created_at),kind:KIND[p.kind]||p.kind,status:S[0],bg:S[1],fg:S[2],amount:p.amount?money(p.currency,p.amount):'—',who:[p.name,p.email].filter(Boolean).join(' · ')||p.cv_name||'—'};});
+    const events=(d.recent_events||[]).filter(e=>e.ev!=='ping').map(e=>({date:when(e.at),ev:EVN[e.ev]||e.ev,path:e.path||'/',source:e.source||'direct',dev:e.dev||''}));
+    const R=[[1,'Today'],[7,'7 days'],[30,'30 days'],[90,'90 days']].map(([n,l])=>{const on=s.range===n;return {label:l,pick:()=>this.pick(n),bg:on?'#042D7C':'#FFFFFF',fg:on?'#FFFFFF':'#2C3E50',bd:on?'#042D7C':'#E3E4E8'};});
+    const G=s.geo||{},cs=G.countries||[],cm=Math.max(1,...cs.map(c=>c.n)),lc=G.live_count||0;
+    const geoVals={mapRef:el=>{if(el&&el!==this.mapEl){this.mapEl=el;this.drawMap();}},liveText:lc+' live now',countries:cs.map(c=>({label:c.country,n:nf(c.n),pct:Math.round(c.n/cm*100)+'%'})),noCountries:!cs.length,
+      live:(G.live||[]).map(v=>({label:[v.city,v.country].filter(Boolean).join(', ')||'Unknown',n:v.n})),hasLive:!!(G.live||[]).length,
+      mapMsg:s.geoErr||(s.geo&&!(G.points||[]).length&&!(G.live||[]).length?'No visitor locations yet. Dots appear as people visit.':'')};
+    const insV=this.insVals();const PG=s.page||'overview';
+    const NAV=[['overview','Overview','Your key numbers at a glance','M3 13h8V3H3zM13 21h8V11h-8zM13 3v6h8V3zM3 21h8v-6H3z'],
+      ['visitors','Visitors','Where people are, what they use, when they come','M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18'],
+      ['traffic','Traffic sources','Channels, platforms, campaigns and traffic quality','M3 17l6-6 4 4 8-8M15 7h6v6'],
+      ['pages','Pages','Landing pages and how each page performs','M7 3h7l5 5v13H7zM14 3v5h5'],
+      ['google','Google Search','Organic keywords from Search Console','M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5'],
+      ['sessions','Sessions','Every visit, step by step','M4 5h16v14H4zM10 9l5 3-5 3z'],
+      ['activity','Live activity','Latest clicks and page views','M3 12h4l3 8 4-16 3 8h4'],
+      ['tracking','Tracking setup','Are your marketing tags firing?','M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01']];
+    const cur=NAV.find(n=>n[0]===PG)||NAV[0];const lc2=(s.geo||{}).live_count||0;
+    const nav=NAV.map(([k,l,,d])=>{const on=k===PG;return {label:l,d,go:()=>{this.setState({page:k});try{window.scrollTo(0,0);}catch(e){}},hasBadge:k==='visitors'&&lc2>0,badge:String(lc2),
+      style:'display:flex;align-items:center;gap:12px;width:100%;border:none;border-radius:12px;padding:11px 12px;font:inherit;font-size:14px;font-weight:'+(on?'900':'700')+';cursor:pointer;background:'+(on?'#FFFFFF':'transparent')+';color:'+(on?'#042D7C':'rgba(255,255,255,.75)')};});
+    const pg={};NAV.forEach(n=>pg[n[0]]=n[0]===PG);
+    const kpiCards=PG==='overview'?kpis:PG==='traffic'?insV.insKpis:[];
+    return {...geoVals,...insV,nav,pg,pageTitle:cur[1],pageSub:cur[2]+' · '+s.from+' to '+s.to,kpiCards,showKpis:kpiCards.length>0,showMap:PG==='overview'||PG==='visitors',showChips:PG==='traffic'||PG==='pages'||PG==='sessions',showPay:false,showLogin:!s.authed,showDash:s.authed,user:s.user,pass:s.pass,err:s.err,loginLabel:s.busy?'Signing in…':'Sign in',
+      setUser:e=>this.setState({user:e.target.value}),setPass:e=>this.setState({pass:e.target.value}),login:e=>this.login(e),logout:()=>this.logout(),
+      ranges:R,from:s.from,to:s.to,setFrom:e=>this.setState({from:e.target.value,range:0},()=>this.load()),setTo:e=>this.setState({to:e.target.value,range:0},()=>this.load()),
+      refresh:()=>this.load(),refreshLabel:s.busy?'Loading…':'Refresh',rangeText:s.from+' to '+s.to,
+      kpis,daily,revenue:rev,noRevenue:!rev.length,byKind:(P.by_kind||[]).map(b=>({name:KIND[b.kind]||b.kind,n:nf(b.n)})),
+      payNote:'Amounts are what Dodo charged, in the charged currency.',
+      channels,tagNote:'Checked in each visitor’s browser about 9 seconds after arrival. Ad blockers lower these numbers.',
+      lists,payments,hasPayments:payments.length>0,noPayments:!payments.length,events,noEvents:!events.length};
+  }
+}
+</script>
+</body>
+</html>

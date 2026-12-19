@@ -1851,6 +1851,13 @@ table[data-stack] td:empty{display:none !important;}
           </sc-if>
         </sc-if>
 
+        <sc-if value="{{ isMktWeb }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:12px;min-width:0;">
+            <div data-chips style="display:flex;gap:8px;flex-wrap:wrap;"><sc-for list="{{ mkw.tabs }}" as="t" hint-placeholder-count="3"><button type="button" sc-camel-on-click="{{ t.pick }}" style="border:1px solid {{ t.bd }};background:{{ t.bg }};color:{{ t.fg }};border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700;cursor:pointer;">{{ t.label }}</button></sc-for></div>
+            <span style="font-size:14px;line-height:1.5;color:#5f6f7f;text-wrap:pretty;max-width:760px;">Everything from the old skilleaze.com/admin page: visitors, traffic sources, pages, Google Search, sessions, live activity and tracking. Only management can see it.</span>
+            {{ mkw.frame }}
+          </div>
+        </sc-if>
         <sc-if value="{{ isMkt }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex;flex-direction:column;gap:14px;min-width:0;">
             <span style="font-size:14px;line-height:1.5;color:#5f6f7f;text-wrap:pretty;max-width:760px;">{{ mk.intro }}</span>
@@ -7285,7 +7292,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797681004617';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797701726726';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
@@ -7400,6 +7407,11 @@ class AppCore extends PayFromMix {
           confirm: () => { setSt(it, 'confirmed'); this.toast('Confirmed ' + inr(it.amount) + ' in ' + VIA_L[it.via]); }, reject: () => { setSt(it, 'rejected'); this.toast('Marked as not received'); } })) } });
     return v; }
   mktVals(v) { const s = this.state, u = s.user, d = s.data, can = this.mktCan(); this.clearFlags(v);
+    const isMg = u && u.role === 'management', B0 = '#042d7c', webT = ok => ({ label: 'Website analytics', bg: ok ? B0 : '#fff', fg: ok ? '#fff' : '#20303f', bd: ok ? B0 : '#e3e4e8', pick: () => this.setState({ mktTab: 'web' }) });
+    if (isMg && s.mktTab === 'web') { if (!this._mktMsg && typeof window !== 'undefined') { this._mktMsg = ev => { if (ev && ev.origin === location.origin && ev.data && ev.data.skz === 'mkt-close') this.setState({ mktTab: 'cloud' }); }; window.addEventListener('message', this._mktMsg); }
+      const tabs = [...can.map(k => ({ label: k === 'cloud' ? 'Skilleaze Cloud' : 'Puttur office', bg: '#fff', fg: '#20303f', bd: '#e3e4e8', pick: () => this.setState({ mktTab: k, mktB: {} }) })), webT(true)];
+      return Object.assign(v, { isMktWeb: true, title: 'Marketing · Website analytics', showMonth: false, hasKpis: false, hasPrimary: false, showTopPrimary: false,
+        mkw: { tabs, frame: React.createElement('iframe', { key: 'mktweb', src: '/marketing/website.html', title: 'Website analytics', style: { width: '100%', height: 'calc(100vh - 190px)', minHeight: 640, border: '1px solid #e3e4e8', borderRadius: 18, background: '#F4F6FA', display: 'block' } }) } }); }
     const tab = can.includes(s.mktTab) ? s.mktTab : can[0], key = tab === 'cloud' ? 'mktCloud' : 'mktPuttur', L0 = d[key], M = (L0 && !Array.isArray(L0)) ? L0 : {};
     const P = putOf(d), people = tab === 'cloud' ? AG.map(a => ({ id: a[0], name: agentLabel(a[0]), sub: tc(agentName(a[0])), ph0: a[2] || '' })) : (P.staff || []).filter(st => st.role === 'bde' && !st.demo && !st.left).map(st => ({ id: st.id, name: tc(st.name), sub: 'Career consultant', ph0: PUT_SKZ_NUM(st.name) || '' }));
     const nowI = new Date(Date.now() + 5.5 * 3600000), Ttd = nowI.getUTCHours() >= 18 ? nowI.toISOString().slice(0, 10) : dAddG(nowI.toISOString().slice(0, 10), -1), day = Ttd;
@@ -7430,7 +7442,7 @@ class AppCore extends PayFromMix {
         setB: e => { const val = e.target.value; this.setState(ss => ({ mktB: { ...(ss.mktB || {}), [x.id]: val } })); },
         commitB: () => { const raw = (this.state.mktB || {})[x.id]; if (raw === undefined) return; const n = Math.max(0, +raw || 0); this.setState(ss => { const m = { ...(ss.mktB || {}) }; delete m[x.id]; return { mktB: m }; }); if (n === (+r.budget || 0)) return; put(x.id, { budget: n }, 'Daily budget saved'); },
         keyB: e => { if (e.key === 'Enter') e.target.blur(); } }; });
-    const tabs = can.length > 1 ? can.map(k => ({ label: k === 'cloud' ? 'Skilleaze Cloud' : 'Puttur office', bg: tab === k ? B : '#fff', fg: tab === k ? '#fff' : INK, bd: tab === k ? B : LINE, pick: () => this.setState({ mktTab: k, mktB: {} }) })) : [];
+    const tabs = can.length > 1 ? [...can.map(k => ({ label: k === 'cloud' ? 'Skilleaze Cloud' : 'Puttur office', bg: tab === k ? B : '#fff', fg: tab === k ? '#fff' : INK, bd: tab === k ? B : LINE, pick: () => this.setState({ mktTab: k, mktB: {} }) })), ...(isMg ? [webT(false)] : [])] : [];
     const chip = (k, l) => ({ label: l, bg: fl === k ? B : '#fff', fg: fl === k ? '#fff' : INK, bd: fl === k ? B : LINE, pick: () => this.setState({ mktFilter: k }) });
     Object.assign(v, { isMkt: true, title: 'Marketing · ' + (tab === 'cloud' ? 'Skilleaze Cloud' : 'Puttur office'), showMonth: false, hasKpis: false, hasPrimary: false, showTopPrimary: false,
       mk: { intro: 'Switch each ' + (tab === 'cloud' ? 'agent' : 'career consultant') + "'s ads on or off and set the daily budget. This is a plan only, it does not change Meta.",
