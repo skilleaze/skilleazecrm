@@ -2,6 +2,12 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 20 Dec 2026, 12:25 IST · automatic check (window 09:20–12:22 IST)
+**Checked**: API errors (~18.7k requests: no 5xx, only 3 × 404 `rpc/set_portal_done` — SQL 59 not applied), database errors (none), edge functions and logins (no failures), advisors (health empty, security only the standing warning types), 10 new orders; data checks: status/`tst`, closeAt, open-order expert links, `person_key` clean; no transfers await verification. Live version.txt = repo (b1797717438914).
+**Found again: 4 open Puttur orders assigned to `HASEENA`, a code no login has** (same cause as 19 Dec 18:25 — the stale Team & logins entry `haseena / HASEENA`; the login's real code is `SAUDATH HASEENA`). All 4 picked by Nuha this morning (activity_log): PUT-1797502369091 (10:33 IST, from Rilwana), PUT-1797675373936 (11:35, from Ayishath Shifa), PUT-1797664229416 and PUT-1797743370179 (12:06, from Rilwana). Their CV parts were in nobody's queue.
+**Fixed (data repair)**: on those 4 orders only, `extra.wx.cv` and `extra.expert` HASEENA → SAUDATH HASEENA (guard trigger off/on around it, `ah` entry `by: health-check`) and their `order_experts` cv rows → SAUDATH HASEENA. Status unchanged (PENDING); the LinkedIn part of PUT-1797502369091 (Ayesha Rafa) untouched. This is now 8 orders in 18 hours.
+**For the owner (urgent, still recurring)**: in Team & logins change the `haseena` entry's code HASEENA → SAUDATH HASEENA (or remove the duplicate), and relink Nuha in Assign experts to **Saudath Haseena** — until then every pick of "Haseena" lands in nobody's queue and needs this repair. Still with the owner: compute size, `activity_log` size, SQL 52 and 59.
+
 ## 20 Dec 2026, 09:25 IST · automatic check (window 06:20–09:23 IST)
 Healthy (quiet Sunday morning, ~8.8k requests): no 5xx, only 3 × 404 `rpc/set_portal_done` (SQL 59 not applied), no database errors, no edge function or login failures, 3 new orders; health advisor empty, security advisors only the standing warning types; data checks all clean (status/`tst`, open-order expert links incl. no open `HASEENA` orders, `order_experts` → active experts, `person_key`, closeAt); no transfers await verification. Live version.txt = repo (b1797717438914). Still with the owner: the stale `HASEENA` entry in Team & logins, compute size, `activity_log` size, SQL 52 and 59.
 
