@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 21 Dec 2026, 03:25 IST · automatic check (window 00:22–03:23 IST)
+Healthy (~4.5k requests, night): no 4xx/5xx at all, no database errors from the app (2 manual query errors at 00:23 IST = previous check's own queries), no edge function errors, no login failures (token refreshes only); health advisor empty, security advisors only the standing warning types; data checks all clean (status/`tst`, closeAt, open-order expert links, no open `HASEENA` orders, `order_experts` → active profiles, `person_key`); 1 transfer awaits verification (none older than 7 days); no new orders. Live version.txt = repo (b1797765974845). Still with the owner: stale `HASEENA` entry in Team & logins, compute size, `activity_log` size, SQL 52 and 59.
+
 ## 21 Dec 2026, 00:25 IST · automatic check (window 20 Dec 21:22 IST – 21 Dec 00:23 IST)
 Healthy (~8.5k requests): no 5xx, only 5 × 404 `rpc/set_portal_done` (SQL 59 not applied), no database errors from the app (2 manual query errors at 21:22–21:23 IST, not app traffic), no edge function calls failing, no login failures (one auth 500 "unexpected EOF" on a token refresh from a local dev page, single); health advisor empty, security advisors only the standing warning types; data checks all clean (status/`tst`, open-order expert links incl. no open `HASEENA` orders, `order_experts` → profiles, `person_key`, closeAt); 1 transfer awaits verification (dated today). Live version.txt = repo (b1797765974845). Still with the owner: the stale `HASEENA` entry in Team & logins, compute size, `activity_log` size, SQL 52 and 59.
 
