@@ -2,6 +2,12 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 20 Dec 2026, 15:25 IST · automatic check (window 12:20–15:22 IST)
+**Checked**: API errors (~18.3k requests: no 5xx, only 3 × 404 `rpc/set_portal_done` — SQL 59 not applied — and 1 wrong password), database errors (none), edge functions (admin-users, liveeze-sync all 200), logins (no failures), advisors (health empty, security only the standing warning types), 99% under ~0.5 s (slowest 9.3 s, single), 8 `app_kv` saves, 8 new orders; data checks: status/`tst`, closeAt, open-order expert links, `order_experts` → active experts, `person_key` clean; 1 transfer awaits verification (none older than 7 days). Live version.txt = repo (b1797717438914).
+**Found again: 1 open Puttur order assigned to `HASEENA`** (same stale Team & logins entry `haseena / HASEENA`; the login's real code is `SAUDATH HASEENA`): PUT-1797743676409 (EUROPASS CV) — Nuha changed the CV expert from Ayishath Shifa to `HASEENA` at 14:05 IST (activity_log); nothing touched it since.
+**Fixed (data repair)**: on that order only, `extra.wx.cv` and `extra.expert` HASEENA → SAUDATH HASEENA (guard trigger off/on around it, `ah` entry `by: health-check`) and its `order_experts` cv row → SAUDATH HASEENA. Status unchanged (PENDING). 9 orders repaired in 21 hours.
+**For the owner (urgent, still recurring)**: in Team & logins change the `haseena` entry's code HASEENA → SAUDATH HASEENA (or remove the duplicate) and relink Nuha in Assign experts to **Saudath Haseena**. Still with the owner: compute size, `activity_log` size, SQL 52 and 59.
+
 ## 20 Dec 2026, 12:25 IST · automatic check (window 09:20–12:22 IST)
 **Checked**: API errors (~18.7k requests: no 5xx, only 3 × 404 `rpc/set_portal_done` — SQL 59 not applied), database errors (none), edge functions and logins (no failures), advisors (health empty, security only the standing warning types), 10 new orders; data checks: status/`tst`, closeAt, open-order expert links, `person_key` clean; no transfers await verification. Live version.txt = repo (b1797717438914).
 **Found again: 4 open Puttur orders assigned to `HASEENA`, a code no login has** (same cause as 19 Dec 18:25 — the stale Team & logins entry `haseena / HASEENA`; the login's real code is `SAUDATH HASEENA`). All 4 picked by Nuha this morning (activity_log): PUT-1797502369091 (10:33 IST, from Rilwana), PUT-1797675373936 (11:35, from Ayishath Shifa), PUT-1797664229416 and PUT-1797743370179 (12:06, from Rilwana). Their CV parts were in nobody's queue.
