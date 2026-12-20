@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 21 Dec 2026, 00:25 IST · automatic check (window 20 Dec 21:22 IST – 21 Dec 00:23 IST)
+Healthy (~8.5k requests): no 5xx, only 5 × 404 `rpc/set_portal_done` (SQL 59 not applied), no database errors from the app (2 manual query errors at 21:22–21:23 IST, not app traffic), no edge function calls failing, no login failures (one auth 500 "unexpected EOF" on a token refresh from a local dev page, single); health advisor empty, security advisors only the standing warning types; data checks all clean (status/`tst`, open-order expert links incl. no open `HASEENA` orders, `order_experts` → profiles, `person_key`, closeAt); 1 transfer awaits verification (dated today). Live version.txt = repo (b1797765974845). Still with the owner: the stale `HASEENA` entry in Team & logins, compute size, `activity_log` size, SQL 52 and 59.
+
 ## 20 Dec 2026, 21:25 IST · automatic check (window 18:22–21:23 IST)
 **Checked**: API errors (~12.2k requests: no 5xx, only 3 × 404 `rpc/set_portal_done` — SQL 59 not applied — 2 short bursts of expired-token 401s and 1 expired refresh token), database errors (none), edge functions (no calls in the window), logins (no failures), advisors (health empty, security only the standing warning types), 5 new orders; data checks: status/`tst`, closeAt, open-order expert links, `person_key` clean; 1 transfer awaits verification (none older than 7 days). Live version.txt = repo (b1797765974845).
 **Found again: 1 open Puttur order assigned to `HASEENA`** (same stale Team & logins entry `haseena / HASEENA`; the login's real code is `SAUDATH HASEENA`): PUT-1797772750443 (ATS CV + LinkedIn) — created by Nuha at 18:49 IST with CV expert `HASEENA` (activity_log); nothing touched it since.
