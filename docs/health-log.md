@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 20 Dec 2026, 18:25 IST · automatic check (window 15:20–18:22 IST)
+Healthy (~30.8k requests): no 5xx, only 5 × 404 `rpc/set_portal_done` (SQL 59 not applied), no database errors, edge functions all 200 except one single liveeze-sync 401; 7 × 422 `signup_disabled` on `/auth/v1/otp` and `/magiclink` at 16:50–17:04 IST from a local dev page / sourceaze.com/admin (another site pointed at this project's sign-in — refused, nothing created; owner to check if unintended); 9 new orders; health advisor empty, security advisors only the standing warning types; data checks all clean (status/`tst`, open-order expert links incl. no open `HASEENA` orders, `order_experts` → active experts, `person_key`, closeAt); 1 transfer awaits verification (none older than 7 days). Live version.txt = repo (b1797765974845). Still with the owner: the stale `HASEENA` entry in Team & logins, compute size, `activity_log` size, SQL 52 and 59.
+
 ## 20 Dec 2026, 15:25 IST · automatic check (window 12:20–15:22 IST)
 **Checked**: API errors (~18.3k requests: no 5xx, only 3 × 404 `rpc/set_portal_done` — SQL 59 not applied — and 1 wrong password), database errors (none), edge functions (admin-users, liveeze-sync all 200), logins (no failures), advisors (health empty, security only the standing warning types), 99% under ~0.5 s (slowest 9.3 s, single), 8 `app_kv` saves, 8 new orders; data checks: status/`tst`, closeAt, open-order expert links, `order_experts` → active experts, `person_key` clean; 1 transfer awaits verification (none older than 7 days). Live version.txt = repo (b1797717438914).
 **Found again: 1 open Puttur order assigned to `HASEENA`** (same stale Team & logins entry `haseena / HASEENA`; the login's real code is `SAUDATH HASEENA`): PUT-1797743676409 (EUROPASS CV) — Nuha changed the CV expert from Ayishath Shifa to `HASEENA` at 14:05 IST (activity_log); nothing touched it since.
