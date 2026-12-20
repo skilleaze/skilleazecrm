@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 20 Dec 2026, 09:25 IST · automatic check (window 06:20–09:23 IST)
+Healthy (quiet Sunday morning, ~8.8k requests): no 5xx, only 3 × 404 `rpc/set_portal_done` (SQL 59 not applied), no database errors, no edge function or login failures, 3 new orders; health advisor empty, security advisors only the standing warning types; data checks all clean (status/`tst`, open-order expert links incl. no open `HASEENA` orders, `order_experts` → active experts, `person_key`, closeAt); no transfers await verification. Live version.txt = repo (b1797717438914). Still with the owner: the stale `HASEENA` entry in Team & logins, compute size, `activity_log` size, SQL 52 and 59.
+
 ## 20 Dec 2026, 06:25 IST · automatic check (window 03:20–06:22 IST)
 Healthy (quiet night, ~4k requests): no 5xx, only 3 × 404 `rpc/set_portal_done` (SQL 59 not applied), no database errors, edge functions (admin-users, liveeze-sync) all 200, no login failures, no new orders; health advisor empty, security advisors only the standing warning types; data checks all clean (status/`tst`, open-order expert links incl. no open `HASEENA` orders, `order_experts` → active experts, `person_key`, closeAt); no transfers await verification. Live version.txt = repo (b1797717438914). Still with the owner: the stale `HASEENA` entry in Team & logins, compute size, `activity_log` size, SQL 52 and 59.
 
