@@ -23,12 +23,14 @@ Deno.serve(async (req) => {
     const { data: b } = await admin.from('site_bridge').select('k').eq('id', 1).single();
     if (!b || !b.k) return out({ error: 'Liveeze link not set up' }, 500);
     const hk = req.headers.get('x-hq-key') || '';
+    let role = 'key';
     if (hk !== b.k) {
       const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
       const { data: { user } } = await admin.auth.getUser(jwt);
       if (!user) return out({ error: 'Not signed in' }, 401);
       const { data: me } = await admin.from('profiles').select('role,active').eq('id', user.id).single();
       if (!me || !me.active || !['cse', 'manager', 'management'].includes(me.role)) return out({ error: 'Not allowed' }, 403);
+      role = me.role;
     }
     // LIVEEZE ad spend for HQ's LIVEEZE mode (read-only)
     const body = await req.json().catch(() => ({}));
@@ -37,6 +39,18 @@ Deno.serve(async (req) => {
     const { data: kv0 } = await admin.from('app_kv').select('value').eq('key', 'puttur').maybeSingle();
     const team = (((kv0 && kv0.value) || {}).staff || []).filter((x: any) => x && x.id && !x.left && !x.demo).map((x: any) => ({ id: x.id, name: x.name }));
     await Promise.all(Object.values(BR).map(px => fetch(SITE_URL + '/rest/v1/rpc/' + px + '_hq_staff', { method: 'POST', headers: H, body: JSON.stringify({ p_user: 'hq-bridge', p_pass: b.k, p: team }) }).catch(() => null)));
+    // HQ Daily ads in a brand mode → that brand admin's Puttur office ad spend (Puttur manager / management only)
+    if (body && body.fn === 'adPut') {
+      if (role !== 'manager' && role !== 'management') return out({ error: 'Only the Puttur manager or management can save ad spend.' }, 403);
+      const px = BR[body.brand]; if (!px) return out({ error: 'Unknown brand' }, 400);
+      const nm = (id: string) => { const s0 = team.find((x: any) => x.id === id); return s0 ? s0.name : id; };
+      const res: unknown[] = [];
+      for (const row of (Array.isArray(body.rows) ? body.rows : []).slice(0, 40)) {
+        const rr = await fetch(SITE_URL + '/rest/v1/rpc/' + px + '_hq_ad_put', { method: 'POST', headers: H, body: JSON.stringify({ p_user: 'hq-bridge', p_pass: b.k, p: { ...row, agent_name: nm(row.agent) } }) });
+        const tt = await rr.text(); if (!rr.ok) return out({ error: tt, saved: res.length }, rr.status); res.push(JSON.parse(tt));
+      }
+      return out({ ok: true, saved: res.length });
+    }
     if (body && body.fn === 'ads') {
       const px = BR[body.brand] || 'lz';
       const ra = await fetch(SITE_URL + '/rest/v1/rpc/' + px + '_hq_ads', { method: 'POST', headers: H, body: JSON.stringify({ p_user: 'hq-bridge', p_pass: b.k }) });

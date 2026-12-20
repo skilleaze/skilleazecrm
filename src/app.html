@@ -3985,9 +3985,9 @@ const brandOf = o => (o && BRANDS[o.brand]) ? o.brand : '';
 const modeBrand = m => m === true ? 'liveeze' : m === 'bz' ? 'brandeeze' : '';
 const isLZ = o => !!brandOf(o);   // any non-Skilleaze brand
 // LIVEEZE account (Puttur switcher): Skilleaze-only pages and order sub-lists are hidden
-const LZ_HIDE_NAV = ['Marketing', 'Daily ads', 'Assign experts', 'People & payroll', 'Consultant accounts', 'Expenses', 'Cash flow', 'Accounts', 'Invoices', 'Customer lookup', 'Agents', 'Agent statements', 'Experts & payroll', 'Settings & backup', 'People & HR', 'Ads & marketing'];
+const LZ_HIDE_NAV = ['Marketing', 'Assign experts', 'People & payroll', 'Consultant accounts', 'Expenses', 'Cash flow', 'Accounts', 'Invoices', 'Customer lookup', 'Agents', 'Agent statements', 'Experts & payroll', 'Settings & backup', 'People & HR', 'Ads & marketing'];
 const LZ_SUB_OK = ['All orders', 'Balance due', 'Payment sent back / rejected', 'Payment to fix', 'Refunded'];
-const LZ_HIDE_VIEWS = ['p_ads', 'p_map', 'p_staff', 'p_expenses', 'p_cash', 'p_accounts', 'marketing', 'invoices', 'lookup', 'p_team'];
+const LZ_HIDE_VIEWS = ['p_map', 'p_staff', 'p_expenses', 'p_cash', 'p_accounts', 'marketing', 'invoices', 'lookup', 'p_team'];
 // Liveeze orders (added by the Puttur team) have no expert work: no tasks, no pool, no points.
 const orderTypes = o => { if (isLZ(o)) return []; const t = new Set(); (o.services || []).forEach(sv => t.add(svcType(sv))); return [...t]; };
 const exN = s => String(s || '').toUpperCase().replace(/\s+/g, ' ').trim();
@@ -5194,6 +5194,7 @@ class Core2 extends Core {
       const tot = (+ii || 0) * GST_IN + (+ae || 0) * AD_UAE;
       return { c, m, ae, ii, dirty, has: !!ex, code: tc(st.name || c), name: 'Career Consultant', messages: m, aed: ae, inInr: ii, inr: (ae !== '' || ii !== '') ? inr(tot) : '-', status: stt[0], bg: TONE[stt[1]][0], fg: TONE[stt[1]][1], setMessages: setD('messages'), setAed: setD('aed'), setInInr: setD('inInr') }; });
     const day = all.filter(x => x.date === date);
+    const mbH = this.lzOn() && modeBrand(this.state.lzMode); if (mbH) { heading = 'Daily ads · ' + BRANDS[mbH].name + ' · Puttur career consultants'; summary = 'Puttur office ad spend for ' + BRANDS[mbH].name + ': saved straight into the ' + BRANDS[mbH].name + ' admin (Ad expenses → Puttur office), and anything entered there shows here. India ₹ gets 18% GST added; UAE AED × ₹29.40.'; }
     return { rows, entered: rows.filter(r => r.has).length, enq: day.reduce((a, x) => a + (+x.messages || 0), 0), spend: day.reduce((a, x) => a + (+x.aed || 0) * AD_UAE, 0),
       ads: { date, rows, heading, who: 'Career Consultant', summary, tabs: [], hasTabs: false,
         setDate: e => this.setState({ opsAdDate: e.target.value, putAdDraft: {} }),
@@ -5201,7 +5202,13 @@ class Core2 extends Core {
           const blank = x => x == null || String(x).trim() === '', okN = x => !blank(x) && isFinite(Number(x)) && Number(x) >= 0, okA = x => blank(x) || okN(x);
           const valid = r => okN(r.m) && (!blank(r.ae) || !blank(r.ii)) && okA(r.ae) && okA(r.ii), ok = rows.filter(r => r.dirty && valid(r)), bad = rows.filter(r => r.dirty && !valid(r));
           if (!ok.length) return this.toast(bad.length ? 'Not saved: ' + bad.map(r => r.code).join(', ') + ' — fill Enquiries and at least one ad account amount (0 is fine for both; type 0 to clear a wrong amount).' : 'Nothing new to save.');
-          const by = (this.state.user || {}).id;
+          const by = (this.state.user || {}).id, mbA = this.lzOn() && modeBrand(this.state.lzMode);
+          if (mbA) { const B = BRANDS[mbA], payload = ok.map(r => ({ date, agent: r.c, messages: Number(r.m), inInr: blank(r.ii) ? 0 : Number(r.ii), uaeAed: blank(r.ae) ? 0 : Number(r.ae), by }));
+            if (!window.SKZLive || !window.SKZLive.brandAdPut) return this.toast('Not connected. Reload and try again.');
+            this.toast('Saving ' + B.name + ' ad spend…');
+            window.SKZLive.brandAdPut(mbA, payload).then(() => { const okC = new Set(ok.map(r => r.c)), keep = {}; Object.entries(this.state.putAdDraft || {}).forEach(([k, x]) => { if (!okC.has(k)) keep[k] = x; });
+              this._brAdsAt = this._brAdsAt || {}; this._brAdsAt[mbA] = 0; this.setState({ putAdDraft: keep }); this.lzAdsLoad(mbA); this.toast('Saved ' + B.name + ' ad spend for ' + ok.length + (ok.length > 1 ? ' consultants' : ' consultant') + ' · ' + fD(date) + '. It is in the ' + B.name + ' admin too.'); })
+              .catch(e => this.toast('Not saved: ' + (e.message || e))); return; }
           this.setData(dd => { const Q = putOf(dd); return { ...dd, puttur: { ...Q, ads: [...(Q.ads || []).filter(x => !(x.date === date && ok.some(r => r.c === x.staff))), ...ok.map(r => ({ id: 'PA-' + r.c + '-' + date, staff: r.c, date, messages: Number(r.m), by, at: Date.now(), ...adMake(blank(r.ii) ? 0 : Number(r.ii), blank(r.ae) ? 0 : Number(r.ae)) }))] } }; });
           const okC = new Set(ok.map(r => r.c)), left = rows.filter(r => r.dirty && !okC.has(r.c)), keep = {}; left.forEach(r => { keep[r.c] = (this.state.putAdDraft || {})[r.c]; });
           this.setState({ putAdDraft: keep }); this.toast('Saved Puttur ads for ' + ok.length + (ok.length > 1 ? ' consultants' : ' consultant') + ' · ' + fD(date) + (left.length ? '. Not saved: ' + left.map(r => r.code).join(', ') + ' — fill Enquiries and at least one ad account amount (0 is fine).' : '')); } } };
@@ -7364,7 +7371,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797764240364';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797765974845';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
@@ -9221,7 +9228,10 @@ class Component extends V3K {
     if (C.src === d && C.ads === A && C.out) return C.out; const P = d.puttur || {}, B = BRANDS[mb];
     this.lzAdsLoad(mb);
     // Ad spend in a brand mode = that brand admin's Puttur office ad spend, per sales agent (same row shape as Puttur daily ads: aed × AD_UAE = ₹)
-    const ads = (A || []).filter(a => a.office === 'Puttur').map(a => ({ id: B.ak.toUpperCase() + 'AD-' + a.id, date: String(a.date || '').slice(0, 10), staff: a.agent || '', aed: a.currency === 'AED' ? +a.amount || 0 : (+a.amount || 0) / AD_UAE, messages: (+a.leads || 0) + (+a.messages || 0), lz: true, note: [a.platform, a.campaign].filter(Boolean).join(' · ') }));
+    // one row per consultant-day (India ₹ in the brand admin is stored with GST, so inInr = ₹ ÷ 1.18 and inInr × GST_IN gives it back)
+    const gm = new Map(); (A || []).filter(a => a.office === 'Puttur').forEach(a => { const dt = String(a.date || '').slice(0, 10), st = a.agent || '', k = st + '|' + dt, x = gm.get(k) || { id: B.ak.toUpperCase() + 'AD-' + st + '-' + dt, date: dt, staff: st, messages: 0, inInr: 0, uaeAed: 0, lz: true };
+      if (a.currency === 'AED') x.uaeAed += +a.amount || 0; else x.inInr += (+a.amount || 0) / GST_IN; x.messages += (+a.leads || 0) + (+a.messages || 0); gm.set(k, x); });
+    const ads = [...gm.values()].map(x => ({ ...x, inInr: +x.inInr.toFixed(2), uaeAed: +x.uaeAed.toFixed(2), aed: (x.inInr * GST_IN + x.uaeAed * AD_UAE) / AD_UAE }));
     const out = { ...d, orders: (d.orders || []).filter(o => o.brand === mb), puttur: { ...P, enquiries: (P.enquiries || []).filter(e => e.brand === mb), ads, brandOnly: true, lzOnly: true, brandName: B.name, expenses: [] } };
     this._brC[mb] = { src: d, ads: A, out }; return out; }
   lzAdsLoad(mb) { if (typeof window === 'undefined' || !window.SKZLive || !window.SKZLive.liveezeAds) return; this._brAdsAt = this._brAdsAt || {}; const now = Date.now(); if (this._brAdsAt[mb] && now - this._brAdsAt[mb] < 5 * 60e3) return; this._brAdsAt[mb] = now;
