@@ -4,6 +4,8 @@
 // (skilleaze.com analytics project, lz_hq_sync) as the website admin account 'hq-bridge'. Idempotent: every run
 // sends the full LIVEEZE list (it is small), so a missed run is caught up by the next one.
 // Called by the app right after a LIVEEZE save (HQ login JWT) and by pg_cron (header x-hq-key = site_bridge key).
+// Body {fn:'ads', brand} returns that brand's ad spend (lz_hq_ads / bz_hq_ads) for HQ's brand mode.
+// BRANDEEZE works the same way (extra.brand = 'brandeeze' → bz_hq_sync / bz_hq_staff / bz_hq_ads in the same project).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-hq-key', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -11,6 +13,7 @@ const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s
 const SITE_URL = 'https://ojshkwpvkzrkiwannqkk.supabase.co';
 const SITE_KEY = 'sb_publishable_m8RvHOepsDfqbMQxLDH_NA_qfv6Vc5G';
 const istDay = (ms: number) => new Date(ms + 5.5 * 3600e3).toISOString().slice(0, 10);
+const BR: Record<string, string> = { liveeze: 'lz', brandeeze: 'bz' };
 const VIA: Record<string, string> = { haseeb: 'Skilleaze account - 1', inco: 'Indian company account', uae: 'UAE bank account', gwuae: 'Skilleaze Pay UAE', gateway: 'Indian payment gateway', paypal: 'PayPal' };
 
 Deno.serve(async (req) => {
@@ -33,16 +36,19 @@ Deno.serve(async (req) => {
     // current Puttur sales team → Liveeze admin (agent picker for Puttur office ad spend)
     const { data: kv0 } = await admin.from('app_kv').select('value').eq('key', 'puttur').maybeSingle();
     const team = (((kv0 && kv0.value) || {}).staff || []).filter((x: any) => x && x.id && !x.left && !x.demo).map((x: any) => ({ id: x.id, name: x.name }));
-    await fetch(SITE_URL + '/rest/v1/rpc/lz_hq_staff', { method: 'POST', headers: H, body: JSON.stringify({ p_user: 'hq-bridge', p_pass: b.k, p: team }) }).catch(() => null);
+    await Promise.all(Object.values(BR).map(px => fetch(SITE_URL + '/rest/v1/rpc/' + px + '_hq_staff', { method: 'POST', headers: H, body: JSON.stringify({ p_user: 'hq-bridge', p_pass: b.k, p: team }) }).catch(() => null)));
     if (body && body.fn === 'ads') {
-      const ra = await fetch(SITE_URL + '/rest/v1/rpc/lz_hq_ads', { method: 'POST', headers: H, body: JSON.stringify({ p_user: 'hq-bridge', p_pass: b.k }) });
+      const px = BR[body.brand] || 'lz';
+      const ra = await fetch(SITE_URL + '/rest/v1/rpc/' + px + '_hq_ads', { method: 'POST', headers: H, body: JSON.stringify({ p_user: 'hq-bridge', p_pass: b.k }) });
       return new Response(await ra.text(), { status: ra.status, headers: { ...cors, 'Content-Type': 'application/json' } });
     }
     // staff names (consultants) from app_kv.puttur.staff
     const P = (kv0 && kv0.value) || {};
     const staffName = (id: string) => { const s = (P.staff || []).find((x: any) => x.id === id); return s ? s.name : (id === 'MGR' || !id ? 'Puttur manager' : id); };
     // LIVEEZE orders
-    const { data: ords, error: e1 } = await admin.from('orders').select('id,date,price,paid,pay_status,status,extra').eq('branch', 'puttur').eq('extra->>brand', 'liveeze');
+    const results: Record<string, unknown> = {};
+    for (const brand of Object.keys(BR)) {
+    const { data: ords, error: e1 } = await admin.from('orders').select('id,date,price,paid,pay_status,status,extra').eq('branch', 'puttur').eq('extra->>brand', brand);
     if (e1) throw e1;
     const orders = (ords || []).map((r: any) => {
       const x = r.extra || {}, price = +r.price || 0, paid = +r.paid || 0;
@@ -57,15 +63,18 @@ Deno.serve(async (req) => {
         note: 'Added in Skilleaze HQ by ' + staffName(x.bde || 'MGR') + (x.brief ? ' · ' + x.brief : ''), payments: pays };
     });
     // LIVEEZE enquiries (table + app_kv copy)
-    const { data: enqT } = await admin.from('enquiries').select('id,name,phone,source,status,note,order_id,cse_id,extra').eq('extra->>brand', 'liveeze');
+    const { data: enqT } = await admin.from('enquiries').select('id,name,phone,source,status,note,order_id,cse_id,extra').eq('extra->>brand', brand);
     const m = new Map<string, any>();
-    (P.enquiries || []).filter((e: any) => e && e.brand === 'liveeze').forEach((e: any) => m.set(e.id, e));
+    (P.enquiries || []).filter((e: any) => e && e.brand === brand).forEach((e: any) => m.set(e.id, e));
     (enqT || []).forEach((r: any) => { const e = { ...(r.extra || {}), id: r.id, name: r.name ?? (r.extra || {}).name, phone: r.phone ?? (r.extra || {}).phone, source: r.source ?? (r.extra || {}).source, status: r.status ?? (r.extra || {}).status, note: r.note ?? (r.extra || {}).note, orderId: r.order_id || (r.extra || {}).orderId, by: (r.extra || {}).by || r.cse_id }; const o = m.get(r.id); if (!o || (+e.updatedAt || 0) >= (+o.updatedAt || 0)) m.set(r.id, e); });
     const enquiries = [...m.values()].filter((e: any) => !e.deleted).map((e: any) => ({ id: e.id, at: e.createdAt, name: e.name, phone: e.phone, note: e.note || '', status: e.status, source: e.source,
       by_name: staffName(e.by), converted: !!e.orderId || e.status === 'CONFIRMED' }));
-    const r = await fetch(SITE_URL + '/rest/v1/rpc/lz_hq_sync', { method: 'POST', headers: { apikey: SITE_KEY, Authorization: 'Bearer ' + SITE_KEY, 'Content-Type': 'application/json' },
+    const r = await fetch(SITE_URL + '/rest/v1/rpc/' + BR[brand] + '_hq_sync', { method: 'POST', headers: H,
       body: JSON.stringify({ p_user: 'hq-bridge', p_pass: b.k, p: { enquiries, orders } }) });
-    const t = await r.text();
-    return new Response(t, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json' } });
+    const t = await r.text(); let j: unknown = t; try { j = JSON.parse(t); } catch (_) { /* text */ }
+    if (!r.ok) return out({ error: brand + ': ' + t }, r.status);
+    results[brand] = j;
+    }
+    return out(results);
   } catch (e) { return out({ error: 'Server error: ' + String((e as Error).message || e) }, 500); }
 });
