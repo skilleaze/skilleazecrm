@@ -3156,6 +3156,7 @@ const dur = d => (d == null || isNaN(d)) ? '-' : d < 1 ? (d * 24).toFixed(1) + '
 const TC_KEEP = new Set(['ATS', 'CV', 'UAE', 'HR', 'IT', 'MBA', 'BBA', 'BCA', 'MCA', 'USA', 'UK', 'KSA', 'QA', 'LLC']);
 const tc = s => (s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace(/\b[A-Za-z]{2,3}\b/g, w => TC_KEEP.has(w.toUpperCase()) ? w.toUpperCase() : w).replace(/\bLinkedin\b/g, 'LinkedIn');
 let CUR_PNAMES = {}; let EX_OFF = new Set();
+let EX_ON = null; // expert codes with an active login (from the server), null until loaded
 const CHAT_OFF = true;
 const agentLabel = c => c === 'PUTTUR' ? 'Puttur office' : String(c || '').startsWith('P:') ? (CUR_PNAMES[String(c).slice(2)] || 'Consultant') + ' · Puttur' : 'Agent ' + tc(c);
 const ownKey = o => !o ? '' : o.branch === 'puttur' ? 'P:' + (o.bde || o.cse || '') : o.agent;
@@ -4733,28 +4734,33 @@ class Core extends Base {
       const MNS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], curYm = TODAY.slice(0, 7);
       const yms = []; { let y = +curYm.slice(0, 4), m = +curYm.slice(5); for (let i = 0; i < 6; i++) { yms.unshift(y + '-' + String(m).padStart(2, '0')); m--; if (!m) { m = 12; y--; } } }
       const pm = s.payMonth && yms.includes(s.payMonth) ? s.payMonth : yms[yms.length - 1];
-      const lt = role === 'ops' ? ws : (s.payType || 'all');
+      const lt = s.payType || 'all'; // Head of ops sees every type too (before, only her CV/LinkedIn work stream, so LinkedIn or CV experts went missing)
       const ymOf = ms => iso(new Date(ms)).slice(0, 7);
       const paidMap = ((s.data.payroll || {})[pm]) || {};
       const STAFF = { ISHFA: { title: 'Operations manager', pay: 20000, from: '2026-10' }, DHIYA: { title: 'Head of operations', pay: 10000, from: '2026-10' } };
       const staffOn = Object.keys(STAFF).filter(k => pm >= STAFF[k].from);
       const putIds = new Set([...(putOf(s.data).staff || []).map(x => x.id), ...Object.values(ACCOUNTS).filter(a => a.role === 'manager').map(a => a.id), 'putturPay']), others = Object.keys(paidMap).filter(k => !EXPERTS.includes(k) && !staffOn.includes(k) && !putIds.has(k));
-      const rows = [...(lt === 'all' ? staffOn : []), ...EXPERTS.filter(e => lt === 'all' || typeOf(e) === lt || didType(e, lt, s.data.orders)), ...(lt === 'all' ? others : [])].map(e => { const st = staffOn.includes(e) ? STAFF[e] : null, isEx = !st && EXPERTS.includes(e), t = isEx ? typeOf(e) : null; const kc = v => v.status === 'CLOSED', cm = isEx ? s.data.orders.filter(o => o.pay !== 'REFUNDED' && !o.summary && String(o.date || '').slice(0, 7) === pm && ALL_T.some(T => ptsOfT(o, T, e, kc) > 0)) : [];
+      // Every expert with an active login is listed (even with no closed work yet this month); inactive ones only when they have work or a pay record.
+      const offU0 = s.data.disabled || {}, acctOn = new Set(Object.entries(ACCOUNTS).filter(([un, a0]) => a0 && a0.role === 'expert' && a0.id && !offU0[un]).map(([, a0]) => a0.id));
+      const exActive = e => EX_ON ? EX_ON.has(String(e).toUpperCase()) : (acctOn.has(e) && !EX_OFF.has(String(e).toUpperCase()));
+      const EXL = [...new Set([...EXPERTS, ...(EX_ON ? [...EX_ON].filter(c => !staffOn.includes(c) && !putIds.has(c)) : [])])];
+      const openOf = e => s.data.orders.filter(o => o.pay !== 'REFUNDED' && !o.summary && ALL_T.some(T => getExpert(o, T) === e && taskView(o, T).status !== 'CLOSED')).length;
+      const rows = [...(lt === 'all' ? staffOn : []), ...EXL.filter(e => lt === 'all' || typeOf(e) === lt || skillsOf(e).includes(lt) || didType(e, lt, s.data.orders)), ...(lt === 'all' ? others : [])].map(e => { const st = staffOn.includes(e) ? STAFF[e] : null, isEx = !st && EXL.includes(e), t = isEx ? typeOf(e) : null; const kc = v => v.status === 'CLOSED', cm = isEx ? s.data.orders.filter(o => o.pay !== 'REFUNDED' && !o.summary && String(o.date || '').slice(0, 7) === pm && ALL_T.some(T => ptsOfT(o, T, e, kc) > 0)) : [];
         // Same rule as the expert's "My points": a service counts when THAT expert's part is closed (combined orders included).
         const rec = paidMap[e] || {}, pts = cm.reduce((x, o) => x + ALL_T.reduce((y, T) => y + ptsOfT(o, T, e, kc), 0), 0), jpN = cm.reduce((x, o) => x + jpDoneBy(o, e, kc).length, 0), extras = rec.extras || [], ex = extras.reduce((x, y) => x + y.amount, 0), fixed = st ? st.pay : pts, basePay = rec.override ?? fixed;
-        return { e, t, st, n: cm.length, jpN, pts, fixed, rec, extras, ex, basePay, sal: basePay + ex, paid: !!rec.paidAt }; }).filter(x => x.st || x.n > 0 || x.rec.override != null || x.extras.length).sort((a, b) => b.sal - a.sal);
+        return { e, t, st, n: cm.length, jpN, pts, fixed, rec, extras, ex, basePay, sal: basePay + ex, paid: !!rec.paidAt, open: isEx ? openOf(e) : 0, on: isEx && exActive(e) }; }).filter(x => x.st || x.n > 0 || x.rec.override != null || x.extras.length || x.on).sort((a, b) => b.sal - a.sal);
       const total = rows.reduce((x, r) => x + r.sal, 0), paidTot = rows.filter(r => r.paid).reduce((x, r) => x + r.sal, 0);
       const upd = (e, fn) => this.setData(dd => { const pr = { ...(dd.payroll || {}) }, mm = { ...(pr[pm] || {}) }; const rec = fn({ ...(mm[e] || {}) }); if (Object.keys(rec).length) mm[e] = rec; else delete mm[e]; pr[pm] = mm; return { ...dd, payroll: pr }; });
       const setPaid = (e, on) => upd(e, rec => { if (on) { rec.paidAt = Date.now(); rec.by = u.id; } else { delete rec.paidAt; delete rec.by; } return rec; });
       const canPay = role === 'management' || (role === 'ops' && !(Object.values(ACCOUNTS).find(a => a.role === 'ops' && a.id === u.id) || {}).ordersOnly);
       const mLabel = ym => MNS[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4);
       Object.assign(v, { title: 'Payroll · ' + mLabel(pm), isPayroll: true, isExpertsPage: false, isMapPage: false, isAssignDesk: false, isOpsOverview: false, isMgmtOverview: false, showBoard: false, showOrders: false, hasKpis: false, hasPrimary: false, showTopPrimary: false, showMonth: false,
-        payroll: { month: mLabel(pm), empty: !rows.length, showTypes: role !== 'ops',
+        payroll: { month: mLabel(pm), empty: !rows.length, showTypes: true,
           months: yms.map(ym => { const on = ym === pm; return { label: mLabel(ym), bg: on ? B : '#fff', fg: on ? '#fff' : INK, bd: on ? B : LINE, pick: () => this.setState({ payMonth: ym }) }; }),
           types: [['all', 'All experts'], ['cv', 'CV'], ['linkedin', 'LinkedIn'], ['portfolio', 'Portfolio'], ['jobportal', 'Job portals'], ['interview', 'Interview']].map(([k, l]) => ({ label: l, bg: lt === k ? B : '#fff', fg: lt === k ? '#fff' : INK, bd: lt === k ? B : LINE, pick: () => this.setState({ payType: k }) })),
           canAdd: canPay, addPay: () => this.openDialog('extraPay', { pm, monthLabel: mLabel(pm) }),
           kpis: [{ label: 'Total payroll', value: inr(total), sub: num(rows.length) + ' people', color: B }, { label: 'Paid', value: inr(paidTot), sub: num(rows.filter(r => r.paid).length) + ' people', color: '#1e6b3f' }, { label: 'To pay', value: inr(total - paidTot), sub: num(rows.filter(r => !r.paid).length) + ' people', color: total - paidTot > 0 ? RED : INK }, { label: 'Closed works', value: num(rows.reduce((x, r) => x + r.n, 0)), sub: mLabel(pm), color: INK }],
-          rows: rows.map(r => { const pd = r.paid; return { hrKey: r.st ? 'ops:' + tc(r.e) : EXPERTS.includes(r.e) ? 'expert:' + r.e : '', name: tc(r.e), photoImg: this._avImg((this._PH || {})[(r.st ? 'ops:' : 'expert:') + r.e], r.e), initials: (this._PH || {})[(r.st ? 'ops:' : 'expert:') + r.e] ? '' : initials(tc(r.e)), type: r.st ? r.st.title : r.t ? TYPE_NAME[r.t] : 'Other', closed: r.st ? '–' : num(r.n) + (r.jpN ? ' · ' + num(r.jpN) + ' portal' + (r.jpN === 1 ? '' : 's') : ''), points: r.st ? 'Fixed' : num(r.pts), basePay: inr(r.basePay), edited: r.rec.override != null, extraPay: r.ex ? inr(r.ex) : '–', salary: inr(r.sal),
+          rows: rows.map(r => { const pd = r.paid; return { hrKey: r.st ? 'ops:' + tc(r.e) : EXL.includes(r.e) ? 'expert:' + r.e : '', name: tc(r.e), photoImg: this._avImg((this._PH || {})[(r.st ? 'ops:' : 'expert:') + r.e], r.e), initials: (this._PH || {})[(r.st ? 'ops:' : 'expert:') + r.e] ? '' : initials(tc(r.e)), type: r.st ? r.st.title : r.t ? TYPE_NAME[r.t] : 'Other', closed: r.st ? '–' : num(r.n) + (r.jpN ? ' · ' + num(r.jpN) + ' portal' + (r.jpN === 1 ? '' : 's') : '') + (r.open ? ' · ' + num(r.open) + ' open' : ''), points: r.st ? 'Fixed' : num(r.pts), basePay: inr(r.basePay), edited: r.rec.override != null, extraPay: r.ex ? inr(r.ex) : '–', salary: inr(r.sal),
             extras: r.extras.map((x, i) => ({ text: x.label + ' ' + inr(x.amount), canRemove: canPay && !pd, remove: () => upd(r.e, rec => { rec.extras = (rec.extras || []).filter((_, j) => j !== i); if (!rec.extras.length) delete rec.extras; return rec; }) })), hasExtras: r.extras.length > 0,
             canEdit: canPay && !pd, edit: () => this.openDialog('salary', { e: r.e, pm, monthLabel: mLabel(pm), base: r.fixed, fixedPay: !!r.st, override: r.rec.override }), addOne: () => this.openDialog('extraPay', { pm, e: r.e, monthLabel: mLabel(pm) }), status: pd ? 'Paid' : 'Unpaid', stBg: pd ? '#e3f4ea' : '#fdf0d9', stFg: pd ? '#1e6b3f' : '#8a5300', canPay, action: pd ? 'Undo' : 'Mark paid',
             paidFrom: (r.rec.paidFrom || []).length ? r.rec.paidFrom.map(x => agentLabel(x.agent) + ' · ' + tc(agentName(x.agent) || '') + ' ' + inr(x.amount)).join(', ') + (r.rec.paidOn ? ' · ' + fD(r.rec.paidOn) : '') : (pd ? 'Not recorded' : '–'),
@@ -7190,7 +7196,7 @@ class OrderEditMix extends CCMix {
     this.setState({ dialog: null }); }
   renderVals() { if (this.state.data) { CUR_EMAP = this.state.data.expertAgents || this._defMap || {}; const pn = {}; (putOf(this.state.data).staff || []).forEach(x => { pn[x.id] = x.name; }); CUR_PNAMES = pn; } const v = super.renderVals(); const d = this.state.data; if (!d || !this.state.user) return v;
     v.hasLoad = false; v.loadGroups = [];
-    if ((['ops', 'management'].includes(this.state.user.role)) && window.SKZLive && window.SKZLive.admin && LIVE_MODE && !this._exBusy && Date.now() - (this._exAt || 0) > 300000) { this._exBusy = true; window.SKZLive.admin('list', { role: 'expert' }).then(r => { const off = new Set(((r && r.users) || []).filter(x => x.active === false).map(x => String(x.expert_code || '').toUpperCase()).filter(Boolean)); EX_OFF = off; this._exAt = Date.now(); this._exBusy = false; this.forceUpdate(); }).catch(() => { this._exAt = Date.now(); this._exBusy = false; }); }
+    if ((['ops', 'management'].includes(this.state.user.role)) && window.SKZLive && window.SKZLive.admin && LIVE_MODE && !this._exBusy && Date.now() - (this._exAt || 0) > 300000) { this._exBusy = true; window.SKZLive.admin('list', { role: 'expert' }).then(r => { const us = (r && r.users) || [], cd = x => String(x.expert_code || '').toUpperCase(), on = new Set(us.filter(x => x.active !== false).map(cd).filter(Boolean)), off = new Set(us.filter(x => x.active === false).map(cd).filter(c => c && !on.has(c))); EX_OFF = off; EX_ON = on; /* a code with one active login stays active even if an old duplicate login was switched off */ this._exAt = Date.now(); this._exBusy = false; this.forceUpdate(); }).catch(() => { this._exAt = Date.now(); this._exBusy = false; }); }
     if (v.isOpsOverview || v.isAssignDesk) { const u0 = this.state.user, offU = d.disabled || {}, offIds = new Set([...EX_OFF, ...Object.entries(ACCOUNTS).filter(([un, a0]) => a0 && a0.role === 'expert' && offU[un]).map(([, a0]) => a0.id)]);
       const FR = '2026-11-01', live = d.orders.filter(o => !o.summary && o.pay !== 'REFUNDED' && String(o.date || '') >= FR);
       const G = [['cv', 'CV experts'], ['linkedin', 'LinkedIn experts'], ['portfolio', 'Portfolio experts'], ['jobportal', 'Job portal experts'], ['interview', 'Interview trainers']];
@@ -7372,7 +7378,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797859255277';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797878192805';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
