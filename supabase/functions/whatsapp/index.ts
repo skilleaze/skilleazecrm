@@ -20,7 +20,8 @@ const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s
 class E extends Error { status: number; constructor(status: number, msg: string) { super(msg); this.status = status; } }
 const WZ = 'https://www.whatseaze.com/api/crm';
 const KEY = Deno.env.get('WHATSEAZE_CRM_KEY') || '';
-let BIZ = Deno.env.get('WHATSEAZE_BUSINESS_ID') || '';
+let BIZ = Deno.env.get('WHATSEAZE_BUSINESS_ID') || '6b0244f0-a878-4409-8356-a0f672b88e4a'; // the Skilleaze business (checked 21 Dec), so no lookup on a cold start
+const SYNCED = new Map<string, string>(); // login + role + numbers → WhatsEaze user id, kept while this function instance lives
 
 async function wz(method: string, path: string, body?: unknown, extra: Record<string, string> = {}, raw = false) {
   const r = await fetch(WZ + path, { method, headers: { 'X-CRM-Key': KEY, 'Content-Type': 'application/json', ...extra }, body: body === undefined || method === 'GET' ? undefined : JSON.stringify(body) });
@@ -37,20 +38,22 @@ async function biz(): Promise<string> {
   return BIZ;
 }
 
-const APP_PATHS = /^(inbox\/(chats|messages|send|send-media|media|picture|pictures|chat-action|message-action|presence|typing|labels|assign|ai|check-number)|followups(\/(preview|history|[0-9a-f-]{36}\/(pause|resume|cancel)))?|followup-rules(\/[0-9a-f-]{36})?|analytics|overview|leads(\/(filtered(\/[^/]+\/restore)?|[^/]+\/not-lead))?|labels(\/[0-9a-f-]{36})?)$/;
+const APP_PATHS = /^(inbox\/(chats|messages|send|send-media|media|picture|pictures|chat-action|message-action|presence|typing|labels|assign|ai|check-number)|followups(\/(preview|history|[0-9a-f-]{36}\/(pause|resume|cancel)))?|followup-rules(\/[0-9a-f-]{36})?|analytics|mood|overview|leads(\/(filtered(\/[^/]+\/restore)?|[^/]+\/not-lead))?|labels(\/[0-9a-f-]{36})?)$/;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  const t0 = Date.now(); let tag = '';
   try {
     if (!KEY) throw new E(503, 'WhatsApp is not set up yet: add the WhatsEaze CRM key as the secret WHATSEAZE_CRM_KEY.');
     const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
     const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
     const { data: { user } } = await db.auth.getUser(jwt);
     if (!user) throw new E(401, 'Not signed in');
-    const [{ data: me }, { data: mapRows }, body] = await Promise.all([ // all at once, so each call waits for one round trip, not three
+    const [{ data: me }, { data: mapRows }, body, { data: myWa }] = await Promise.all([ // all at once, so each call waits for one round trip, not four
       db.from('profiles').select('id,username,full_name,role,ops_scope,agent_code,staff_id,expert_code,active').eq('id', user.id).single(),
       db.from('wa_numbers').select('*'),
       req.json().catch(() => ({})),
+      db.from('wa_users').select('*').eq('profile_id', user.id).maybeSingle(),
     ]);
     if (!me || !me.active) throw new E(403, 'Not allowed');
     const admin = me.role === 'management' || (me.role === 'ops' && me.ops_scope === 'head');
@@ -59,7 +62,9 @@ Deno.serve(async (req) => {
     const ownCode = me.role === 'sales' ? me.agent_code : me.role === 'cse' ? me.staff_id : null;
     if (!admin && !mgr && !ownKind && me.role !== 'expert') throw new E(403, 'WhatsApp is for sales agents, Puttur consultants, CV experts, the Puttur manager, Head of operations and management.');
     if (ownKind && !ownCode) throw new E(403, 'Your login has no agent / consultant code yet.');
-    const fn = String(body.fn || 'me');
+    const fn = String(body.fn || 'me'); tag = fn + (body.path ? ' ' + body.path : '');
+    // Management / Head of ops pick a branch in WhatsApp: 'cloud' = sales agents' numbers, 'puttur' = Puttur consultants' numbers
+    const br = admin && ['cloud', 'puttur'].includes(body.branch) ? String(body.branch) : '';
     const B = await biz();
 
     const MAP: any[] = mapRows || [];
@@ -84,15 +89,24 @@ Deno.serve(async (req) => {
       const al = await allowedFor(p);
       const role = al === 'all' ? 'manager' : p.role === 'manager' ? 'supervisor' : p.role === 'expert' ? 'assistant' : 'executive';
       const nums = al === 'all' ? [] : [...al].sort();
-      const { data: cur } = await db.from('wa_users').select('*').eq('profile_id', p.id).maybeSingle();
+      const key = p.id + '|' + role + '|' + nums.join(','); if (SYNCED.has(key)) return SYNCED.get(key)!;
+      const { data: cur } = p.id === me.id ? { data: myWa } : await db.from('wa_users').select('*').eq('profile_id', p.id).maybeSingle();
       if (al !== 'all' && !nums.length) {
         if (cur) { await wz('DELETE', `/businesses/${B}/users/${cur.wz_user_id}`).catch(() => null); await db.from('wa_users').delete().eq('profile_id', p.id); }
         return null;
       }
-      if (cur && cur.wz_role === role && JSON.stringify([...(cur.numbers || [])].sort()) === JSON.stringify(nums)) return cur.wz_user_id;
+      if (cur && cur.wz_role === role && JSON.stringify([...(cur.numbers || [])].sort()) === JSON.stringify(nums)) { SYNCED.set(key, cur.wz_user_id); return cur.wz_user_id; }
       const r = await wz('POST', `/businesses/${B}/users`, { email: `${String(p.username).toLowerCase()}@skilleaze.com`, name: p.full_name || p.username, role, numbers: nums, sendEmail: false });
       await db.from('wa_users').upsert({ profile_id: p.id, wz_user_id: r.userId, wz_role: role, numbers: nums, synced_at: new Date().toISOString() });
-      return r.userId;
+      SYNCED.set(key, r.userId); return r.userId;
+    };
+    // A branch-wide view (analytics, mood) for management: a WhatsEaze supervisor login that holds only that branch's numbers
+    const branchUser = async (b: string): Promise<string> => {
+      const nums = MAP.filter((m) => m.owner_kind === (b === 'puttur' ? 'cse' : 'sales')).map((m) => m.session_id).sort();
+      if (!nums.length) throw new E(404, b === 'puttur' ? 'No Puttur consultant has a WhatsApp number matched yet.' : 'No Cloud agent has a WhatsApp number matched yet.');
+      const key = 'branch:' + b + '|' + nums.join(','); if (SYNCED.has(key)) return SYNCED.get(key)!;
+      const r = await wz('POST', `/businesses/${B}/users`, { email: `hq-${b}@skilleaze.com`, name: b === 'puttur' ? 'HQ · Puttur office' : 'HQ · Skilleaze Cloud', role: 'supervisor', numbers: nums, sendEmail: false });
+      SYNCED.set(key, r.userId); return r.userId;
     };
     const myAllowed = await allowedFor(me);
     const all = async () => { const l = await wz('GET', `/businesses/${B}/numbers`); return Array.isArray(l) ? l : []; };
@@ -101,17 +115,18 @@ Deno.serve(async (req) => {
       if (admin) return true; const m = MAP.find((x) => x.session_id === sid); if (!m) return false;
       if (mgr) return m.owner_kind === 'cse'; return !!ownKind && m.owner_kind === ownKind && m.owner_code === ownCode;
     };
+    let agentNames: Record<string, string> | null = null; // every Cloud agent's name in one read, not one read per number
     const ownerName = async (m: any) => {
       if (!m || !m.owner_kind) return '';
       if (m.owner_kind === 'cse') return staffName(m.owner_code);
-      const { data } = await db.from('profiles').select('full_name').eq('agent_code', m.owner_code).limit(1); return (data && data[0] && data[0].full_name) || m.owner_code;
+      if (!agentNames) { const { data } = await db.from('profiles').select('agent_code,full_name').not('agent_code', 'is', null); agentNames = Object.fromEntries((data || []).map((x: any) => [x.agent_code, x.full_name || x.agent_code])); }
+      return agentNames![m.owner_code] || m.owner_code;
     };
 
     if (fn === 'me') {
-      const nums = await all();
+      const [nums, { data: acc }, { data: exps }, wzId] = await Promise.all([all(), db.from('wa_access').select('session_id,profile_id'),
+        db.from('profiles').select('id,full_name,expert_code').eq('role', 'expert').eq('active', true).order('full_name'), syncUser(me).catch(() => null)]);
       const vis = myAllowed === 'all' ? nums : nums.filter((n: any) => myAllowed.includes(n.id));
-      const { data: acc } = await db.from('wa_access').select('session_id,profile_id');
-      const { data: exps } = await db.from('profiles').select('id,full_name,expert_code').eq('role', 'expert').eq('active', true).order('full_name');
       const expName = Object.fromEntries((exps || []).map((e: any) => [e.id, e.full_name || e.expert_code]));
       const list = [];
       for (const n of vis) { const m = MAP.find((x) => x.session_id === n.id);
@@ -123,7 +138,6 @@ Deno.serve(async (req) => {
         agents = [...(sp || []).filter((x: any) => x.agent_code).map((x: any) => ({ kind: 'sales', code: x.agent_code, name: (x.full_name || x.agent_code) + ' · Cloud' })),
           ...(pStaff || []).filter((x: any) => x && x.id && !x.left && !x.demo).map((x: any) => ({ kind: 'cse', code: x.id, name: x.name + ' · Puttur' }))];
       }
-      const wzId = await syncUser(me).catch(() => null);
       return out({ business: B, role: me.role, admin, mgr, canConnect: !!ownKind || admin, numbers: list, unmapped: admin ? nums.filter((n: any) => !MAP.find((m) => m.session_id === n.id)).length : 0,
         experts: (admin || mgr || ownKind) ? (exps || []).map((e: any) => ({ id: e.id, name: e.full_name || e.expert_code })) : [], agents, ready: !!wzId });
     }
@@ -209,7 +223,7 @@ Deno.serve(async (req) => {
       const isFU = /^followup/.test(path);
       if (isFU && me.role === 'expert') throw new E(403, 'Follow-ups are for agents, the manager and management.');
       if (/^labels/.test(path) && method !== 'GET' && !admin && !mgr) throw new E(403, 'Only management or the Puttur manager can change labels.');
-      const wzId = await syncUser(me);
+      const wzId = br && !sid ? await branchUser(br) : await syncUser(me);
       if (!wzId) throw new E(403, me.role === 'expert' ? 'No WhatsApp number has been shared with you yet.' : mgr ? 'No Puttur consultant has a WhatsApp number linked yet.' : 'Connect your WhatsApp number first.');
       let payload = body.body;
       const mine = myAllowed === 'all' ? null : myAllowed;
@@ -227,7 +241,9 @@ Deno.serve(async (req) => {
       }
       const qs = body.query && typeof body.query === 'object' ? '?' + new URLSearchParams(Object.entries(body.query).filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => [k, String(v)])).toString() : '';
       const H: Record<string, string> = { 'X-CRM-User': wzId }; if (sid) H['X-WZ-Number'] = sid;
+      const t1 = Date.now();
       const r = await wz(method, `/businesses/${B}/app/${path}${qs === '?' ? '' : qs}`, payload, H, true) as Response;
+      console.log('wa', tag, r.status, 'hq', t1 - t0, 'ms · whatseaze', Date.now() - t1, 'ms');
       const ct = r.headers.get('content-type') || 'application/octet-stream';
       if (!/json/.test(ct)) return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': ct, 'Cache-Control': 'private, max-age=3600' } });
       let j: any = await r.json().catch(() => ({}));
@@ -237,6 +253,7 @@ Deno.serve(async (req) => {
     throw new E(400, 'Unknown request');
   } catch (e) {
     const st = (e as any).status || 500;
+    console.log('wa', tag, 'error', st, Date.now() - t0, 'ms');
     return out({ error: st === 500 ? 'Server error: ' + String((e as Error).message || e) : (e as Error).message }, st);
   }
 });

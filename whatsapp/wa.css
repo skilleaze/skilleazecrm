@@ -177,3 +177,29 @@ td.n,th.n{text-align:right}
   .mb{max-width:85%}
   .wc-info{position:absolute;inset:0;width:auto;z-index:5}
 }
+/* 21 Dec: branch switch, mood (customer happiness), enquiry stage pipeline, Create order */
+.seg{display:inline-flex;background:#f0f2f5;border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:7px 14px;border-radius:999px;font-weight:600;font-size:13px;color:#3b4a54;cursor:pointer}
+.seg button.on{background:#fff;color:#008069;box-shadow:0 1px 2px rgba(11,20,26,.15)}
+.wl-hd{gap:4px}
+.mood{margin-left:5px;font-size:15px;line-height:1}
+.wc-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.hchip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:600;background:#e9edef;color:#3b4a54;white-space:nowrap}
+.hchip.m-happy{background:#e6f6ec;color:#0b6b3a}.hchip.m-unhappy{background:#fdecea;color:#a3261b}
+.ord{border:0;background:#00a884;color:#fff;font-weight:700;font-size:13px;padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.ord:hover{background:#008069}
+.inf-top .ord{margin-top:8px}
+.moodc{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#f0f2f5}
+.moodc.m-happy{background:#e6f6ec}.moodc.m-unhappy{background:#fdecea}
+.moodc .big{font-size:28px;line-height:1}.moodc p{margin:4px 0;color:#3b4a54}.moodc small{color:#667781}
+.pipe{display:flex;flex-wrap:wrap;gap:6px}
+.pp{border:1px solid #d1d7db;background:#fff;color:#3b4a54;border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:600;cursor:pointer}
+.pp.on{background:#008069;border-color:#008069;color:#fff}
+.mood-card{padding:14px 16px}
+.mbar{display:flex;height:10px;border-radius:999px;overflow:hidden;margin:10px 0;background:#f0f2f5}
+.mbar i{display:block}
+.mov{background:#f7f8fa;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:14px}
+.mov h4,.mood-card h4{margin:10px 0 4px;font-size:14px}
+.mlist{list-style:none;padding:0;margin:0}.mlist li{padding:6px 0;border-bottom:1px solid #eef0f2}
+.lnk{border:0;background:none;color:#008069;font-weight:700;cursor:pointer;padding:0}
+@media (max-width:760px){.ord{padding:7px 10px;font-size:12px}.wc-chips{display:none}.seg button{padding:6px 10px}}

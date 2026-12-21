@@ -12,12 +12,12 @@
   const STT = { new: 'b', contacted: 'b', interested: 'a', follow_up: 'a', converted: 'g', rejected: 'r', no_answer: 'n0' };
   const SRC = { ad: 'Ad', campaign: 'Campaign', organic: 'Organic', manual: 'Manual' };
   const NSTAT = { ready: ['Connected', 'g'], qr_ready: ['Waiting for scan', 'a'], authenticating: ['Connecting', 'a'], initializing: ['Starting', 'a'], created: ['Starting', 'a'], disconnected: ['Disconnected', 'r'], action_required: ['Needs attention', 'r'], failed: ['Failed', 'r'], missing: ['Missing', 'r'] };
-  const S = { tab: 'chats', me: null, err: '', sid: '', chats: [], chatQ: '', chatF: 'all', chat: null, msgs: [], labels: [], people: [], leads: null, leadQ: '', leadSt: '', fu: null, rules: null, hist: null, an: null, days: 7, anSid: 'all', busy: false, media: {} };
+  const S = { br: 'all', tab: 'chats', me: null, err: '', sid: '', chats: [], chatQ: '', chatF: 'all', chat: null, msgs: [], labels: [], people: [], leads: null, leadQ: '', leadSt: '', fu: null, rules: null, hist: null, an: null, days: 7, anSid: 'all', busy: false, media: {} };
   const app = $('#app');
   let timers = [];
 
   const call = (fn, args) => L.wa(fn, args);
-  const appCall = (path, opt) => call('app', { path, method: (opt && opt.method) || 'GET', sid: opt && 'sid' in opt ? opt.sid : S.sid, query: opt && opt.query, body: opt && opt.body });
+  const appCall = (path, opt) => call('app', { branch: S.br, path, method: (opt && opt.method) || 'GET', sid: opt && 'sid' in opt ? opt.sid : S.sid, query: opt && opt.query, body: opt && opt.body });
   function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 3200); }
   function modal(html) { const m = $('#modal'); if (!html) { m.hidden = true; m.innerHTML = ''; return null; } m.innerHTML = '<div class="box">' + html + '</div>'; m.hidden = false; return m; }
   $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') { stopQr(); modal(''); } });
@@ -28,31 +28,47 @@
   const ini = (n) => String(n || '?').replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/).slice(0, 2).map((x) => x[0] || '').join('').toUpperCase() || '#';
   const stPill = (st) => st ? `<span class="pill ${STT[st] || 'n0'}">${esc(STL[st] || st)}</span>` : '';
   const nPill = (st) => { const x = NSTAT[st] || [st || 'Unknown', 'n0']; return `<span class="pill ${x[1]}">${esc(x[0])}</span>`; };
-  const nums = () => (S.me && S.me.numbers) || [];
-  const numName = (id) => { const n = nums().find((x) => x.id === id); return n ? (n.owner || n.label || n.phone || 'Number') + (n.phone ? ' · +' + n.phone : '') : id; };
+  // Branch: management and Head of ops pick All / Skilleaze Cloud / Puttur office (kept in step with HQ's branch);
+  // everyone else is fixed by role (sales agents = Cloud, Puttur team = Puttur).
+  const BRS = [['all', 'All numbers'], ['cloud', 'Skilleaze Cloud'], ['puttur', 'Puttur office']];
+  const brKind = () => (S.br === 'puttur' ? 'cse' : S.br === 'cloud' ? 'sales' : '');
+  const allNums = () => (S.me && S.me.numbers) || [];
+  const nums = () => { const k = brKind(); return allNums().filter((n) => !k || n.owner_kind === k); };
+  const numName = (id) => { const n = allNums().find((x) => x.id === id); return n ? (n.owner || n.label || n.phone || 'Number') + (n.phone ? ' · +' + n.phone : '') : id; };
   const isExpert = () => S.me && S.me.role === 'expert';
   const fail = (e) => { toast(e.message || String(e)); };
 
   function stopTimers() { timers.forEach(clearInterval); timers = []; }
   function every(ms, f) { timers.push(setInterval(() => { if (!document.hidden) f(); }, ms)); }
 
+  // Saved on this device per HQ login (another person signing in on the same browser never sees these)
+  const UID = (() => { try { return String(window.parent.__skzWaUid() || ''); } catch (e) { return ''; } })();
+  const lsGet = (k) => { if (!UID) return null; try { return JSON.parse(localStorage.getItem(UID + ':' + k) || 'null'); } catch (e) { return null; } };
+  const lsSet = (k, v) => { if (!UID) return; try { localStorage.setItem(UID + ':' + k, JSON.stringify(v)); } catch (e) { try { localStorage.removeItem(UID + ':' + k); } catch (e2) {} } };
+  function pickSid() { const ns = nums(), ready = ns.filter((n) => n.status === 'ready'); if (!S.sid || !ns.some((n) => n.id === S.sid)) S.sid = (lsGet('wa.sid.' + S.br) && ns.some((n) => n.id === lsGet('wa.sid.' + S.br)) ? lsGet('wa.sid.' + S.br) : (ready[0] || ns[0] || {}).id) || ''; }
   async function boot() {
     if (!L || !L.wa) { app.innerHTML = '<div class="empty">Open WhatsApp from inside Skilleaze HQ.</div>'; return; }
-    try { S.me = await call('me'); S.err = ''; }
-    catch (e) { S.err = e.message || String(e); render(); return; }
-    const ready = nums().filter((n) => n.status === 'ready');
-    if (!S.sid || !nums().some((n) => n.id === S.sid)) S.sid = (ready[0] || nums()[0] || {}).id || '';
-    if (!nums().length) S.tab = 'numbers';
-    render();
+    try { const b = window.parent.__skzWaBranch && window.parent.__skzWaBranch(); if (b) S.br = b; } catch (e) {}
+    if (S.br === 'all' && lsGet('wa.br')) S.br = lsGet('wa.br');
+    const cached = lsGet('wa.me'); // show the last known numbers at once; the fresh list replaces them a moment later
+    if (cached && !S.me) { S.me = cached; pickSid(); render(); }
+    try { const me = await call('me'); const changed = JSON.stringify(me) !== JSON.stringify(S.me); S.me = me; S.err = ''; lsSet('wa.me', me); pickSid(); if (!cached || changed) render(); }
+    catch (e) { if (!S.me) { S.err = e.message || String(e); render(); } else toast(e.message || String(e)); }
+  }
+  window.addEventListener('message', (ev) => { if (ev.origin === location.origin && ev.data && ev.data.skz === 'wa-branch' && ev.data.br !== S.br) setBranch(ev.data.br, true); });
+  function setBranch(br, fromHq) {
+    S.br = br; S.sid = ''; S.chat = null; S.chats = []; S.an = null; pickSid(); render();
+    lsSet('wa.br', br); // remembered for next time (HQ's own branch is only the starting point)
   }
 
   function tabs() {
-    const t = [['chats', 'Chats'], ['leads', 'Enquiries'], ...(isExpert() ? [] : [['fu', 'Follow-ups']]), ['an', 'Analytics'], ['numbers', isExpert() ? 'Shared with me' : 'Numbers']];
-    return `<div class="tabs">${t.map(([k, l]) => `<button class="tab${S.tab === k ? ' on' : ''}" data-tab="${k}">${l}${k === 'numbers' && S.me && S.me.unmapped ? `<span class="n">${S.me.unmapped}</span>` : ''}</button>`).join('')}</div>`;
+    const t = [['chats', 'Chats'], ['an', 'Analytics']];
+    const brs = S.me && S.me.admin ? `<div class="seg">${BRS.map(([k, l]) => `<button class="${S.br === k ? 'on' : ''}" data-br="${k}">${l}</button>`).join('')}</div>` : '';
+    return `<div class="tabs">${t.map(([k, l]) => `<button class="tab${S.tab === k ? ' on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>${brs}`;
   }
   function numPicker(allOpt) {
     const ns = nums(); if (!ns.length) return '';
-    return `<select class="in" id="sidPick">${allOpt ? `<option value="all"${S.anSid === 'all' ? ' selected' : ''}>All my numbers</option>` : ''}${ns.map((n) => `<option value="${esc(n.id)}"${(allOpt ? S.anSid : S.sid) === n.id ? ' selected' : ''}>${esc(numName(n.id))}${n.status !== 'ready' ? ' · ' + esc((NSTAT[n.status] || [n.status])[0]) : ''}</option>`).join('')}</select>`;
+    return `<select class="in" id="sidPick">${allOpt ? `<option value="all"${S.anSid === 'all' ? ' selected' : ''}>${S.br === 'puttur' ? 'All Puttur numbers' : S.br === 'cloud' ? 'All Cloud numbers' : 'All numbers'}</option>` : ''}${ns.map((n) => `<option value="${esc(n.id)}"${(allOpt ? S.anSid : S.sid) === n.id ? ' selected' : ''}>${esc(numName(n.id))}${n.status !== 'ready' ? ' · ' + esc((NSTAT[n.status] || [n.status])[0]) : ''}</option>`).join('')}</select>`;
   }
 
   function render() {
@@ -66,8 +82,10 @@
     const head = `<div class="top">${tabs()}</div>`;
     app.innerHTML = `<div class="wrap${S.tab === 'chats' ? ' wchat' : ''}">${head}<div id="body"></div></div>`;
     app.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { S.tab = b.dataset.tab; S.chat = null; render(); });
+    app.querySelectorAll('[data-br]').forEach((b) => b.onclick = () => { if (b.dataset.br !== S.br) setBranch(b.dataset.br); });
     const sp = $('#sidPick'); if (sp) sp.onchange = () => { S.sid = sp.value; S.chat = null; S.chats = []; render(); };
-    ({ chats: vChats, leads: vLeads, fu: vFu, an: vAn, numbers: vNumbers }[S.tab] || vChats)($('#body'));
+    if (S.tab === 'numbers') { const bk = document.createElement('button'); bk.className = 'btn'; bk.textContent = '← Back to chats'; bk.onclick = () => { S.tab = 'chats'; render(); }; $('.top').appendChild(bk); }
+    ({ chats: vChats, an: vAn, numbers: vNumbers }[S.tab] || vChats)($('#body'));
   }
 
   /* ---------------- Numbers: connect, QR, owners, share with experts ---------------- */
@@ -176,6 +194,14 @@
     const two = s === 'delivered' || s === 'read' || s === 'played', blue = s === 'read' || s === 'played';
     return `<span class="rc${blue ? ' rd' : ''}" title="${blue ? 'Read' : two ? 'Delivered' : 'Sent'}"><svg viewBox="0 0 16 11" width="16" height="11"><path fill="currentColor" d="M11.07.65 4.95 8.2 2.46 5.73 1.4 6.8l3.6 3.55L12.2 1.6z"/>${two ? '<path fill="currentColor" d="M15.1.65 8.98 8.2 8.1 7.33 7.04 8.4 9.03 10.35 16.2 1.6z"/>' : ''}</svg></span>`;
   };
+  const MOOD = { happy: ['\u{1F60A}', 'Happy'], neutral: ['\u{1F610}', 'Neutral'], unhappy: ['\u{1F61F}', 'Unhappy'] };
+  const moodE = (c) => c && c.mood && MOOD[c.mood.mood] ? `<span class="mood" title="Customer seems ${MOOD[c.mood.mood][1].toLowerCase()}${c.mood.reason ? ': ' + esc(c.mood.reason) : ''}">${MOOD[c.mood.mood][0]}</span>` : '';
+  const canOrder = () => { try { return !!(window.parent.__skzWaCanOrder && window.parent.__skzWaCanOrder()); } catch (e) { return false; } };
+  function toOrder(c) {
+    const n = allNums().find((x) => x.id === S.sid) || {};
+    try { window.parent.__skzWaOrder({ name: c.name, phone: c.phone || String(c.id || '').split('@')[0], kind: n.owner_kind || '', code: n.owner_code || '', source: c.lead && c.lead.source }); }
+    catch (e) { toast('Open HQ to create the order'); }
+  }
   const AVC = ['#e17076', '#f5a356', '#7bc862', '#65aadd', '#a695e7', '#ee7aae', '#6ec9cb', '#faa774'];
   const avColor = (s) => { let h = 0; for (const ch of String(s || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return AVC[h % AVC.length]; };
   function avatar(c, size) {
@@ -208,7 +234,7 @@
   }
   function linkify(s) { return esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>').replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/(^|\s)_([^_\n]+)_(?=\s|$)/g, '$1<i>$2</i>').replace(/~([^~\n]+)~/g, '<s>$1</s>'); }
   const store = { get(k) { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
-  const picStore = { get() { try { const j = JSON.parse(localStorage.getItem('wa.pics') || '{}'); return j.at > Date.now() - 6 * 3600e3 ? j.p || {} : {}; } catch (e) { return {}; } }, set(p) { try { localStorage.setItem('wa.pics', JSON.stringify({ at: Date.now(), p })); } catch (e) {} } };
+  const picStore = { get() { try { const j = JSON.parse(localStorage.getItem(UID + ':wa.pics') || '{}'); return j.at > Date.now() - 6 * 3600e3 ? j.p || {} : {}; } catch (e) { return {}; } }, set(p) { try { localStorage.setItem(UID + ':wa.pics', JSON.stringify({ at: Date.now(), p })); } catch (e) {} } };
   if (!S.pics) S.pics = picStore.get();
   S.msgCache = S.msgCache || {}; S.pending = S.pending || [];
   let msgTimer = null, listSig = '', msgSig = '';
@@ -216,27 +242,32 @@
 
   function vChats(el) {
     stopMsg();
-    if (!S.sid) { el.innerHTML = `<div class="card"><div class="empty">${isExpert() ? 'No WhatsApp number has been shared with you yet.' : 'Connect a WhatsApp number first (Numbers tab).'}</div></div>`; return; }
+    if (!S.sid) { el.innerHTML = `<div class="card"><div class="empty">${isExpert() ? 'No WhatsApp number has been shared with you yet.' : S.br === 'puttur' ? 'No Puttur consultant has a WhatsApp number matched yet.' : S.br === 'cloud' ? 'No Cloud agent has a WhatsApp number matched yet.' : 'No WhatsApp number is connected yet.'}</div>${isExpert() ? '' : '<div class="row" style="justify-content:center;"><button class="btn pri" id="goNum">Link or match numbers</button></div>'}</div>`; const g = $('#goNum'); if (g) g.onclick = () => { S.tab = 'numbers'; render(); }; return; }
     const n = nums().find((x) => x.id === S.sid);
     el.innerHTML = `<div class="wa${S.chat ? ' open' : ''}" id="wa">
-      <aside class="wl"><div class="wl-hd">${numPicker(false)}</div>
+      <aside class="wl"><div class="wl-hd">${numPicker(false) || '<span class="muted small">No number</span>'}<button class="ic" id="manage" title="${isExpert() ? 'Numbers shared with me' : 'Link, match or share WhatsApp numbers'}"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></button></div>
         ${n && n.status !== 'ready' ? `<div class="wl-warn">This number is not connected (${esc((NSTAT[n.status] || [n.status])[0])}).${n.canManage ? ' Open Numbers to link it again.' : ''}</div>` : ''}
         <div class="wl-search"><span>${IC.search}</span><input id="cq" placeholder="Search name or number" value="${esc(S.chatQ)}" autocomplete="off"></div>
         <div class="wl-chips">${[['all', 'All'], ['unread', 'Unread'], ['leads', 'Enquiries']].map(([k, l]) => `<button class="chip${S.chatF === k ? ' on' : ''}" data-cf="${k}">${l}</button>`).join('')}</div>
         <div class="wl-items" id="cl"></div></aside>
       <section class="wc" id="cv"></section></div>`;
-    const sp = $('#sidPick'); if (sp) sp.onchange = () => { S.sid = sp.value; S.chat = null; S.chats = []; listSig = ''; render(); };
+    const sp = $('#sidPick'); if (sp) sp.onchange = () => { S.sid = sp.value; lsSet('wa.sid.' + S.br, S.sid); S.chat = null; S.chats = []; listSig = ''; render(); };
+    const mn = $('#manage'); if (mn) mn.onclick = () => { S.tab = 'numbers'; S.chat = null; render(); };
     $('#cq').oninput = (e) => { S.chatQ = e.target.value; drawList(); };
     el.querySelectorAll('[data-cf]').forEach((b) => b.onclick = () => { S.chatF = b.dataset.cf; el.querySelectorAll('[data-cf]').forEach((x) => x.classList.toggle('on', x === b)); drawList(); });
     $('#cl').onclick = (e) => { const d = e.target.closest('[data-c]'); if (d) openChat(d.dataset.c); };
-    if (!S.chats.length) S.chats = store.get('wa.chats.' + S.sid) || [];
+    if (!S.chats.length) S.chats = lsGet('wa.chats.' + S.sid) || [];
     listSig = ''; drawList(); loadChats(); every(8000, loadChats);
     if (!S.labels.length) appCall('labels', { sid: '' }).then((r) => { S.labels = Array.isArray(r) ? r : (r && r.labels) || []; }).catch(() => {});
     drawConv(); if (S.chat) startMsgs();
   }
-  async function loadChats() {
-    try { const r = await appCall('inbox/chats'); S.chats = Array.isArray(r) ? r : []; store.set('wa.chats.' + S.sid, S.chats.slice(0, 150)); drawList(); loadPics(); }
+  let chatsBusy = false;
+  async function loadChats() { // never two at once: a slow WhatsApp answer must not pile up more requests behind it
+    if (chatsBusy) return; chatsBusy = true; const sid = S.sid;
+    try { const r = await appCall('inbox/chats'); if (sid !== S.sid) return; S.chats = Array.isArray(r) ? r : []; lsSet('wa.chats.' + S.sid, S.chats.slice(0, 120)); drawList(); loadPics();
+      if (S.openAfter && S.chats.some((c) => c.id === S.openAfter)) { const id = S.openAfter; S.openAfter = ''; openChat(id); } }
     catch (e) { const cl = $('#cl'); if (cl && !S.chats.length) cl.innerHTML = `<div class="err" style="margin:12px;">${esc(e.message)}</div>`; }
+    finally { chatsBusy = false; }
   }
   let picBusy = false;
   async function loadPics() {
@@ -253,26 +284,29 @@
   }
   function drawList() {
     const cl = $('#cl'); if (!cl) return; const list = filtered();
-    const sig = JSON.stringify([S.chat && S.chat.id, list.map((c) => [c.id, c.ts, c.unread, c.last, c.lastOut, c.name, c.lead && c.lead.stage, c.pinned, S.pics[c.id] ? 1 : 0])]);
+    const sig = JSON.stringify([S.chat && S.chat.id, list.map((c) => [c.id, c.ts, c.unread, c.last, c.lastOut, c.name, c.lead && c.lead.stage, c.pinned, c.mood && c.mood.mood, S.pics[c.id] ? 1 : 0])]);
     if (sig === listSig) return; listSig = sig;
     if (!list.length) { cl.innerHTML = `<div class="empty">${S.chats.length ? (S.chatF === 'unread' ? 'No unread chats' : S.chatF === 'leads' ? 'No enquiries right now' : 'No chats found') : 'Loading chats…'}</div>`; return; }
     cl.innerHTML = list.map((c) => `<div class="wr${S.chat && S.chat.id === c.id ? ' on' : ''}" data-c="${esc(c.id)}">${avatar(c, 49)}<div class="wr-b">
-      <div class="wr-t"><span class="wr-n">${esc(c.name)}</span><span class="wr-tm${c.unread ? ' u' : ''}">${listTime(c.ts)}</span></div>
+      <div class="wr-t"><span class="wr-n">${esc(c.name)}${moodE(c)}</span><span class="wr-tm${c.unread ? ' u' : ''}">${listTime(c.ts)}</span></div>
       <div class="wr-t"><span class="wr-l">${c.lastOut ? tick('delivered') : ''}${lastLine(c)}</span>${c.lead ? `<span class="wr-st st-${esc(c.lead.stage)}">${esc(STL[c.lead.stage] || c.lead.stage)}</span>` : ''}${c.unread ? `<span class="wr-u">${c.unread}</span>` : ''}</div></div></div>`).join('');
   }
   function openChat(id) {
     const c = S.chats.find((x) => x.id === id); if (!c) return;
     S.chat = c; c.unread = 0; S.info = false; S.pending = [];
-    S.msgs = S.msgCache[id] || []; msgSig = '';
+    S.msgs = S.msgCache[id] || lsGet('wa.m.' + id) || []; msgsBusy = false; msgSig = '';
     const wa = $('#wa'); if (wa) wa.classList.add('open');
     listSig = ''; drawList(); drawConv(); startMsgs();
   }
   function startMsgs() { stopMsg(); loadMsgs(); msgTimer = setInterval(() => { if (!document.hidden) loadMsgs(true); }, 3000); }
   function drawHead() {
     const hd = $('#wch'); if (!hd || !S.chat) return; const c = S.chats.find((x) => x.id === S.chat.id) || S.chat;
-    hd.innerHTML = `<button class="ic bk" id="back" title="Back">${IC.back}</button>${avatar(c, 40)}<div class="wc-who"><div class="wc-n">${esc(c.name)}</div><div class="wc-s">${c.phone ? '+' + esc(c.phone) : ''}${c.lead ? ' · ' + esc(STL[c.lead.stage] || c.lead.stage) + (c.lead.source ? ' · from ' + esc(SRC[c.lead.source] || c.lead.source) : '') : ''}</div></div><button class="ic${S.info ? ' on' : ''}" id="infoB" title="Enquiry, assignment and labels">${IC.info}</button>`;
+    hd.innerHTML = `<button class="ic bk" id="back" title="Back">${IC.back}</button>${avatar(c, 40)}<div class="wc-who"><div class="wc-n">${esc(c.name)}</div><div class="wc-s">${c.phone ? '+' + esc(c.phone) : ''}${c.lead && c.lead.source ? ' · from ' + esc(SRC[c.lead.source] || c.lead.source) : ''}</div></div>
+      <div class="wc-chips">${c.mood && MOOD[c.mood.mood] ? `<span class="hchip m-${esc(c.mood.mood)}" title="${esc(c.mood.reason || '')}">${MOOD[c.mood.mood][0]} ${MOOD[c.mood.mood][1]}</span>` : ''}${c.lead ? `<span class="hchip st st-${esc(c.lead.stage)}">${esc(STL[c.lead.stage] || c.lead.stage)}</span>` : ''}</div>
+      ${canOrder() && !c.isGroup ? `<button class="ord" id="ordB" title="Open a new order with this customer's name and number filled in">+ Create order</button>` : ''}<button class="ic${S.info ? ' on' : ''}" id="infoB" title="Customer details, stage, mood and labels">${IC.info}</button>`;
     $('#back').onclick = () => { S.chat = null; stopMsg(); const wa = $('#wa'); if (wa) wa.classList.remove('open'); listSig = ''; drawList(); drawConv(); };
     $('#infoB').onclick = () => { S.info = !S.info; drawInfo(); drawHead(); };
+    const ob = $('#ordB'); if (ob) ob.onclick = () => toOrder(c);
   }
   function drawConv() {
     const cv = $('#cv'); if (!cv) return;
@@ -294,26 +328,34 @@
     const inf = $('#inf'); if (!inf || !S.chat) return; inf.hidden = !S.info; if (!S.info) return;
     const c = S.chats.find((x) => x.id === S.chat.id) || S.chat, st = c.lead ? c.lead.stage : '';
     inf.innerHTML = `<div class="inf-hd"><button class="ic" id="infX">${IC.close}</button><b>Contact info</b></div>
-      <div class="inf-top">${avatar(c, 120)}<div class="wc-n">${esc(c.name)}</div><div class="wc-s">${c.phone ? '+' + esc(c.phone) : esc(c.id)}</div></div>
-      <label class="inf-f"><span>Enquiry stage</span><select class="in" id="stg"><option value="">Not an enquiry</option>${STAGES.map((s) => `<option value="${s}"${st === s ? ' selected' : ''}>${STL[s]}</option>`).join('')}</select></label>
+      <div class="inf-top">${avatar(c, 120)}<div class="wc-n">${esc(c.name)}${moodE(c)}</div><div class="wc-s">${c.phone ? '+' + esc(c.phone) : esc(c.id)}</div>${canOrder() && !c.isGroup ? '<button class="ord" id="ordI">+ Create order for this customer</button>' : ''}</div>
+      <div class="inf-f"><span>Customer happiness</span>${c.mood && MOOD[c.mood.mood] ? `<div class="moodc m-${esc(c.mood.mood)}"><span class="big">${MOOD[c.mood.mood][0]}</span><div><b>${MOOD[c.mood.mood][1]}${c.mood.topic ? ' · ' + esc(c.mood.topic) : ''}</b>${c.mood.reason ? `<p>${esc(c.mood.reason)}</p>` : ''}<small>Read by the AI${c.mood.at ? ' ' + esc(fDT(c.mood.at)) : ''}</small></div></div>` : '<div class="muted small">Not read yet. The AI reads each chat a few minutes after it goes quiet.</div>'}</div>
+      <div class="inf-f"><span>Enquiry stage</span><div class="pipe">${STAGES.map((x) => `<button class="pp${(c.lead && c.lead.stage) === x ? ' on st-' + x : ''}" data-stg="${x}">${STL[x]}</button>`).join('')}</div></div>
       <label class="inf-f"><span>Assigned to</span><select class="in" id="asg"><option value="">Nobody</option>${S.people.map((p) => `<option value="${esc(p.id)}"${c.assignee === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}${c.assignee && !S.people.some((p) => p.id === c.assignee) ? `<option value="${esc(c.assignee)}" selected>Someone else</option>` : ''}</select></label>
       ${S.labels.length ? `<div class="inf-f"><span>Labels</span><div class="row" style="gap:6px;">${S.labels.map((l) => `<span class="lbl${(c.labels || []).includes(String(l.id)) ? ' on' : ''}" data-l="${esc(l.id)}"><span class="dot" style="background:${esc(l.color || '#9fb5dd')}"></span>${esc(l.name)}</span>`).join('')}</div></div>` : ''}
       ${c.lead && c.lead.source ? `<div class="inf-f"><span>Came from</span><div>${esc(SRC[c.lead.source] || c.lead.source)}${c.lead.detail ? ' · ' + esc(c.lead.detail) : ''}</div></div>` : ''}`;
     $('#infX').onclick = () => { S.info = false; drawInfo(); drawHead(); };
-    $('#stg').onchange = async (e) => { const v = e.target.value; if (!v) return toast('To take a chat out of enquiries, use WhatsEaze'); try { await appCall('leads', { method: 'PUT', body: { chatId: c.id, stage: v, sid: S.sid, phone: c.phone, name: c.name } }); c.lead = { ...(c.lead || {}), stage: v }; toast('Stage: ' + STL[v]); drawHead(); listSig = ''; drawList(); } catch (er) { fail(er); } };
+    inf.querySelectorAll('[data-stg]').forEach((b) => b.onclick = async () => { const v = b.dataset.stg; if ((c.lead && c.lead.stage) === v) return; try { await appCall('leads', { method: 'PUT', body: { chatId: c.id, stage: v, sid: S.sid, phone: c.phone, name: c.name } }); c.lead = { ...(c.lead || {}), stage: v }; toast('Stage: ' + STL[v]); drawHead(); drawInfo(); listSig = ''; drawList(); } catch (er) { fail(er); } });
+    const oi = $('#ordI'); if (oi) oi.onclick = () => toOrder(c);
     $('#asg').onchange = async (e) => { try { await appCall('inbox/assign', { method: 'PUT', body: { chatId: c.id, userId: e.target.value || null } }); c.assignee = e.target.value || null; toast('Saved'); } catch (er) { fail(er); } };
     inf.querySelectorAll('[data-l]').forEach((s) => s.onclick = async () => { const cur = new Set(c.labels || []); const id = String(s.dataset.l); cur.has(id) ? cur.delete(id) : cur.add(id);
       try { await appCall('inbox/labels', { method: 'PUT', body: { chatId: c.id, labelIds: [...cur] } }); c.labels = [...cur]; s.classList.toggle('on'); } catch (er) { fail(er); } });
     if (!S.people.length) call('people', { sid: S.sid }).then((p) => { S.people = p || []; if (S.info) drawInfo(); }).catch(() => {});
   }
+  let msgsBusy = false;
   async function loadMsgs(quiet) {
-    if (!S.chat) return; const id = S.chat.id;
+    if (!S.chat || msgsBusy) return; const id = S.chat.id; msgsBusy = true;
     try {
       const r = await appCall('inbox/messages', { query: { chatId: id, limit: 50 } }); if (!S.chat || S.chat.id !== id) return;
-      S.msgs = (r && r.messages) || []; S.msgCache[id] = S.msgs;
+      S.msgs = (r && r.messages) || []; S.msgCache[id] = S.msgs; saveMsgs(id, S.msgs);
       S.pending = S.pending.filter((p) => p.status === 'failed' || (Date.now() - p.at < 60000 && !S.msgs.some((m) => m.out && m.body === p.body && m.ts >= p.ts - 120)));
       drawMsgs();
     } catch (e) { const ms = $('#ms'); if (ms && !quiet && !S.msgs.length) ms.innerHTML = `<div class="err" style="margin:16px;">${esc(e.message)}</div>`; }
+    finally { msgsBusy = false; }
+  }
+  function saveMsgs(id, list) { // the last 25 opened chats are kept on this device, so reopening one is instant
+    const idx = (lsGet('wa.mi') || []).filter((x) => x !== id); idx.unshift(id); idx.slice(25).forEach((x) => { try { localStorage.removeItem(UID + ':wa.m.' + x); } catch (e) {} });
+    lsSet('wa.mi', idx.slice(0, 25)); lsSet('wa.m.' + id, list.slice(-40));
   }
   const MEDIA_AUTO = (m) => m.type === 'image' || m.type === 'sticker' || /^image\//.test(m.mimetype || '');
   function mediaHtml(m) {
@@ -518,9 +560,30 @@
     loadAn(el, false);
   }
   async function loadAn(el, refresh) {
-    const box = $('#anB', el);
-    try { S.an = await appCall('analytics', { sid: '', query: { days: S.days, sid: S.anSid === 'all' ? '' : S.anSid, refresh: refresh ? 1 : '' } }); }
-    catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+    const box = $('#anB', el), key = 'wa.an.' + S.br + '.' + S.anSid + '.' + S.days, moodKey = key + '.mood';
+    const cached = !refresh && lsGet(key); // last figures show at once, fresh ones replace them
+    if (cached) { S.an = cached; drawAn(el, lsGet(moodKey)); }
+    const q = { days: S.days, sid: S.anSid === 'all' ? '' : S.anSid };
+    const moodP = appCall('mood', { sid: '', query: q }).then((m) => { lsSet(moodKey, m); return m; }).catch(() => null);
+    try { S.an = await appCall('analytics', { sid: '', query: { ...q, refresh: refresh ? 1 : '' } }); lsSet(key, S.an); }
+    catch (e) { if (!cached) box.innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+    drawAn(el, lsGet(moodKey)); moodP.then((m) => { if (m && $('#anB', el) === box) drawAn(el, m); });
+  }
+  function moodCard(m) {
+    if (!m || !m.available || !m.counts) return '';
+    const c = m.counts, pc = (n) => (c.total ? Math.round((n / c.total) * 100) : 0), M = [['happy', 'Happy', '#25d366'], ['neutral', 'Neutral', '#9aa4ab'], ['unhappy', 'Unhappy', '#e5534b']];
+    const HEADS = ['How customers feel', 'What is going well', 'Why some customers are unhappy', 'What to improve'];
+    let ov = '';
+    if (m.overview && m.overview.text) { let inList = false; ov = m.overview.text.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const hd = HEADS.find((x) => l.replace(/[:#*]/g, '').trim().toLowerCase() === x.toLowerCase()); if (hd) { const o = (inList ? '</ul>' : '') + `<h4>${esc(hd)}</h4>`; inList = false; return o; } if (/^[-•]\s*/.test(l)) { const o = (inList ? '' : '<ul>') + `<li>${esc(l.replace(/^[-•]\s*/, ''))}</li>`; inList = true; return o; } const o = (inList ? '</ul>' : '') + `<p>${esc(l)}</p>`; inList = false; return o; }).join('') + (inList ? '</ul>' : ''); }
+    const lst = (arr, t) => arr && arr.length ? `<div><h4>${t}</h4><ul class="mlist">${arr.map((x) => `<li><button class="lnk" data-oc="${esc(x.chat_id)}" data-os="${esc(x.session_id)}">${esc(x.name)}</button> <span class="muted small">${esc(x.topic || '')}</span><div class="small">${esc(x.reason || '')}</div></li>`).join('')}</ul></div>` : '';
+    return `<div class="card mood-card"><div class="row"><h3 class="sp">${MOOD.happy[0]} Customer happiness</h3><span class="muted small">The AI reads each conversation and judges how the customer feels</span></div>
+      <div class="kpis">${M.map(([k, l, col]) => `<div class="kpi"><div class="k"><span class="dot" style="background:${col}"></span> ${MOOD[k][0]} ${l}</div><div class="v">${num(c[k])}</div><div class="d">${pc(c[k])}% of ${num(c.total)} customers</div></div>`).join('')}</div>
+      ${c.total ? `<div class="mbar">${M.filter(([k]) => c[k]).map(([k, l, col]) => `<i style="flex:${c[k]};background:${col}" title="${l}: ${c[k]}"></i>`).join('')}</div>` : ''}
+      ${ov ? `<div class="mov">${ov}</div>` : `<div class="muted small">${c.total < 3 ? 'The written overview appears once at least 3 customers have been read.' : 'The overview is being written. Check again in a few minutes.'}</div>`}
+      <div class="grid">${lst(m.unhappy, MOOD.unhappy[0] + ' Unhappy customers')}${lst(m.happy, MOOD.happy[0] + ' Happy customers')}</div></div>`;
+  }
+  function drawAn(el, mood) {
+    const box = $('#anB', el); if (!box || !S.an) return;
     const a = S.an, c = (a.kpis && a.kpis.cur) || {}, p = (a.kpis && a.kpis.prev) || {};
     const k = (label, key, sub) => { const v = c[key] || 0, pv = p[key] || 0, d = v - pv; return `<div class="kpi"><div class="k">${label}</div><div class="v">${num(v)}</div><div class="d">${d === 0 ? 'same as before' : (d > 0 ? '▲ ' : '▼ ') + num(Math.abs(d)) + ' vs previous ' + (a.days === 1 ? 'day' : a.days + ' days')}${sub ? ' · ' + sub : ''}</div></div>`; };
     const sent = (x) => (x.ai || 0) + (x.team || 0) + (x.campaign || 0);
@@ -529,7 +592,7 @@
     const r = a.responses || {};
     const heatMax = Math.max(1, ...(a.heat || []).map((h) => h.n));
     const H = {}; (a.heat || []).forEach((h) => { H[h.dow + '-' + h.hour] = h.n; });
-    box.innerHTML = `<div class="kpis">${k('Messages in', 'received')}<div class="kpi"><div class="k">Messages out</div><div class="v">${num(sent(c))}</div><div class="d">team ${num(c.team)} · AI ${num(c.ai)} · follow-ups ${num(c.campaign)}</div></div>${k('Active chats', 'active_chats')}${k('New chats', 'new_contacts')}${k('Chats answered', 'handled')}
+    box.innerHTML = `${moodCard(mood)}<div class="kpis">${k('Messages in', 'received')}<div class="kpi"><div class="k">Messages out</div><div class="v">${num(sent(c))}</div><div class="d">team ${num(c.team)} · AI ${num(c.ai)} · follow-ups ${num(c.campaign)}</div></div>${k('Active chats', 'active_chats')}${k('New chats', 'new_contacts')}${k('Chats answered', 'handled')}
       <div class="kpi"><div class="k">New enquiries</div><div class="v">${num(lt.leads)}</div><div class="d">${num(lt.converted)} converted · ${num(lt.converted_in_range)} converted in these days</div></div>
       <div class="kpi"><div class="k">Reply time (median)</div><div class="v">${secs(r.all_median_s)}</div><div class="d">team ${secs(r.team_median_s)} · AI ${secs(r.ai_median_s)} · ${num(r.unanswered)} unanswered</div></div></div>
       <div class="card" style="padding:14px 16px;"><div class="row"><h3 class="sp">Messages per ${a.unit === 'hour' ? 'hour' : 'day'}</h3><span class="small"><span class="dot" style="background:#042d7c"></span> in &nbsp; <span class="dot" style="background:#9fb5dd"></span> out</span></div>
@@ -548,6 +611,7 @@
         <div class="card" style="padding:14px 16px;"><h3>Follow-up and campaign results</h3><table><thead><tr><th>Name</th><th class="n">Sent</th><th class="n">Replied</th><th class="n">Failed</th></tr></thead><tbody>${(a.campaigns || []).map((x) => `<tr><td>${esc(x.name)}</td><td class="n">${num(x.sent)} / ${num(x.total)}</td><td class="n">${num(x.replied)}</td><td class="n">${num(x.failed)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">None</td></tr>'}</tbody></table></div>
         ${(a.byNumber || []).length ? `<div class="card" style="padding:14px 16px;"><h3>Per number</h3><table><thead><tr><th>Number</th><th class="n">In</th><th class="n">Out</th><th class="n">Chats</th></tr></thead><tbody>${a.byNumber.map((x) => `<tr><td>${esc(numName(x.id))}</td><td class="n">${num(x.received)}</td><td class="n">${num(x.sent)}</td><td class="n">${num(x.active_chats)}</td></tr>`).join('')}</tbody></table></div>` : ''}
       </div>`;
+    box.querySelectorAll('[data-oc]').forEach((b) => b.onclick = () => { if (!nums().some((n) => n.id === b.dataset.os)) return toast('That number is not in this view'); S.sid = b.dataset.os; S.openAfter = b.dataset.oc; S.chat = null; S.chats = []; S.tab = 'chats'; render(); });
   }
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden && S.tab === 'chats' && S.sid) { /* timers resume on their own */ } });

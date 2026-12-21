@@ -4510,7 +4510,7 @@ class Core extends Base {
     v.doLogin = e => { e.preventDefault(); this.signIn(); };
     v.demoAccounts = []; v._demoOff = [['alpha','Sales'],['reem','CV expert'],['akshara','LinkedIn'],['hafsath.muyeena','Portfolio'],['ayishath.sabeeha.abbas','Interview trainer'],['fathimath.ishfana','CV + Interview'],['dhiya','Head of ops'],['ishfa','Ops manager'],['muhammed.munavvir','Puttur manager'],['aisha.rahman','Career Consultant'],['muneez','Management']].map(([user, role]) => ({ user, role, fill: () => this.setState({ loginUser: user, loginPass: '', loginErr: '' }) }));
     if (!v.showApp) return v;
-    v.logout = () => { try { localStorage.removeItem(SESSION); } catch (e) {} if (LIVE_MODE && window.SKZLive) { const go = () => { window.SKZLive.signOut().then(() => location.reload()); }; if (this._pushing || this._lastPushed !== this.state.data) { this.livePush(); setTimeout(go, 1500); } else go(); return; } this.setState({ user: null, loginPass: '' }); };
+    v.logout = () => { try { localStorage.removeItem(SESSION); const wp = ((this.state.user || {}).id || '#') + ':wa.'; Object.keys(localStorage).filter(k => k.startsWith(wp)).forEach(k => localStorage.removeItem(k)); } catch (e) {} if (LIVE_MODE && window.SKZLive) { const go = () => { window.SKZLive.signOut().then(() => location.reload()); }; if (this._pushing || this._lastPushed !== this.state.data) { this.livePush(); setTimeout(go, 1500); } else go(); return; } this.setState({ user: null, loginPass: '' }); };
     const u = s.user;
     const PH = this.photos(), phKey = (r, id) => r + ':' + id, myKey = phKey(u.role, u.id);
     v.userPhoto = PH[myKey] || ''; v.userInitials = v.userPhoto ? '' : initials(u.role === 'sales' ? (AGM[u.id].name || u.id) : u.id);
@@ -7372,7 +7372,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797855024683';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797855868571';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
@@ -7488,6 +7488,17 @@ class AppCore extends PayFromMix {
     return v; }
   isHeadOpsWa() { return isHeadOps(this.state.user); }
   waVals(v) { this.clearFlags(v);
+    if (typeof window !== 'undefined') { const u0 = this.state.user || {}; // the WhatsApp page asks which branch to show, and tells HQ when its own switch changes
+      // Convert a WhatsApp chat into an order: the order form opens with the customer's name and number filled in
+      // (Cloud order for sales agents and Cloud numbers, Puttur order for the Puttur team and Puttur numbers).
+      window.__skzWaUid = () => u0.id || '';
+      window.__skzWaCanOrder = () => ['sales', 'cse', 'manager', 'management'].includes(u0.role);
+      window.__skzWaOrder = (c) => { const ph = String(c.phone || '').replace(/\D/g, ''), phone = ph ? '+' + ph : '', name = String(c.name || '').replace(/^\+?[\d\s()-]+$/, '').trim();
+        const putt = u0.role === 'cse' || u0.role === 'manager' || (u0.role === 'management' && (c.kind === 'cse' || (!c.kind && this.state.branch === 'puttur')));
+        if (putt) { this.openDialog('pOrder'); this.setState(s => ({ form: { ...s.form, name, phone, source: c.source === 'ad' ? 'AD' : 'DM', ...(c.kind === 'cse' && c.code && u0.role !== 'cse' ? { bde: c.code } : {}) } })); }
+        else { this.openDialog('order'); this.setState(s => ({ form: { ...s.form, name, phone, ...(u0.role === 'management' && c.kind === 'sales' && c.code ? { agent: c.code } : {}) } })); } };
+      window.__skzWaBranch = () => u0.role === 'management' ? (this.state.branch || 'all') : u0.role === 'sales' ? 'cloud' : (u0.role === 'cse' || u0.role === 'manager') ? 'puttur' : 'all';
+    }
     return Object.assign(v, { isWa: true, title: 'WhatsApp', showMonth: false, hasKpis: false, hasPrimary: false, showTopPrimary: false,
       waFrame: React.createElement('iframe', { key: 'waframe', src: '/whatsapp/index.html?v=1', title: 'WhatsApp', allow: 'clipboard-write', style: { width: '100%', height: v.narrow ? 'calc(100vh - 150px)' : 'calc(100vh - 205px)', minHeight: 520, border: 0, background: 'transparent', display: 'block' } }) }); }
   anaTabs(web) { const B0 = '#042d7c', t = (on, label, pick) => ({ label, bg: on ? B0 : '#fff', fg: on ? '#fff' : '#20303f', bd: on ? B0 : '#e3e4e8', pick });
@@ -8039,6 +8050,7 @@ class V3B extends V3A {
     this.setState({ range: k, showN: 0, ...(k === 'custom' ? { rFrom: f, rTo: tt } : {}), briefR: k === 'custom' ? { k, from: f, to: tt } : { k } }); }
   renderVals() { let v = super.renderVals(); const s = this.state, u = s.user;
     if (!v || !v.showApp || !u || u.role !== 'management' || !s.data || !Array.isArray(v.navItems) || !v.navItems.length) { if (v) v.v3 = { show: false }; return v; }
+    const waPage = s.view === 'wa'; // WhatsApp has its own Chats / Analytics tabs and branch switch at the top, so HQ's branch + search bar is hidden there
     const br = this.v3Br(), { it, t } = this.v3Cur(), base = v.navItems.find(n => n.cur !== 'page') || v.navItems[0];
     const nChk = payChecks(s.data, 'pending').length + payChecks(s.data, 'changes').length;
     const items = V3M.map(m => { const on = !!it && it.k === m.k, badge = m.k === 'chk' ? nChk : 0;
@@ -8060,6 +8072,7 @@ class V3B extends V3A {
       hasTabs: tabs.length > 1, tabs: tabs.map(x => { const on = t && x.k === t.k; return { label: x.label, fg: on ? '#042d7c' : '#5f6f7f', line: on ? '#042d7c' : 'transparent', pick: () => this.v3Go(it.k, x.k) }; }),
       hasNote: !!note, note, noteBtns: fb === 'both' ? [{ label: s.branch === 'puttur' ? 'Show Cloud' : 'Show Puttur', pick: () => { const nb = s.branch === 'puttur' ? 'cloud' : 'puttur', nv = nb === 'cloud' ? t.cloud : t.puttur; this.setState({ branch: nb, view: nv, v3key: nv + '|' + nb, showN: 0 }); } }] : [],
       hasIntro: !!(t && t.intro && !['brief', 'confirm', 'deleted'].includes(s.view)), intro: (t && t.intro) || '' };
+    if (waPage) v.v3 = { ...v.v3, show: false };
     return v; }
 }
 
