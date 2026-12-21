@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 21 Dec 2026, 06:23 IST · automatic check (window 03:20–06:23 IST)
+Healthy (~200 requests, night): no 4xx/5xx, no database errors from the app (1 manual query error at 03:23 IST = previous check's own query), no edge function traffic, no login failures; health advisor empty, security/performance advisors only the standing warning types (a separate `sourceaze` schema also appears in the performance list, 3 minor notes, not part of HQ); data checks all clean (status/`tst`, closeAt, open-order expert links, no open `HASEENA` orders, `order_experts` → active profiles, `person_key`); 1 transfer awaits verification (20 Dec, none older than 7 days); no new orders. Live version.txt = repo (b1797765974845). Still with the owner: stale `HASEENA` entry in Team & logins, compute size, `activity_log` size, SQL 52 and 59.
+
 ## 21 Dec 2026, 03:25 IST · automatic check (window 00:22–03:23 IST)
 Healthy (~4.5k requests, night): no 4xx/5xx at all, no database errors from the app (2 manual query errors at 00:23 IST = previous check's own queries), no edge function errors, no login failures (token refreshes only); health advisor empty, security advisors only the standing warning types; data checks all clean (status/`tst`, closeAt, open-order expert links, no open `HASEENA` orders, `order_experts` → active profiles, `person_key`); 1 transfer awaits verification (none older than 7 days); no new orders. Live version.txt = repo (b1797765974845). Still with the owner: stale `HASEENA` entry in Team & logins, compute size, `activity_log` size, SQL 52 and 59.
 
