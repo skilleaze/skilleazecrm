@@ -7372,7 +7372,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797850445118';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797855024683';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
@@ -7489,7 +7489,7 @@ class AppCore extends PayFromMix {
   isHeadOpsWa() { return isHeadOps(this.state.user); }
   waVals(v) { this.clearFlags(v);
     return Object.assign(v, { isWa: true, title: 'WhatsApp', showMonth: false, hasKpis: false, hasPrimary: false, showTopPrimary: false,
-      waFrame: React.createElement('iframe', { key: 'waframe', src: '/whatsapp/index.html?v=1', title: 'WhatsApp', allow: 'clipboard-write', style: { width: '100%', height: v.narrow ? 'calc(100vh - 150px)' : 'calc(100vh - 120px)', minHeight: 560, border: 0, background: 'transparent', display: 'block' } }) }); }
+      waFrame: React.createElement('iframe', { key: 'waframe', src: '/whatsapp/index.html?v=1', title: 'WhatsApp', allow: 'clipboard-write', style: { width: '100%', height: v.narrow ? 'calc(100vh - 150px)' : 'calc(100vh - 205px)', minHeight: 520, border: 0, background: 'transparent', display: 'block' } }) }); }
   anaTabs(web) { const B0 = '#042d7c', t = (on, label, pick) => ({ label, bg: on ? B0 : '#fff', fg: on ? '#fff' : '#20303f', bd: on ? B0 : '#e3e4e8', pick });
     const mW = this.state.user && this.state.user.role === 'management', wa = web === 'wa';
     return [t(!web, 'Sales & profit', () => this.setState({ anaWeb: false })), ...(mW ? [t(web === true, 'Website analytics', () => this.setState({ anaWeb: true }))] : []), t(wa, 'WhatsApp leads', () => this.setState({ anaWeb: 'wa' }))]; }

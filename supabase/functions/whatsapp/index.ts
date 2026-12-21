@@ -37,7 +37,7 @@ async function biz(): Promise<string> {
   return BIZ;
 }
 
-const APP_PATHS = /^(inbox\/(chats|messages|send|media|chat-action|labels|assign|ai|check-number)|followups(\/(preview|history|[0-9a-f-]{36}\/(pause|resume|cancel)))?|followup-rules(\/[0-9a-f-]{36})?|analytics|overview|leads(\/(filtered(\/[^/]+\/restore)?|[^/]+\/not-lead))?|labels(\/[0-9a-f-]{36})?)$/;
+const APP_PATHS = /^(inbox\/(chats|messages|send|send-media|media|picture|pictures|chat-action|message-action|presence|typing|labels|assign|ai|check-number)|followups(\/(preview|history|[0-9a-f-]{36}\/(pause|resume|cancel)))?|followup-rules(\/[0-9a-f-]{36})?|analytics|overview|leads(\/(filtered(\/[^/]+\/restore)?|[^/]+\/not-lead))?|labels(\/[0-9a-f-]{36})?)$/;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -47,7 +47,11 @@ Deno.serve(async (req) => {
     const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
     const { data: { user } } = await db.auth.getUser(jwt);
     if (!user) throw new E(401, 'Not signed in');
-    const { data: me } = await db.from('profiles').select('id,username,full_name,role,ops_scope,agent_code,staff_id,expert_code,active').eq('id', user.id).single();
+    const [{ data: me }, { data: mapRows }, body] = await Promise.all([ // all at once, so each call waits for one round trip, not three
+      db.from('profiles').select('id,username,full_name,role,ops_scope,agent_code,staff_id,expert_code,active').eq('id', user.id).single(),
+      db.from('wa_numbers').select('*'),
+      req.json().catch(() => ({})),
+    ]);
     if (!me || !me.active) throw new E(403, 'Not allowed');
     const admin = me.role === 'management' || (me.role === 'ops' && me.ops_scope === 'head');
     const mgr = me.role === 'manager';
@@ -55,15 +59,16 @@ Deno.serve(async (req) => {
     const ownCode = me.role === 'sales' ? me.agent_code : me.role === 'cse' ? me.staff_id : null;
     if (!admin && !mgr && !ownKind && me.role !== 'expert') throw new E(403, 'WhatsApp is for sales agents, Puttur consultants, CV experts, the Puttur manager, Head of operations and management.');
     if (ownKind && !ownCode) throw new E(403, 'Your login has no agent / consultant code yet.');
-    const body = await req.json().catch(() => ({}));
     const fn = String(body.fn || 'me');
     const B = await biz();
 
-    const { data: mapRows } = await db.from('wa_numbers').select('*');
     const MAP: any[] = mapRows || [];
-    const { data: kv } = await db.from('app_kv').select('value').eq('key', 'puttur').maybeSingle();
-    const pStaff: any[] = ((kv && kv.value) || {}).staff || [];
-    const staffName = (id: string) => { const s = pStaff.find((x) => x.id === id); return s ? s.name : id; };
+    // The Puttur team list lives inside the large app_kv 'puttur' value: read only its staff, and only when a name is needed
+    // (never on chat, message or send calls, which must stay fast).
+    let pStaff: any[] | null = null;
+    const loadStaff = async () => { if (pStaff) return pStaff; const { data } = await db.from('app_kv').select('staff:value->staff').eq('key', 'puttur').maybeSingle(); pStaff = (data && (data as any).staff) || []; return pStaff!; };
+    if (fn !== 'app') await loadStaff();
+    const staffName = (id: string) => { const s = (pStaff || []).find((x: any) => x.id === id); return s ? s.name : id; };
 
     // numbers this person may use, for any HQ profile
     const allowedFor = async (p: any): Promise<string[] | 'all'> => {
@@ -116,7 +121,7 @@ Deno.serve(async (req) => {
       if (admin) {
         const { data: sp } = await db.from('profiles').select('agent_code,full_name').eq('role', 'sales').eq('active', true).order('full_name');
         agents = [...(sp || []).filter((x: any) => x.agent_code).map((x: any) => ({ kind: 'sales', code: x.agent_code, name: (x.full_name || x.agent_code) + ' · Cloud' })),
-          ...pStaff.filter((x) => x && x.id && !x.left && !x.demo).map((x) => ({ kind: 'cse', code: x.id, name: x.name + ' · Puttur' }))];
+          ...(pStaff || []).filter((x: any) => x && x.id && !x.left && !x.demo).map((x: any) => ({ kind: 'cse', code: x.id, name: x.name + ' · Puttur' }))];
       }
       const wzId = await syncUser(me).catch(() => null);
       return out({ business: B, role: me.role, admin, mgr, canConnect: !!ownKind || admin, numbers: list, unmapped: admin ? nums.filter((n: any) => !MAP.find((m) => m.session_id === n.id)).length : 0,

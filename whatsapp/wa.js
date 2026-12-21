@@ -56,15 +56,15 @@
   }
 
   function render() {
-    stopTimers();
+    stopTimers(); stopMsg();
     if (S.err) {
       app.innerHTML = `<div class="wrap"><div class="card"><h2>WhatsApp</h2><div class="err">${esc(S.err)}</div>
         <div class="muted small">WhatsApp in HQ uses your WhatsEaze account. If this says it is not set up, management needs to add the WhatsEaze CRM key and link the Skilleaze WhatsEaze business.</div>
         <div><button class="btn" id="retry">Try again</button></div></div></div>`;
       $('#retry').onclick = boot; return;
     }
-    const head = `<div class="top">${tabs()}${['chats'].includes(S.tab) ? numPicker(false) : ''}</div>`;
-    app.innerHTML = `<div class="wrap">${head}<div id="body"></div></div>`;
+    const head = `<div class="top">${tabs()}</div>`;
+    app.innerHTML = `<div class="wrap${S.tab === 'chats' ? ' wchat' : ''}">${head}<div id="body"></div></div>`;
     app.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { S.tab = b.dataset.tab; S.chat = null; render(); });
     const sp = $('#sidPick'); if (sp) sp.onchange = () => { S.sid = sp.value; S.chat = null; S.chats = []; render(); };
     ({ chats: vChats, leads: vLeads, fu: vFu, an: vAn, numbers: vNumbers }[S.tab] || vChats)($('#body'));
@@ -150,71 +150,265 @@
   }
 
   /* ---------------- Chats ---------------- */
+  /* ---------------- Chats: looks and works like WhatsApp Web ---------------- */
+  // Speed: the list and each open chat are kept in memory and in this tab's storage, so they show at once and only
+  // the parts that changed are redrawn. The open chat refreshes every 3 s, the list every 8 s, both paused while the
+  // page is hidden. Profile pictures come from WhatsApp's own links and are remembered for 6 hours.
+  const IC = {
+    search: '<svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>',
+    back: '<svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M12 4l1.4 1.4L7.8 11H20v2H7.8l5.6 5.6L12 20l-8-8z"/></svg>',
+    info: '<svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>',
+    clip: '<svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M16.5 6v11.5a4 4 0 0 1-8 0V5a2.5 2.5 0 0 1 5 0v10.5a1 1 0 0 1-2 0V6H10v9.5a2.5 2.5 0 0 0 5 0V5a4 4 0 0 0-8 0v12.5a5.5 5.5 0 0 0 11 0V6h-1.5z"/></svg>',
+    send: '<svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M1.1 21.8 23 12 1.1 2.2l-.01 7.6L16.7 12 1.09 14.2z"/></svg>',
+    close: '<svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg>',
+    user: '<svg viewBox="0 0 212 212" width="100%" height="100%"><path fill="#dfe5e7" d="M106 0a106 106 0 1 0 0 212 106 106 0 0 0 0-212z"/><path fill="#fff" d="M173.6 172.6c-12.7-14.4-29.6-24.8-48.3-28.6 13.8-7 23.3-21.3 23.3-37.8 0-23.4-19-42.4-42.4-42.4s-42.4 19-42.4 42.4c0 16.5 9.5 30.8 23.3 37.8-18.7 3.8-35.6 14.2-48.3 28.6a106 106 0 0 0 134.8 0z"/></svg>',
+    group: '<svg viewBox="0 0 212 212" width="100%" height="100%"><path fill="#dfe5e7" d="M106 0a106 106 0 1 0 0 212 106 106 0 0 0 0-212z"/><path fill="#fff" d="M102 70a24 24 0 1 1 0 48 24 24 0 0 1 0-48zm-50 12a18 18 0 1 1 0 36 18 18 0 0 1 0-36zm108 0a18 18 0 1 1 0 36 18 18 0 0 1 0-36zM102 128c25 0 46 12 52 30H50c6-18 27-30 52-30zm-44 2c-6 6-10 13-12 21H18c3-12 18-21 40-21zm88 0c22 0 37 9 40 21h-28c-2-8-6-15-12-21z"/></svg>',
+    lock: '<svg viewBox="0 0 10 12" width="10" height="12"><path fill="currentColor" d="M5 .5A3 3 0 0 0 2 3.5V5h-.5A1 1 0 0 0 .5 6v4.5a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1H8V3.5a3 3 0 0 0-3-3zm0 1.2c1 0 1.8.8 1.8 1.8V5H3.2V3.5c0-1 .8-1.8 1.8-1.8z"/></svg>',
+    doc: '<svg viewBox="0 0 24 24" width="30" height="30"><path fill="#ff5252" d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path fill="#ffb4b4" d="M15 2v5h5z"/></svg>',
+    mic: '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9h-2z"/></svg>',
+    cam: '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg>',
+    play: '<svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>',
+  };
+  const tick = (s) => { // WhatsApp's receipts: one grey tick sent, two grey delivered, two blue read
+    s = String(s || '').toLowerCase();
+    if (s === 'pending') return '<span class="rc" title="Sending"><svg viewBox="0 0 16 16" width="15" height="15"><path fill="currentColor" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm0 1.2a5.3 5.3 0 1 1 0 10.6A5.3 5.3 0 0 1 8 2.7zM7.4 4.5v4l3.2 1.9.6-1-2.6-1.5V4.5z"/></svg></span>';
+    if (s === 'failed') return '<span class="rc fail" title="Not sent">!</span>';
+    const two = s === 'delivered' || s === 'read' || s === 'played', blue = s === 'read' || s === 'played';
+    return `<span class="rc${blue ? ' rd' : ''}" title="${blue ? 'Read' : two ? 'Delivered' : 'Sent'}"><svg viewBox="0 0 16 11" width="16" height="11"><path fill="currentColor" d="M11.07.65 4.95 8.2 2.46 5.73 1.4 6.8l3.6 3.55L12.2 1.6z"/>${two ? '<path fill="currentColor" d="M15.1.65 8.98 8.2 8.1 7.33 7.04 8.4 9.03 10.35 16.2 1.6z"/>' : ''}</svg></span>`;
+  };
+  const AVC = ['#e17076', '#f5a356', '#7bc862', '#65aadd', '#a695e7', '#ee7aae', '#6ec9cb', '#faa774'];
+  const avColor = (s) => { let h = 0; for (const ch of String(s || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return AVC[h % AVC.length]; };
+  function avatar(c, size) {
+    const u = S.pics[c.id], st = `width:${size}px;height:${size}px;`;
+    if (u) return `<span class="av2" style="${st}"><img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">${c.isGroup ? IC.group : IC.user}</span>`;
+    if (c.isGroup) return `<span class="av2" style="${st}">${IC.group}</span>`;
+    const named = c.name && !/^\+?\d[\d\s]+$/.test(c.name) && c.name !== 'Unknown';
+    return named ? `<span class="av2 ini" style="${st}background:${avColor(c.name)};font-size:${Math.round(size * 0.38)}px;">${esc(ini(c.name))}</span>` : `<span class="av2" style="${st}">${IC.user}</span>`;
+  }
+  const t2d = (ts) => new Date(typeof ts === 'number' ? (ts < 2e10 ? ts * 1000 : ts) : ts);
+  const sameDay = (a, b) => a.toDateString() === b.toDateString();
+  const hm = (d) => d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).replace(/\s?([ap])\.?m\.?/i, (x, p) => ' ' + p.toLowerCase() + 'm');
+  function listTime(ts) {
+    if (!ts) return ''; const d = t2d(ts), now = new Date(), y = new Date(now); y.setDate(now.getDate() - 1);
+    if (sameDay(d, now)) return hm(d); if (sameDay(d, y)) return 'Yesterday';
+    if (now - d < 6 * 864e5) return d.toLocaleDateString('en-IN', { weekday: 'long' });
+    return d.toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+  function dayLabel(d) {
+    const now = new Date(), y = new Date(now); y.setDate(now.getDate() - 1);
+    if (sameDay(d, now)) return 'Today'; if (sameDay(d, y)) return 'Yesterday';
+    if (now - d < 6 * 864e5) return d.toLocaleDateString('en-IN', { weekday: 'long' });
+    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  const TYPEL = { image: [IC.cam, 'Photo'], video: [IC.cam, 'Video'], audio: [IC.mic, 'Audio'], ptt: [IC.mic, 'Voice message'], voice: [IC.mic, 'Voice message'], document: ['', 'Document'], sticker: ['', 'Sticker'], location: ['', 'Location'], vcard: ['', 'Contact'], contact: ['', 'Contact'] };
+  function lastLine(c) {
+    const t = TYPEL[c.lastType];
+    if (t && (!c.last || c.last === c.lastType)) return `<span class="ti">${t[0]}</span>${t[1]}`;
+    return (t && t[0] ? `<span class="ti">${t[0]}</span>` : '') + esc(c.last || '');
+  }
+  function linkify(s) { return esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>').replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/(^|\s)_([^_\n]+)_(?=\s|$)/g, '$1<i>$2</i>').replace(/~([^~\n]+)~/g, '<s>$1</s>'); }
+  const store = { get(k) { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+  const picStore = { get() { try { const j = JSON.parse(localStorage.getItem('wa.pics') || '{}'); return j.at > Date.now() - 6 * 3600e3 ? j.p || {} : {}; } catch (e) { return {}; } }, set(p) { try { localStorage.setItem('wa.pics', JSON.stringify({ at: Date.now(), p })); } catch (e) {} } };
+  if (!S.pics) S.pics = picStore.get();
+  S.msgCache = S.msgCache || {}; S.pending = S.pending || [];
+  let msgTimer = null, listSig = '', msgSig = '';
+  const stopMsg = () => { if (msgTimer) clearInterval(msgTimer); msgTimer = null; };
+
   function vChats(el) {
+    stopMsg();
     if (!S.sid) { el.innerHTML = `<div class="card"><div class="empty">${isExpert() ? 'No WhatsApp number has been shared with you yet.' : 'Connect a WhatsApp number first (Numbers tab).'}</div></div>`; return; }
     const n = nums().find((x) => x.id === S.sid);
-    if (n && n.status !== 'ready') { el.innerHTML = `<div class="card"><div class="row"><h3 class="sp">${esc(numName(S.sid))}</h3>${nPill(n.status)}</div><div class="muted">This number is not connected right now.${n.canManage ? ' Open Numbers and show the QR code to link it again.' : ''}</div></div>`; return; }
-    el.innerHTML = `<div class="chat${S.chat ? ' open' : ''}"><div class="list"><div class="hd"><input class="in" id="cq" placeholder="Search name or number" value="${esc(S.chatQ)}">
-      <div class="row small"><button class="tab${S.chatF === 'all' ? ' on' : ''}" data-cf="all">All</button><button class="tab${S.chatF === 'unread' ? ' on' : ''}" data-cf="unread">Unread</button><button class="tab${S.chatF === 'leads' ? ' on' : ''}" data-cf="leads">Enquiries</button></div></div>
-      <div class="items" id="cl"><div class="empty">Loading chats…</div></div></div>
-      <div class="conv" id="cv"></div></div>`;
+    el.innerHTML = `<div class="wa${S.chat ? ' open' : ''}" id="wa">
+      <aside class="wl"><div class="wl-hd">${numPicker(false)}</div>
+        ${n && n.status !== 'ready' ? `<div class="wl-warn">This number is not connected (${esc((NSTAT[n.status] || [n.status])[0])}).${n.canManage ? ' Open Numbers to link it again.' : ''}</div>` : ''}
+        <div class="wl-search"><span>${IC.search}</span><input id="cq" placeholder="Search name or number" value="${esc(S.chatQ)}" autocomplete="off"></div>
+        <div class="wl-chips">${[['all', 'All'], ['unread', 'Unread'], ['leads', 'Enquiries']].map(([k, l]) => `<button class="chip${S.chatF === k ? ' on' : ''}" data-cf="${k}">${l}</button>`).join('')}</div>
+        <div class="wl-items" id="cl"></div></aside>
+      <section class="wc" id="cv"></section></div>`;
+    const sp = $('#sidPick'); if (sp) sp.onchange = () => { S.sid = sp.value; S.chat = null; S.chats = []; listSig = ''; render(); };
     $('#cq').oninput = (e) => { S.chatQ = e.target.value; drawList(); };
     el.querySelectorAll('[data-cf]').forEach((b) => b.onclick = () => { S.chatF = b.dataset.cf; el.querySelectorAll('[data-cf]').forEach((x) => x.classList.toggle('on', x === b)); drawList(); });
-    loadChats(); every(10000, loadChats);
+    $('#cl').onclick = (e) => { const d = e.target.closest('[data-c]'); if (d) openChat(d.dataset.c); };
+    if (!S.chats.length) S.chats = store.get('wa.chats.' + S.sid) || [];
+    listSig = ''; drawList(); loadChats(); every(8000, loadChats);
     if (!S.labels.length) appCall('labels', { sid: '' }).then((r) => { S.labels = Array.isArray(r) ? r : (r && r.labels) || []; }).catch(() => {});
-    drawConv(); if (S.chat) { loadMsgs(); every(5000, () => loadMsgs(true)); }
+    drawConv(); if (S.chat) startMsgs();
   }
-  async function loadChats() { try { const r = await appCall('inbox/chats'); S.chats = Array.isArray(r) ? r : []; drawList(); } catch (e) { const cl = $('#cl'); if (cl) cl.innerHTML = `<div class="err" style="margin:12px;">${esc(e.message)}</div>`; } }
+  async function loadChats() {
+    try { const r = await appCall('inbox/chats'); S.chats = Array.isArray(r) ? r : []; store.set('wa.chats.' + S.sid, S.chats.slice(0, 150)); drawList(); loadPics(); }
+    catch (e) { const cl = $('#cl'); if (cl && !S.chats.length) cl.innerHTML = `<div class="err" style="margin:12px;">${esc(e.message)}</div>`; }
+  }
+  let picBusy = false;
+  async function loadPics() {
+    if (picBusy) return; const ids = S.chats.slice(0, 80).map((c) => c.id).filter((id) => !(id in S.pics)).slice(0, 40); if (!ids.length) return;
+    picBusy = true;
+    try { const r = await appCall('inbox/pictures', { query: { ids: ids.join(',') } }); ids.forEach((id) => { S.pics[id] = (r && r[id]) || null; }); picStore.set(S.pics); listSig = ''; drawList(); if (S.chat && ids.includes(S.chat.id)) drawHead(); }
+    catch (e) { ids.forEach((id) => { S.pics[id] = null; }); }
+    picBusy = false;
+  }
+  function filtered() {
+    const q = S.chatQ.trim().toLowerCase(), qd = q.replace(/\D/g, '');
+    return S.chats.filter((c) => !c.archived && (S.chatF !== 'unread' || c.unread) && (S.chatF !== 'leads' || c.lead) && (!q || String(c.name || '').toLowerCase().includes(q) || (qd.length >= 3 && String(c.phone || '').includes(qd))))
+      .sort((a, b) => ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || (b.ts - a.ts));
+  }
   function drawList() {
-    const cl = $('#cl'); if (!cl) return; const q = S.chatQ.trim().toLowerCase(), qd = q.replace(/\D/g, '');
-    const list = S.chats.filter((c) => !c.archived && (S.chatF !== 'unread' || c.unread) && (S.chatF !== 'leads' || c.lead) && (!q || String(c.name || '').toLowerCase().includes(q) || (qd.length >= 3 && String(c.phone || '').includes(qd))));
-    cl.innerHTML = list.length ? list.map((c) => `<div class="it${S.chat && S.chat.id === c.id ? ' on' : ''}" data-c="${esc(c.id)}"><div class="av">${esc(ini(c.name))}</div><div class="sp" style="min-width:0;">
-      <div class="row" style="gap:6px;flex-wrap:nowrap;"><span class="nm sp">${esc(c.name)}</span><span class="tm">${fT(c.ts)}</span></div>
-      <div class="row" style="gap:6px;flex-wrap:nowrap;"><span class="lm sp">${c.lastOut ? '✓ ' : ''}${esc(c.last || (c.lastType ? '[' + c.lastType + ']' : ''))}</span>${c.lead ? stPill(c.lead.stage) : ''}${c.unread ? `<span class="ub">${c.unread}</span>` : ''}</div></div></div>`).join('')
-      : '<div class="empty">No chats</div>';
-    cl.querySelectorAll('[data-c]').forEach((d) => d.onclick = () => { S.chat = S.chats.find((c) => c.id === d.dataset.c); S.msgs = []; render(); });
+    const cl = $('#cl'); if (!cl) return; const list = filtered();
+    const sig = JSON.stringify([S.chat && S.chat.id, list.map((c) => [c.id, c.ts, c.unread, c.last, c.lastOut, c.name, c.lead && c.lead.stage, c.pinned, S.pics[c.id] ? 1 : 0])]);
+    if (sig === listSig) return; listSig = sig;
+    if (!list.length) { cl.innerHTML = `<div class="empty">${S.chats.length ? (S.chatF === 'unread' ? 'No unread chats' : S.chatF === 'leads' ? 'No enquiries right now' : 'No chats found') : 'Loading chats…'}</div>`; return; }
+    cl.innerHTML = list.map((c) => `<div class="wr${S.chat && S.chat.id === c.id ? ' on' : ''}" data-c="${esc(c.id)}">${avatar(c, 49)}<div class="wr-b">
+      <div class="wr-t"><span class="wr-n">${esc(c.name)}</span><span class="wr-tm${c.unread ? ' u' : ''}">${listTime(c.ts)}</span></div>
+      <div class="wr-t"><span class="wr-l">${c.lastOut ? tick('delivered') : ''}${lastLine(c)}</span>${c.lead ? `<span class="wr-st st-${esc(c.lead.stage)}">${esc(STL[c.lead.stage] || c.lead.stage)}</span>` : ''}${c.unread ? `<span class="wr-u">${c.unread}</span>` : ''}</div></div></div>`).join('');
+  }
+  function openChat(id) {
+    const c = S.chats.find((x) => x.id === id); if (!c) return;
+    S.chat = c; c.unread = 0; S.info = false; S.pending = [];
+    S.msgs = S.msgCache[id] || []; msgSig = '';
+    const wa = $('#wa'); if (wa) wa.classList.add('open');
+    listSig = ''; drawList(); drawConv(); startMsgs();
+  }
+  function startMsgs() { stopMsg(); loadMsgs(); msgTimer = setInterval(() => { if (!document.hidden) loadMsgs(true); }, 3000); }
+  function drawHead() {
+    const hd = $('#wch'); if (!hd || !S.chat) return; const c = S.chats.find((x) => x.id === S.chat.id) || S.chat;
+    hd.innerHTML = `<button class="ic bk" id="back" title="Back">${IC.back}</button>${avatar(c, 40)}<div class="wc-who"><div class="wc-n">${esc(c.name)}</div><div class="wc-s">${c.phone ? '+' + esc(c.phone) : ''}${c.lead ? ' · ' + esc(STL[c.lead.stage] || c.lead.stage) + (c.lead.source ? ' · from ' + esc(SRC[c.lead.source] || c.lead.source) : '') : ''}</div></div><button class="ic${S.info ? ' on' : ''}" id="infoB" title="Enquiry, assignment and labels">${IC.info}</button>`;
+    $('#back').onclick = () => { S.chat = null; stopMsg(); const wa = $('#wa'); if (wa) wa.classList.remove('open'); listSig = ''; drawList(); drawConv(); };
+    $('#infoB').onclick = () => { S.info = !S.info; drawInfo(); drawHead(); };
   }
   function drawConv() {
     const cv = $('#cv'); if (!cv) return;
-    if (!S.chat) { cv.innerHTML = '<div class="empty" style="margin:auto;">Pick a chat</div>'; return; }
-    const c = S.chats.find((x) => x.id === S.chat.id) || S.chat, st = c.lead ? c.lead.stage : '';
-    cv.innerHTML = `<div class="hd"><div class="row" style="flex-wrap:nowrap;"><button class="btn" id="back" style="padding:6px 10px;">←</button><div class="av">${esc(ini(c.name))}</div><div class="sp" style="min-width:0;"><div style="font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.name)}</div><div class="muted small">${c.phone ? '+' + esc(c.phone) : esc(c.id)}${c.lead && c.lead.source ? ' · from ' + esc(SRC[c.lead.source] || c.lead.source) : ''}</div></div></div>
-      <div class="row small"><label>Stage <select class="in" id="stg"><option value="">Not an enquiry</option>${STAGES.map((s) => `<option value="${s}"${st === s ? ' selected' : ''}>${STL[s]}</option>`).join('')}</select></label>
-      <label>Assigned <select class="in" id="asg"><option value="">Nobody</option>${S.people.map((p) => `<option value="${esc(p.id)}"${c.assignee === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}${c.assignee && !S.people.some((p) => p.id === c.assignee) ? `<option value="${esc(c.assignee)}" selected>Someone else</option>` : ''}</select></label></div>
-      ${S.labels.length ? `<div class="row" style="gap:6px;">${S.labels.map((l) => `<span class="lbl${(c.labels || []).includes(String(l.id)) ? ' on' : ''}" data-l="${esc(l.id)}"><span class="dot" style="background:${esc(l.color || '#9fb5dd')}"></span>${esc(l.name)}</span>`).join('')}</div>` : ''}</div>
-      <div class="msgs" id="ms"><div class="empty">Loading messages…</div></div>
-      <div class="send"><textarea class="in" id="tx" placeholder="Type a reply" rows="1"></textarea><button class="btn pri" id="sd">Send</button></div>`;
-    $('#back').onclick = () => { S.chat = null; render(); };
-    $('#stg').onchange = async (e) => { const v = e.target.value; if (!v) return toast('To take a chat out of enquiries, use WhatsEaze'); try { await appCall('leads', { method: 'PUT', body: { chatId: c.id, stage: v, sid: S.sid, phone: c.phone, name: c.name } }); toast('Stage: ' + STL[v]); loadChats(); } catch (er) { fail(er); } };
-    $('#asg').onchange = async (e) => { try { await appCall('inbox/assign', { method: 'PUT', body: { chatId: c.id, userId: e.target.value || null } }); toast('Saved'); loadChats(); } catch (er) { fail(er); } };
-    cv.querySelectorAll('[data-l]').forEach((s) => s.onclick = async () => { const cur = new Set(c.labels || []); const id = String(s.dataset.l); cur.has(id) ? cur.delete(id) : cur.add(id);
-      try { await appCall('inbox/labels', { method: 'PUT', body: { chatId: c.id, labelIds: [...cur] } }); c.labels = [...cur]; s.classList.toggle('on'); } catch (er) { fail(er); } });
+    if (!S.chat) { cv.innerHTML = `<div class="wc-empty"><div class="wc-logo"><svg viewBox="0 0 64 64" width="72" height="72"><circle cx="32" cy="32" r="32" fill="#25d366"/><path fill="#fff" d="M32 14a18 18 0 0 0-15.5 27.1L14 50l9.2-2.4A18 18 0 1 0 32 14zm0 32.8c-2.8 0-5.5-.8-7.8-2.2l-.6-.3-5.4 1.4 1.4-5.3-.4-.6A14.8 14.8 0 1 1 32 46.8zm8.1-11c-.4-.2-2.6-1.3-3-1.4-.4-.2-.7-.2-1 .2l-1.4 1.7c-.2.3-.5.3-.9.1-.4-.2-1.9-.7-3.6-2.2-1.3-1.2-2.2-2.6-2.5-3-.3-.4 0-.7.2-.9l.7-.8.4-.7c.1-.3.1-.5 0-.7l-1.4-3.3c-.4-.9-.7-.8-1-.8h-.8c-.3 0-.7.1-1.1.5-.4.4-1.4 1.4-1.4 3.4s1.5 4 1.7 4.2c.2.3 2.9 4.5 7.1 6.3 1 .4 1.8.7 2.4.9 1 .3 1.9.3 2.6.2.8-.1 2.6-1 2.9-2.1.4-1 .4-1.9.3-2.1-.2-.2-.5-.3-.9-.5z"/></svg></div><h3>WhatsApp in Skilleaze HQ</h3><p>Send and receive WhatsApp messages from the agent's own number, right here.<br>Pick a chat on the left.</p><div class="wc-lock">${IC.lock} Connected through WhatsEaze</div></div>`; return; }
+    const st = S.chat.lead ? S.chat.lead.stage : '';
+    cv.innerHTML = `<header class="wc-hd" id="wch"></header><div class="wc-mid"><div class="wc-msgs" id="ms"><div class="wc-load">Loading messages…</div></div><aside class="wc-info" id="inf"${S.info ? '' : ' hidden'}></aside></div>
+      <footer class="wc-cmp"><button class="ic" id="att" title="Send a photo, video or file">${IC.clip}</button><input type="file" id="fl" hidden accept="image/*,video/*,audio/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip"><div class="wc-in"><textarea id="tx" rows="1" placeholder="Type a message"></textarea></div><button class="snd" id="sd" title="Send">${IC.send}</button></footer>`;
+    drawHead(); drawInfo(); if (S.msgs.length) drawMsgs();
     const tx = $('#tx'), sd = $('#sd');
-    const send = async () => { const t = tx.value.trim(); if (!t) return; sd.disabled = true; try { await appCall('inbox/send', { method: 'POST', body: { chatId: c.id, text: t } }); tx.value = ''; await loadMsgs(true); loadChats(); } catch (er) { fail(er); } sd.disabled = false; tx.focus(); };
+    const send = () => { const t = tx.value.trim(); if (!t) return; tx.value = ''; tx.style.height = 'auto'; sendText(t); tx.focus(); };
     sd.onclick = send; tx.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); send(); } };
-    tx.oninput = () => { tx.style.height = 'auto'; tx.style.height = Math.min(140, tx.scrollHeight) + 'px'; };
-    if (!S.people.length) call('people', { sid: S.sid }).then((p) => { S.people = p || []; const a = $('#asg'); if (a && S.chat) { const keep = a.value; a.innerHTML = '<option value="">Nobody</option>' + S.people.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join(''); a.value = keep || (c.assignee || ''); } }).catch(() => {});
+    tx.oninput = () => { tx.style.height = 'auto'; tx.style.height = Math.min(120, tx.scrollHeight) + 'px'; };
+    $('#att').onclick = () => $('#fl').click();
+    $('#fl').onchange = (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) sendFile(f, tx.value.trim(), () => { tx.value = ''; }); };
+    if (!('ontouchstart' in window)) tx.focus();
+    void st;
+  }
+  function drawInfo() {
+    const inf = $('#inf'); if (!inf || !S.chat) return; inf.hidden = !S.info; if (!S.info) return;
+    const c = S.chats.find((x) => x.id === S.chat.id) || S.chat, st = c.lead ? c.lead.stage : '';
+    inf.innerHTML = `<div class="inf-hd"><button class="ic" id="infX">${IC.close}</button><b>Contact info</b></div>
+      <div class="inf-top">${avatar(c, 120)}<div class="wc-n">${esc(c.name)}</div><div class="wc-s">${c.phone ? '+' + esc(c.phone) : esc(c.id)}</div></div>
+      <label class="inf-f"><span>Enquiry stage</span><select class="in" id="stg"><option value="">Not an enquiry</option>${STAGES.map((s) => `<option value="${s}"${st === s ? ' selected' : ''}>${STL[s]}</option>`).join('')}</select></label>
+      <label class="inf-f"><span>Assigned to</span><select class="in" id="asg"><option value="">Nobody</option>${S.people.map((p) => `<option value="${esc(p.id)}"${c.assignee === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}${c.assignee && !S.people.some((p) => p.id === c.assignee) ? `<option value="${esc(c.assignee)}" selected>Someone else</option>` : ''}</select></label>
+      ${S.labels.length ? `<div class="inf-f"><span>Labels</span><div class="row" style="gap:6px;">${S.labels.map((l) => `<span class="lbl${(c.labels || []).includes(String(l.id)) ? ' on' : ''}" data-l="${esc(l.id)}"><span class="dot" style="background:${esc(l.color || '#9fb5dd')}"></span>${esc(l.name)}</span>`).join('')}</div></div>` : ''}
+      ${c.lead && c.lead.source ? `<div class="inf-f"><span>Came from</span><div>${esc(SRC[c.lead.source] || c.lead.source)}${c.lead.detail ? ' · ' + esc(c.lead.detail) : ''}</div></div>` : ''}`;
+    $('#infX').onclick = () => { S.info = false; drawInfo(); drawHead(); };
+    $('#stg').onchange = async (e) => { const v = e.target.value; if (!v) return toast('To take a chat out of enquiries, use WhatsEaze'); try { await appCall('leads', { method: 'PUT', body: { chatId: c.id, stage: v, sid: S.sid, phone: c.phone, name: c.name } }); c.lead = { ...(c.lead || {}), stage: v }; toast('Stage: ' + STL[v]); drawHead(); listSig = ''; drawList(); } catch (er) { fail(er); } };
+    $('#asg').onchange = async (e) => { try { await appCall('inbox/assign', { method: 'PUT', body: { chatId: c.id, userId: e.target.value || null } }); c.assignee = e.target.value || null; toast('Saved'); } catch (er) { fail(er); } };
+    inf.querySelectorAll('[data-l]').forEach((s) => s.onclick = async () => { const cur = new Set(c.labels || []); const id = String(s.dataset.l); cur.has(id) ? cur.delete(id) : cur.add(id);
+      try { await appCall('inbox/labels', { method: 'PUT', body: { chatId: c.id, labelIds: [...cur] } }); c.labels = [...cur]; s.classList.toggle('on'); } catch (er) { fail(er); } });
+    if (!S.people.length) call('people', { sid: S.sid }).then((p) => { S.people = p || []; if (S.info) drawInfo(); }).catch(() => {});
   }
   async function loadMsgs(quiet) {
     if (!S.chat) return; const id = S.chat.id;
-    try { const r = await appCall('inbox/messages', { query: { chatId: id, limit: 60 } }); if (!S.chat || S.chat.id !== id) return;
-      const before = JSON.stringify(S.msgs.map((m) => m.id + m.status)); S.msgs = (r && r.messages) || [];
-      if (quiet && before === JSON.stringify(S.msgs.map((m) => m.id + m.status))) return; drawMsgs();
-    } catch (e) { const ms = $('#ms'); if (ms && !quiet) ms.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+    try {
+      const r = await appCall('inbox/messages', { query: { chatId: id, limit: 50 } }); if (!S.chat || S.chat.id !== id) return;
+      S.msgs = (r && r.messages) || []; S.msgCache[id] = S.msgs;
+      S.pending = S.pending.filter((p) => p.status === 'failed' || (Date.now() - p.at < 60000 && !S.msgs.some((m) => m.out && m.body === p.body && m.ts >= p.ts - 120)));
+      drawMsgs();
+    } catch (e) { const ms = $('#ms'); if (ms && !quiet && !S.msgs.length) ms.innerHTML = `<div class="err" style="margin:16px;">${esc(e.message)}</div>`; }
+  }
+  const MEDIA_AUTO = (m) => m.type === 'image' || m.type === 'sticker' || /^image\//.test(m.mimetype || '');
+  function mediaHtml(m) {
+    const u = S.media[m.id], mt = m.mimetype || '', isImg = MEDIA_AUTO(m), isVid = m.type === 'video' || /^video\//.test(mt), isAud = ['audio', 'ptt', 'voice'].includes(m.type) || /^audio\//.test(mt);
+    if (u === 'x') return `<div class="mm-miss">${isImg ? 'Photo' : isVid ? 'Video' : isAud ? 'Voice message' : 'File'} is no longer available</div>`;
+    if (u) {
+      if (isImg) return `<img class="mm-img${m.type === 'sticker' ? ' stk' : ''}" src="${u}" alt="" data-full="${u}">`;
+      if (isVid) return `<video class="mm-img" src="${u}" controls playsinline></video>`;
+      if (isAud) return `<audio class="mm-aud" src="${u}" controls></audio>`;
+      return `<a class="mm-doc" href="${u}" download="${esc(m.filename || 'file')}">${IC.doc}<span>${esc(m.filename || 'Document')}</span></a>`;
+    }
+    if (isImg) { queueMedia(m); return `<div class="mm-ph${m.type === 'sticker' ? ' stk' : ''}"><span class="spin"></span></div>`; }
+    if (isVid) return `<button class="mm-ph vid" data-media="${esc(m.id)}">${IC.play}<span>Play video</span></button>`;
+    if (isAud) return `<button class="mm-voice" data-media="${esc(m.id)}">${IC.play}<span>${m.type === 'audio' ? 'Audio' : 'Voice message'} · tap to play</span></button>`;
+    return `<button class="mm-doc" data-media="${esc(m.id)}">${IC.doc}<span>${esc(m.filename || 'Document')}<small>Tap to download</small></span></button>`;
+  }
+  const mq = [], mBusy = new Set();
+  function queueMedia(m) { if (S.media[m.id] || mBusy.has(m.id) || mq.some((x) => x.id === m.id)) return; mq.push(m); pumpMedia(); }
+  async function pumpMedia() {
+    while (mq.length && mBusy.size < 3) {
+      const m = mq.shift(); mBusy.add(m.id); const chatId = S.chat && S.chat.id;
+      (async () => { try { S.media[m.id] = await fetchMedia(chatId, m); } catch (e) { S.media[m.id] = 'x'; } mBusy.delete(m.id); msgSig = ''; drawMsgs(); pumpMedia(); })();
+    }
+  }
+  async function fetchMedia(chatId, m) { // remembered in the browser's cache, so a photo is downloaded once
+    const key = `https://hq.local/wa/${encodeURIComponent(S.sid)}/${encodeURIComponent(m.id)}`; let cache = null;
+    try { cache = await caches.open('wa-media'); const hit = await cache.match(key); if (hit) return URL.createObjectURL(await hit.blob()); } catch (e) { cache = null; }
+    const b = await L.waBlob({ path: 'inbox/media', sid: S.sid, query: { chatId, id: m.waId || m.id, mt: m.mimetype || '', fn: m.filename || '' } });
+    if (cache && b.size < 8e6) cache.put(key, new Response(b)).catch(() => {});
+    return URL.createObjectURL(b);
   }
   function drawMsgs() {
-    const ms = $('#ms'); if (!ms) return; const atEnd = ms.scrollHeight - ms.scrollTop - ms.clientHeight < 60 || !ms.dataset.done;
-    ms.innerHTML = S.msgs.length ? S.msgs.map((m) => `<div class="m${m.out ? ' out' : ''}">${m.authorName ? `<div class="small" style="font-weight:700;">${esc(m.authorName)}</div>` : ''}${m.quoted ? `<div class="q">${esc(m.quoted.body).slice(0, 160)}</div>` : ''}${m.media ? mediaHtml(m) : ''}${m.body ? `<div class="bd">${esc(m.body)}</div>` : (m.media ? '' : `<span class="muted">[${esc(m.type)}]</span>`)}<div class="t">${fDT(m.ts)}${m.out ? ' · ' + esc(m.by === 'ai' ? 'AI' : m.by === 'team' ? 'team' : m.by || '') : ''}</div></div>`).join('') : '<div class="empty">No messages</div>';
-    ms.querySelectorAll('[data-media]').forEach((b) => b.onclick = () => loadMedia(b.dataset.media, b.dataset.mt));
-    ms.dataset.done = '1'; if (atEnd) ms.scrollTop = ms.scrollHeight;
+    const ms = $('#ms'); if (!ms || !S.chat) return;
+    const all = S.msgs.concat(S.pending.filter((p) => p.chat === S.chat.id));
+    const sig = JSON.stringify(all.map((m) => [m.id, m.status, m.body, m.edited, S.media[m.id] ? 1 : 0]));
+    if (sig === msgSig) return; msgSig = sig;
+    const atEnd = !ms.dataset.done || ms.scrollHeight - ms.scrollTop - ms.clientHeight < 80;
+    if (!all.length) { ms.innerHTML = '<div class="wc-day"><span>No messages yet</span></div>'; ms.dataset.done = '1'; return; }
+    let prevDay = '', prevSide = null, prevAuthor = null, html = '';
+    for (const m of all) {
+      const d = t2d(m.ts || Date.now() / 1000), dk = d.toDateString();
+      if (dk !== prevDay) { html += `<div class="wc-day"><span>${esc(dayLabel(d))}</span></div>`; prevDay = dk; prevSide = null; }
+      const side = m.out ? 'o' : 'i', first = side !== prevSide || (m.authorName || null) !== prevAuthor; prevSide = side; prevAuthor = m.authorName || null;
+      const media = m.media || ['image', 'video', 'audio', 'ptt', 'voice', 'document', 'sticker'].includes(m.type);
+      const bare = m.type === 'sticker';
+      html += `<div class="mb ${side}${first ? ' tl' : ''}${bare ? ' bare' : ''}" data-id="${esc(m.id)}">${first && m.authorName ? `<div class="mb-au" style="color:${avColor(m.authorName)}">${esc(m.authorName)}</div>` : ''}${m.quoted ? `<div class="mb-q">${esc(String(m.quoted.body || '').slice(0, 160))}</div>` : ''}${media ? mediaHtml(m) : ''}${m.body ? `<span class="mb-tx">${linkify(m.body)}</span>` : (media || m.type === 'chat' || m.type === 'text' ? '' : `<span class="mb-tx muted">[${esc(m.type)}]</span>`)}<span class="mb-mt">${m.edited ? 'Edited · ' : ''}${m.out && m.by === 'ai' ? 'AI · ' : ''}${hm(d)}${m.out ? tick(m.status) : ''}</span>${m.status === 'failed' ? `<button class="mb-retry" data-retry="${esc(m.id)}">Not sent · tap to retry</button>` : ''}</div>`;
+    }
+    ms.innerHTML = html; ms.dataset.done = '1';
+    ms.querySelectorAll('[data-media]').forEach((b) => b.onclick = async () => { const m = all.find((x) => x.id === b.dataset.media); if (!m) return; b.disabled = true; b.classList.add('busy'); try { S.media[m.id] = await fetchMedia(S.chat.id, m); } catch (e) { S.media[m.id] = 'x'; } msgSig = ''; drawMsgs(); });
+    ms.querySelectorAll('img[data-full]').forEach((im) => { im.onclick = () => { const v = modal(`<img src="${im.dataset.full}" alt="" style="max-width:100%;max-height:80vh;border-radius:12px;align-self:center;"><div class="row"><span class="sp"></span><a class="btn" href="${im.dataset.full}" download="photo.jpg">Download</a><button class="btn" id="mX">Close</button></div>`); $('#mX', v).onclick = () => modal(''); }; im.onload = () => { if (atEnd) ms.scrollTop = ms.scrollHeight; }; });
+    ms.querySelectorAll('[data-retry]').forEach((b) => b.onclick = () => { const p = S.pending.find((x) => x.id === b.dataset.retry); if (!p) return; S.pending = S.pending.filter((x) => x !== p); sendText(p.body); });
+    if (atEnd) ms.scrollTop = ms.scrollHeight;
   }
-  function mediaHtml(m) {
-    const u = S.media[m.id], mt = m.mimetype || '';
-    if (u) { if (/^image\//.test(mt) || m.type === 'image' || m.type === 'sticker') return `<img src="${u}" alt="">`; if (/^video\//.test(mt) || m.type === 'video') return `<video src="${u}" controls></video>`; if (/^audio\//.test(mt) || ['audio', 'ptt', 'voice'].includes(m.type)) return `<audio src="${u}" controls></audio>`; return `<a href="${u}" download="${esc(m.filename || 'file')}">⬇ ${esc(m.filename || 'Download file')}</a>`; }
-    const lbl = m.type === 'image' ? '📷 Photo' : m.type === 'video' ? '🎬 Video' : ['audio', 'ptt', 'voice'].includes(m.type) ? '🎤 Voice note' : m.type === 'sticker' ? 'Sticker' : '📎 ' + (m.filename || 'File');
-    return `<button class="btn" data-media="${esc(m.id)}" data-mt="${esc(mt)}" style="margin-bottom:4px;">${esc(lbl)} · show</button>`;
+  async function sendText(t) {
+    const c = S.chat; if (!c) return;
+    const p = { id: 'tmp-' + Date.now(), chat: c.id, out: true, type: 'text', body: t, ts: Date.now() / 1000, at: Date.now(), status: 'pending' };
+    S.pending.push(p); msgSig = ''; drawMsgs(); const ms = $('#ms'); if (ms) ms.scrollTop = ms.scrollHeight;
+    c.last = t; c.lastOut = true; c.ts = Math.floor(Date.now() / 1000); listSig = ''; drawList();
+    try { await appCall('inbox/send', { method: 'POST', body: { chatId: c.id, text: t } }); p.status = 'sent'; await loadMsgs(true); }
+    catch (er) { p.status = 'failed'; msgSig = ''; drawMsgs(); fail(er); }
   }
-  async function loadMedia(id) { try { const b = await L.waBlob({ path: 'inbox/media', sid: S.sid, query: { chatId: S.chat.id, id } }); S.media[id] = URL.createObjectURL(b); drawMsgs(); } catch (e) { fail(e); } }
+  // Photos are resized in the browser (long side 1600 px, JPEG) so they go through fast; WhatsApp shrinks them anyway.
+  function shrinkImage(f) {
+    return new Promise((res) => {
+      if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(f.type)) return res(null);
+      const url = URL.createObjectURL(f), im = new Image();
+      im.onload = () => { try {
+        let w = im.naturalWidth, h = im.naturalHeight; const mx = 1600; if (Math.max(w, h) > mx) { const k = mx / Math.max(w, h); w = Math.round(w * k); h = Math.round(h * k); }
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(im, 0, 0, w, h);
+        let q = 0.82, out = cv.toDataURL('image/jpeg', q);
+        while (out.length > 190000 && q > 0.35) { q -= 0.12; out = cv.toDataURL('image/jpeg', q); }
+        if (out.length > 190000) { const c2 = document.createElement('canvas'); c2.width = Math.round(w * 0.6); c2.height = Math.round(h * 0.6); c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height); out = c2.toDataURL('image/jpeg', 0.6); }
+        URL.revokeObjectURL(url); res(out);
+      } catch (e) { URL.revokeObjectURL(url); res(null); } };
+      im.onerror = () => { URL.revokeObjectURL(url); res(null); }; im.src = url;
+    });
+  }
+  const readB64 = (f) => new Promise((res, rej) => { const rd = new FileReader(); rd.onload = () => res(String(rd.result)); rd.onerror = () => rej(new Error('Could not read that file')); rd.readAsDataURL(f); });
+  async function sendFile(f, caption, done) {
+    const c = S.chat; if (!c) return;
+    if (f.size > 12 * 1024 * 1024) return toast('That file is over 12 MB. Send a smaller one.');
+    const kind = /^image\//.test(f.type) ? 'image' : /^video\//.test(f.type) ? 'video' : /^audio\//.test(f.type) ? 'audio' : 'document';
+    const p = { id: 'tmp-' + Date.now(), chat: c.id, out: true, type: 'text', body: (kind === 'image' ? 'Photo' : kind === 'video' ? 'Video' : kind === 'audio' ? 'Audio' : f.name) + ' · sending…', ts: Date.now() / 1000, at: Date.now(), status: 'pending' };
+    S.pending.push(p); msgSig = ''; drawMsgs(); const ms = $('#ms'); if (ms) ms.scrollTop = ms.scrollHeight;
+    try {
+      const small = kind === 'image' ? await shrinkImage(f) : null;
+      const data = small || await readB64(f);
+      await appCall('inbox/send-media', { method: 'POST', body: { chatId: c.id, kind, base64: data.replace(/^data:[^,]*,/, ''), mimetype: small ? 'image/jpeg' : (f.type || 'application/octet-stream'), filename: small ? f.name.replace(/\.[^.]+$/, '') + '.jpg' : f.name, caption: caption || undefined } });
+      S.pending = S.pending.filter((x) => x !== p); done && done(); await loadMsgs(true); loadChats();
+    } catch (er) {
+      S.pending = S.pending.filter((x) => x !== p); msgSig = ''; drawMsgs();
+      toast(er && er.status === 413 || /too large|entity/i.test(er && er.message || '') ? 'This file is too big to send from HQ right now. Photos work; send large videos or documents from the WhatsApp app.' : (er.message || String(er)));
+    }
+  }
+
 
   /* ---------------- Enquiries (WhatsEaze leads) ---------------- */
   async function vLeads(el) {
