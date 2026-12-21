@@ -81,7 +81,7 @@
 
   // Full download (first time on a device)
   async function load() {
-    const c = sb(), started = new Date(Date.now() - 120000).toISOString();
+    KVAT = {}; const c = sb(), started = new Date(Date.now() - 120000).toISOString();
     const kv = (await run(() => c.from('app_kv').select('key,value'))).data;
     const small = await Promise.all(['ads', 'transfers', 'expenses', 'issues', 'hr', 'enq'].map(k => soft(k, pageAll(TBL[k], COLS[k]))));
     const big = await pageAll(TBL.orders, COLS.orders);
@@ -93,7 +93,7 @@
   }
   // Only what changed since the last visit (plus ids, to spot deletions)
   async function loadChanges(since, known) {
-    const c = sb(), started = new Date(Date.now() - 120000).toISOString(), ks = Object.keys(TBL);
+    KVAT = {}; const c = sb(), started = new Date(Date.now() - 120000).toISOString(), ks = Object.keys(TBL);
     const [kv, ...rest] = await Promise.all([
       run(() => c.from('app_kv').select('key,value').gt('updated_at', since)).then(r => r.data),
       ...ks.map(k => soft(k, pageAll(TBL[k], COLS[k], k === 'transfers' ? null : since))),
@@ -109,19 +109,26 @@
     const kvo = {}; kv.forEach(r => { kvo[r.key] = r.value; });
     return { ch, ids, kv: kvo, syncedAt: started };
   }
+  // app_kv versions (server updated_at) this tab has already applied. The refresh window overlaps by 90 s, so one saved enquiry made every
+  // open app download the whole puttur value (2.2 MB) again on each refresh in that time; that load preceded the 21 Dec database restarts.
+  let KVAT = {};
+  async function kvDelta(c, since) {
+    const at = (await run(() => c.from('app_kv').select('key,updated_at').gt('updated_at', since))).data || [], need = at.filter(r => KVAT[r.key] !== r.updated_at).map(r => r.key);
+    return need.length ? ((await run(() => c.from('app_kv').select('key,value,updated_at').in('key', need))).data || []) : [];
+  }
   async function loadDelta(since) {
     const c = sb(), started = new Date(Date.now() - 90000).toISOString(), ks = Object.keys(TBL);
     const [kv, ...rest] = await Promise.all([
-      run(() => c.from('app_kv').select('key,value').gt('updated_at', since)).then(r => r.data),
+      kvDelta(c, since),
       // Transfers too: each carries its screenshot, so the full list is ~10 MB. Opening or reloading the app (loadChanges) still re-reads all of them.
       ...ks.map(k => soft(k, pageAll(TBL[k], COLS[k], since)))
     ]);
     const ch = {}; ks.forEach((k, i) => { ch[k] = rest[i].map(MAP[k]); });
-    const kvo = {}; (kv || []).forEach(r => { kvo[r.key] = r.value; });
+    const kvo = {}, kvAt = {}; (kv || []).forEach(r => { kvo[r.key] = r.value; kvAt[r.key] = r.updated_at; });
     let gone = []; try { const rd = await c.from('deleted_rows').select('tbl,id').gt('at', since); if (!rd.error) gone = rd.data || []; } catch (e) {}
     const del = {}; ks.forEach(k => { const ids = gone.filter(g => g.tbl === TBL[k]).map(g => g.id); if (ids.length) del[k] = ids; });
     const n = ks.reduce((a, k) => a + ch[k].length, 0) + Object.keys(kvo).length + gone.length;
-    return { ch, ids: {}, kv: kvo, del, syncedAt: started, n };
+    return { ch, ids: {}, kv: kvo, kvAt, del, syncedAt: started, n };
   }
   // Realtime: every synced table (and any added to TBL later) pushes a change signal to all open portals.
   let SYNC_CH = null, SYNC_CB = null, SYNC_TRY = 0, SYNC_T = null;
@@ -137,7 +144,7 @@
   function syncState() { return SYNC_CH ? SYNC_CH.state : 'none'; }
   function applyChanges(base, delta, onlyIds) {
     const d = { ...base }, localEnq = enqOf(base);
-    Object.assign(d, delta.kv);
+    Object.assign(d, delta.kv); if (delta.kvAt) Object.assign(KVAT, delta.kvAt); // only once applied: a dropped refresh loads it again
     Object.keys(TBL).forEach(k => { if (k === 'enq') return;
       const m = new Map((base[k] || []).map(x => [x.id, x]));
       delta.ch[k].forEach(x => m.set(x.id, x));
