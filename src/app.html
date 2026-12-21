@@ -1896,6 +1896,7 @@ table[data-stack] td:empty{display:none !important;}
           </sc-if>
         </sc-if>
 
+        <sc-if value="{{ isWa }}" hint-placeholder-val="{{ false }}"><div style="min-width:0;">{{ waFrame }}</div></sc-if>
         <sc-if value="{{ isMktWeb }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex;flex-direction:column;gap:12px;min-width:0;">
             <div data-chips style="display:flex;gap:8px;flex-wrap:wrap;"><sc-for list="{{ mkw.tabs }}" as="t" hint-placeholder-count="3"><button type="button" sc-camel-on-click="{{ t.pick }}" style="border:1px solid {{ t.bd }};background:{{ t.bg }};color:{{ t.fg }};border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700;cursor:pointer;">{{ t.label }}</button></sc-for></div>
@@ -7371,7 +7372,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797765974845';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797849341392';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
@@ -7485,6 +7486,10 @@ class AppCore extends PayFromMix {
           hasProof: !!it.proof, noProof: !it.proof, thumbEl: it.proof ? proofThumb(it.o, it.part) : null, view: () => this.openDialog('proof', { items: proofItems(it.o, it.part, VIA_L[it.via] + ' · ' + it.o.name) }),
           confirm: () => { setSt(it, 'confirmed'); this.toast('Confirmed ' + inr(it.amount) + ' in ' + VIA_L[it.via]); }, reject: () => { setSt(it, 'rejected'); this.toast('Marked as not received'); } })) } });
     return v; }
+  isHeadOpsWa() { return isHeadOps(this.state.user); }
+  waVals(v) { this.clearFlags(v);
+    return Object.assign(v, { isWa: true, title: 'WhatsApp', showMonth: false, hasKpis: false, hasPrimary: false, showTopPrimary: false,
+      waFrame: React.createElement('iframe', { key: 'waframe', src: '/whatsapp/index.html?v=1', title: 'WhatsApp', allow: 'clipboard-write', style: { width: '100%', height: v.narrow ? 'calc(100vh - 150px)' : 'calc(100vh - 120px)', minHeight: 560, border: 0, background: 'transparent', display: 'block' } }) }); }
   anaTabs(web) { const B0 = '#042d7c', t = (on, label, pick) => ({ label, bg: on ? B0 : '#fff', fg: on ? '#fff' : '#20303f', bd: on ? B0 : '#e3e4e8', pick });
     return [t(!web, 'Sales & profit', () => this.setState({ anaWeb: false })), t(web, 'Website analytics', () => this.setState({ anaWeb: true }))]; }
   webAnaVals(v) { this.clearFlags(v); if (!this._mktMsg && typeof window !== 'undefined') { this._mktMsg = ev => { if (ev && ev.origin === location.origin && ev.data && ev.data.skz === 'mkt-close') this.setState({ anaWeb: false }); }; window.addEventListener('message', this._mktMsg); }
@@ -8409,7 +8414,8 @@ class V3H extends V3G {
 }
 V3I.st = 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8M8 9h2';
 V3M.splice(V3M.findIndex(m => m.k === 'cf') + 1, 0, { k: 'st', label: 'Agent statements', short: 'Statements', tabs: [{ k: 'st', label: 'Agent statements', all: 'stmt', intro: 'One agent at a time: the sheet figures up to 1 Nov, then every order, commission and transfer since 2 Nov, and how the balance is worked out.' }] });
-if (!NAV.sales.some(n => n[0] === 'stmt')) NAV.sales.push(['stmt', 'My statement']); IC.stmt = IC.stmt || IC.accounts; SHORT.stmt = SHORT.stmt || 'Statement';
+if (!NAV.sales.some(n => n[0] === 'stmt')) NAV.sales.push(['stmt', 'My statement']); /* WhatsApp (WhatsEaze) module, 21 Dec: sales agents, Puttur consultants + manager, CV experts, management, Head of ops (ops filtered in renderVals0) */
+['sales', 'expert', 'cse', 'puttur', 'management', 'ops'].forEach(k => { if (NAV[k] && !NAV[k].some(n => n[0] === 'wa')) NAV[k].push(['wa', 'WhatsApp']); }); SHORT.wa = 'WhatsApp'; IC.wa = 'M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5zM8.5 9.5c.3 1.6 2.4 4.3 4.6 5 .6.2 1.3-.3 1.6-.8l.3-.6-1.7-.9-.7.7c-.9-.4-1.7-1.2-2.1-2.1l.7-.7-.9-1.7-.6.3c-.6.3-1.1 1-1.2 1.6z'; IC.stmt = IC.stmt || IC.accounts; SHORT.stmt = SHORT.stmt || 'Statement';
 
 /* Full agent statement (7 Dec 2026, Cloud · DIGAMMA only for now). Every table is built once as raw values
    (fsModel) and the screen, the Excel workbook and the PDF all read the same tables, so their figures match. */
@@ -9238,6 +9244,12 @@ class Component extends V3K {
     window.SKZLive.liveezeAds(mb).then(rows => { if (Array.isArray(rows)) { this._brAds[mb] = rows; this.setState({ lzAdsTick: Date.now() }); } }).catch(() => { this._brAdsAt[mb] = now - 4 * 60e3; }); }
   renderVals() { const lzd = this.lzView(); let v; if (lzd) { const saved = this.state; this.state = { ...saved, data: lzd }; try { v = this.renderVals0(); } finally { this.state = saved; } return v; } return this.renderVals0(); }
   renderVals0() { const v = super.renderVals(); const s = this.state, u = s.user; if (!v) return v; v.rjShow = false;
+    if (u && u.role === 'ops' && !this.isHeadOpsWa()) { ['navItems', 'navPrimary', 'navMore'].forEach(k => { if (Array.isArray(v[k])) v[k] = v[k].filter(n => n.label !== 'WhatsApp'); }); if (s.view === 'wa') setTimeout(() => this.setState({ view: 'overview' }), 0); }
+    else if (v.showApp && u && s.view === 'wa') this.waVals(v);
+    if (v.showApp && u && ['sales', 'expert', 'cse', 'manager', 'management'].concat(this.isHeadOpsWa() ? ['ops'] : []).includes(u.role) && Array.isArray(v.navItems) && !v.navItems.some(n => n.label === 'WhatsApp')) { // grouped / role-built menus (management, consultants) get WhatsApp too
+      const on = s.view === 'wa', base = v.navItems.find(n => n.cur !== 'page') || v.navItems[0] || {}, cur = v.navItems.find(n => n.cur === 'page') || base;
+      const it = { ...base, label: 'WhatsApp', short: 'WhatsApp', icon: IC.wa, cur: on ? 'page' : null, bg: on ? cur.bg : base.bg, fg: on ? cur.fg : base.fg, tabBg: on ? cur.tabBg : base.tabBg, tabFg: on ? cur.tabFg : base.tabFg, hasBadge: false, badge: 0, hasSub: false, subs: [], go: e => { if (e && e.preventDefault) e.preventDefault(); this.go('wa'); } };
+      v.navItems = [...v.navItems, it]; if (Array.isArray(v.navMore)) v.navMore = [...v.navMore, it]; else if (Array.isArray(v.navPrimary)) v.navPrimary = [...v.navPrimary, it]; }
     if (v.lzTheme) { const okN = n => !LZ_HIDE_NAV.includes(n.label), fixN = n => n && n.subs ? { ...n, subs: n.subs.filter(x => LZ_SUB_OK.includes(x.label)), hasSub: n.hasSub && n.subs.some(x => LZ_SUB_OK.includes(x.label)) } : n;
       ['navItems', 'navPrimary', 'navMore'].forEach(k => { if (Array.isArray(v[k])) v[k] = v[k].filter(okN).map(fixN); }); }
     { const Z = s.zoom; v.zoomShow = !!(Z && Z.list && Z.list.length); if (v.zoomShow) { const it = Z.list[Z.i] || Z.list[0], zs = [0, 1, 1.5, 2, 3, 4], zi = Math.max(0, zs.indexOf(Z.z)), setZ = z => this.setState(ss => ({ zoom: { ...ss.zoom, z } })), mv = d => this.setState(ss => ({ zoom: { ...ss.zoom, i: (ss.zoom.i + d + ss.zoom.list.length) % ss.zoom.list.length, z: 0 } }));
