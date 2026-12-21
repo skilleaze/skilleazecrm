@@ -173,6 +173,29 @@ Deno.serve(async (req) => {
       const nm = Object.fromEntries((ps || []).map((p: any) => [p.id, p.full_name || p.username]));
       return out((us || []).filter((u: any) => ids.includes(u.profile_id)).map((u: any) => ({ id: u.wz_user_id, name: nm[u.profile_id] || 'Staff' })));
     }
+    if (fn === 'metaleads') { // Business analysis: new WhatsApp contacts per number and IST day; source 'ad' = Meta (click-to-WhatsApp) lead
+      if (!admin && !mgr) throw new E(403, 'Only management, Head of operations and the Puttur manager can see WhatsApp leads by agent.');
+      const okDay = (x: unknown) => /^\d{4}-\d{2}-\d{2}$/.test(String(x || ''));
+      const from = okDay(body.from) ? String(body.from) : '', to = okDay(body.to) ? String(body.to) : '';
+      if (!from || !to || from > to) throw new E(400, 'Pick the dates');
+      const vis = (await all()).filter((n: any) => myAllowed === 'all' || myAllowed.includes(n.id));
+      const lr = await wz('GET', `/businesses/${B}/app/leads`); // as the business owner: every number
+      const leads: any[] = (lr && lr.leads) || [];
+      const ist = (t: string) => new Date(new Date(t).getTime() + 330 * 60000).toISOString().slice(0, 10);
+      const days: Record<string, Record<string, { ad: number; other: number }>> = {};
+      let oldest = '';
+      for (const l of leads) {
+        if (!l.first_at || !l.session_id) continue;
+        const d = ist(l.first_at); if (!oldest || d < oldest) oldest = d;
+        if (d < from || d > to || !vis.find((n: any) => n.id === l.session_id)) continue;
+        const k = (days[l.session_id] = days[l.session_id] || {}); const c = (k[d] = k[d] || { ad: 0, other: 0 });
+        if (l.source === 'ad') c.ad++; else c.other++;
+      }
+      const numbers = [];
+      for (const n of vis) { const m = MAP.find((x) => x.session_id === n.id);
+        numbers.push({ sid: n.id, label: n.label || '', phone: n.phone || '', status: n.status || '', owner_kind: m ? m.owner_kind : null, owner_code: m ? m.owner_code : null, owner: await ownerName(m) }); }
+      return out({ from, to, numbers, days, capped: leads.length >= 2000 && !!oldest && oldest > from, oldest });
+    }
     if (fn === 'app') { // the WhatsEaze app itself (inbox, leads, labels, follow-ups, analytics), as this person's login
       const path = String(body.path || '').replace(/^\/+/, ''), method = String(body.method || 'GET').toUpperCase();
       if (!APP_PATHS.test(path) || !['GET', 'POST', 'PUT', 'DELETE'].includes(method)) throw new E(404, 'Not available');

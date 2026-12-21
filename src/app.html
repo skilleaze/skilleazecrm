@@ -1900,7 +1900,7 @@ table[data-stack] td:empty{display:none !important;}
         <sc-if value="{{ isMktWeb }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex;flex-direction:column;gap:12px;min-width:0;">
             <div data-chips style="display:flex;gap:8px;flex-wrap:wrap;"><sc-for list="{{ mkw.tabs }}" as="t" hint-placeholder-count="3"><button type="button" sc-camel-on-click="{{ t.pick }}" style="border:1px solid {{ t.bd }};background:{{ t.bg }};color:{{ t.fg }};border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700;cursor:pointer;">{{ t.label }}</button></sc-for></div>
-            <span style="font-size:14px;line-height:1.5;color:#5f6f7f;text-wrap:pretty;max-width:760px;">Everything from the old skilleaze.com/admin page: visitors, traffic sources, pages, Google Search, sessions, live activity and tracking. Only management can see it.</span>
+            <sc-if value="{{ mktWebNote }}" hint-placeholder-val="{{ true }}"><span style="font-size:14px;line-height:1.5;color:#5f6f7f;text-wrap:pretty;max-width:760px;">Everything from the old skilleaze.com/admin page: visitors, traffic sources, pages, Google Search, sessions, live activity and tracking. Only management can see it.</span></sc-if>
             {{ mkw.frame }}
           </div>
         </sc-if>
@@ -6564,9 +6564,9 @@ class ComponentBase extends HRMix {
       if (b > 0 && !on) { const L = this.issueUnreadList(), i0 = L[0], last = i0 && (i0.log || []).slice(-1)[0]; v.hasIssueAlert = true; v.issueAlert = b === 1 && i0 ? 'Customer complaint · ' + (i0.name || 'No name') + (i0.orderIds && i0.orderIds[0] ? ' · order ' + i0.orderIds[0] : '') + ' · ' + (last && last.name ? last.name + ': ' : '') + String((last && last.text) || i0.type || '').slice(0, 70) : b + ' customer complaints need your attention · latest: ' + ((i0 && i0.name) || 'No name') + (i0 && i0.orderIds && i0.orderIds[0] ? ' (order ' + i0.orderIds[0] + ')' : ''); v.openIssues = () => this.setState({ view: 'lookup', lkTab: 'open', moreOpen: false }); } }
     if (v.showApp && this.state.user && this.state.user.role === 'management' && this.state.view === 'accounts' && this.state.branch !== 'puttur') v = this.accountsVals(v);
     if (v.showApp && this.state.user && this.state.user.role === 'management' && this.state.view === 'salarycheck' && this.state.branch !== 'puttur') v = this.salCheckVals(v);
-    if (v.showApp && this.state.user && this.state.user.role === 'management' && this.state.view === 'analysis' && this.state.branch !== 'puttur') { v = this.state.anaWeb ? this.webAnaVals(v) : this.anaVals(v); if (!this.state.anaWeb) Object.assign(v, { hasAnaTabs: true, anaTabs: this.anaTabs(false) }); }
+    if (v.showApp && this.state.user && this.state.user.role === 'management' && this.state.view === 'analysis' && this.state.branch !== 'puttur') { v = this.state.anaWeb === 'wa' ? this.waLeadsVals(v, false) : this.state.anaWeb ? this.webAnaVals(v) : this.anaVals(v); if (!this.state.anaWeb) Object.assign(v, { hasAnaTabs: true, anaTabs: this.anaTabs(false) }); }
     const putR = this.state.user && (this.state.user.role === 'manager' || (this.state.user.role === 'management' && this.state.branch === 'puttur'));
-    if (v.showApp && putR && this.state.view === 'p_analysis') { const mW = this.state.user.role === 'management'; v = mW && this.state.anaWeb ? this.webAnaVals(v) : this.anaVals(v, true); if (mW && !this.state.anaWeb) Object.assign(v, { hasAnaTabs: true, anaTabs: this.anaTabs(false) }); }
+    if (v.showApp && putR && this.state.view === 'p_analysis') { const mW = this.state.user.role === 'management', wW = mW || this.state.user.role === 'manager'; v = wW && this.state.anaWeb === 'wa' ? this.waLeadsVals(v, true) : mW && this.state.anaWeb ? this.webAnaVals(v) : this.anaVals(v, true); if (wW && !this.state.anaWeb) Object.assign(v, { hasAnaTabs: true, anaTabs: this.anaTabs(false) }); }
     if (v.showApp && putR && this.state.view === 'p_accounts') v = this.putAccVals(v);
     if (v.showApp && this.state.user && this.state.user.role === 'management' && this.state.view === 'cfreview' && this.state.branch !== 'puttur') v = this.cfReviewVals(v);
     if (v.showApp) { v.gq = this.state.gq || ''; v.hasGq = !!v.gq.trim(); v.gqCountAttr = v.gqDataHits != null ? String(v.gqDataHits) : ''; v.setGq = e => this.setState({ gq: e.target.value, cfPage: 0, showN: 0 }); v.clearGq = () => this.setState({ gq: '' }); }
@@ -7372,7 +7372,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797849341392';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797850445118';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
@@ -7491,9 +7491,16 @@ class AppCore extends PayFromMix {
     return Object.assign(v, { isWa: true, title: 'WhatsApp', showMonth: false, hasKpis: false, hasPrimary: false, showTopPrimary: false,
       waFrame: React.createElement('iframe', { key: 'waframe', src: '/whatsapp/index.html?v=1', title: 'WhatsApp', allow: 'clipboard-write', style: { width: '100%', height: v.narrow ? 'calc(100vh - 150px)' : 'calc(100vh - 120px)', minHeight: 560, border: 0, background: 'transparent', display: 'block' } }) }); }
   anaTabs(web) { const B0 = '#042d7c', t = (on, label, pick) => ({ label, bg: on ? B0 : '#fff', fg: on ? '#fff' : '#20303f', bd: on ? B0 : '#e3e4e8', pick });
-    return [t(!web, 'Sales & profit', () => this.setState({ anaWeb: false })), t(web, 'Website analytics', () => this.setState({ anaWeb: true }))]; }
+    const mW = this.state.user && this.state.user.role === 'management', wa = web === 'wa';
+    return [t(!web, 'Sales & profit', () => this.setState({ anaWeb: false })), ...(mW ? [t(web === true, 'Website analytics', () => this.setState({ anaWeb: true }))] : []), t(wa, 'WhatsApp leads', () => this.setState({ anaWeb: 'wa' }))]; }
+  waLeadsVals(v, put) { this.clearFlags(v); // Business analysis · WhatsApp leads: Meta (click-to-WhatsApp) leads per agent per day vs Daily ads enquiries (whatsapp/meta.html)
+    if (typeof window !== 'undefined') window.__skzAdsEnq = br => { const d = this.state.data || {};
+      if (br === 'puttur') { const P0 = putOf(d); return { people: (P0.staff || []).filter(st => st && st.role === 'bde' && !st.demo && !st.left).map(st => ({ code: st.id, name: st.name })), ads: (P0.ads || []).map(x => ({ code: x.staff, date: x.date, n: +x.messages || 0 })) }; }
+      const ads = (d.ads || []).map(x => ({ code: x.agent, date: x.date, n: +x.messages || 0 })); return { people: [...new Set(ads.map(x => x.code))].filter(Boolean).map(c => ({ code: c, name: agentName(c) })), ads }; };
+    return Object.assign(v, { isMktWeb: true, title: (put ? 'Puttur · ' : '') + 'Business analysis · WhatsApp leads', showMonth: false, hasKpis: false, hasPrimary: false, showTopPrimary: false, mktWebNote: false,
+      mkw: { tabs: this.anaTabs('wa'), frame: React.createElement('iframe', { key: 'waleads-' + (put ? 'p' : 'c'), src: '/whatsapp/meta.html?v=1&br=' + (put ? 'puttur' : 'cloud'), title: 'WhatsApp leads', style: { width: '100%', height: 'calc(100vh - 160px)', minHeight: 640, border: 0, background: 'transparent', display: 'block' } }) } }); }
   webAnaVals(v) { this.clearFlags(v); if (!this._mktMsg && typeof window !== 'undefined') { this._mktMsg = ev => { if (ev && ev.origin === location.origin && ev.data && ev.data.skz === 'mkt-close') this.setState({ anaWeb: false }); }; window.addEventListener('message', this._mktMsg); }
-    return Object.assign(v, { isMktWeb: true, title: 'Business analysis · Website analytics', showMonth: false, hasKpis: false, hasPrimary: false, showTopPrimary: false,
+    return Object.assign(v, { isMktWeb: true, mktWebNote: true, title: 'Business analysis · Website analytics', showMonth: false, hasKpis: false, hasPrimary: false, showTopPrimary: false,
       mkw: { tabs: this.anaTabs(true), frame: React.createElement('iframe', { key: 'mktweb', src: '/marketing/website.html', title: 'Website analytics', style: { width: '100%', height: 'calc(100vh - 190px)', minHeight: 640, border: '1px solid #e3e4e8', borderRadius: 18, background: '#F4F6FA', display: 'block' } }) } }); }
   mktVals(v) { const s = this.state, u = s.user, d = s.data, can = this.mktCan(); this.clearFlags(v);
     const isMg = u && u.role === 'management';
