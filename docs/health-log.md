@@ -2,6 +2,12 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 22 Dec 2026, 15:25 IST · automatic check (window 12:20–15:22 IST)
+**Checked**: API errors (~45k requests: no 5xx, only 2 × 404 `rpc/set_portal_done`, SQL 59 not applied), no database errors from the app (2 from hand-typed queries), edge functions (admin-users 34 × 200), no login failures, health advisor empty, 13 new orders; data checks: status/`tst`, closeAt, open-order expert links, `order_experts` → profiles, `person_key` clean; 2 transfers await verification (none older than 7 days). Live version.txt = repo (b1797883550883).
+**Found again: 1 open Puttur order assigned to `HASEENA`**: PUT-1797510078674 (ATS CV), moved RILWANA → HASEENA by Faiza at 12:57 IST (activity_log). Its CV part was in nobody's queue.
+**Fixed (data repair)**: on that order only, `extra.wx.cv` and `extra.expert` HASEENA → SAUDATH HASEENA (guard trigger off/on, `ah` entry `by: health-check`); its `order_experts` cv row followed. Tested first in a rolled-back transaction as the active `haseena` login (visible). Status unchanged (PENDING). 27 orders repaired since 19 Dec.
+**For the owner (still recurring)**: in Team & logins change the `haseena` entry's code HASEENA → SAUDATH HASEENA (or remove the duplicate) and relink Nuha, Faiza and Ismath to **Saudath Haseena** in Assign experts. Other items unchanged from the 21 Dec 18:30 entry.
+
 ## 22 Dec 2026, 12:25 IST · automatic check (window 09:20–12:22 IST)
 **Checked**: API errors (~67k requests: no 5xx, only 1 wrong password and 1 single 401), no database errors, edge functions (admin-users 14 × 200, whatsapp 11 × 200), health advisor empty, 10 new orders; data checks: status/`tst`, closeAt, open-order expert links, `person_key` clean; 2 transfers await verification (none older than 7 days). Live version.txt = repo (b1797883550883).
 **Found again: 3 open Puttur orders assigned to `HASEENA`** (stale Team & logins entry; the active login `haseena` has code `SAUDATH HASEENA`), set this morning (activity_log): PUT-1797862920469 (Faiza, 10:40 IST), PUT-1797846519523 (Munavvir, 11:18 IST, in Assign experts), PUT-1797921287092 (new order by Ismath, 12:04 IST). Their CV parts were in nobody's queue.
