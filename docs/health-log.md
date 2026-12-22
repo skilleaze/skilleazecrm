@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 22 Dec 2026, 21:25 IST · automatic check (window 18:20–21:22 IST)
+Healthy (~38k requests): no 5xx, only 5 × 404 `rpc/set_portal_done` (SQL 59 not applied) and 2 expired refresh tokens; no database errors from the app (2 from hand-typed editor queries); admin-users 4 × 200; health advisor empty, security only the standing warning types; data checks clean (status/`tst`, closeAt, open-order expert links incl. no open `HASEENA` orders, `order_experts` → profiles on open orders, `person_key`); 2 transfers await verification (none older than 7 days); 19 new orders. Live version.txt = repo (b1797883550883). Owner items unchanged from the 15:25 entry.
+
 ## 22 Dec 2026, 18:25 IST · automatic check (window 15:20–18:22 IST)
 Healthy (~68.6k requests): no 5xx, only 2 × 404 `rpc/set_portal_done` (SQL 59 not applied) and 1 expired refresh token; no database errors; admin-users 22 × 200, whatsapp clean; health advisor empty, security only the standing warning types; data checks clean (status/`tst`, closeAt, open-order expert links incl. no open `HASEENA` orders, `order_experts` → profiles, `person_key`); 2 transfers await verification (none older than 7 days); 25 new orders. Live version.txt = repo (b1797883550883). Owner items unchanged from the 15:25 entry.
 
