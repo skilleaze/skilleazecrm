@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 22 Dec 2026, 18:25 IST · automatic check (window 15:20–18:22 IST)
+Healthy (~68.6k requests): no 5xx, only 2 × 404 `rpc/set_portal_done` (SQL 59 not applied) and 1 expired refresh token; no database errors; admin-users 22 × 200, whatsapp clean; health advisor empty, security only the standing warning types; data checks clean (status/`tst`, closeAt, open-order expert links incl. no open `HASEENA` orders, `order_experts` → profiles, `person_key`); 2 transfers await verification (none older than 7 days); 25 new orders. Live version.txt = repo (b1797883550883). Owner items unchanged from the 15:25 entry.
+
 ## 22 Dec 2026, 15:25 IST · automatic check (window 12:20–15:22 IST)
 **Checked**: API errors (~45k requests: no 5xx, only 2 × 404 `rpc/set_portal_done`, SQL 59 not applied), no database errors from the app (2 from hand-typed queries), edge functions (admin-users 34 × 200), no login failures, health advisor empty, 13 new orders; data checks: status/`tst`, closeAt, open-order expert links, `order_experts` → profiles, `person_key` clean; 2 transfers await verification (none older than 7 days). Live version.txt = repo (b1797883550883).
 **Found again: 1 open Puttur order assigned to `HASEENA`**: PUT-1797510078674 (ATS CV), moved RILWANA → HASEENA by Faiza at 12:57 IST (activity_log). Its CV part was in nobody's queue.
