@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 22 Dec 2026, 06:25 IST · automatic check (window 03:20–06:22 IST)
+Healthy (~360 requests, night): no 4xx/5xx, no database errors, edge functions and logins clean, health advisor empty, data checks clean, 2 transfers await verification (none older than 7 days), no new orders; live version.txt = repo (b1797883550883). Owner items unchanged from the 21 Dec 18:30 entry.
+
 ## 22 Dec 2026, 03:25 IST · automatic check (window 00:20–03:22 IST)
 Healthy (~9.4k requests, night): no 5xx, only 1 wrong password (local dev page); no database errors; whatsapp 1 × 200; 1 auth 500 "context canceled" on `/user` from the same local dev page (single); health advisor empty, security only the standing warning types; data checks all clean (status/`tst`, closeAt, open-order expert links incl. no open `HASEENA` orders, `order_experts` → profiles, `person_key`); 2 transfers await verification (none older than 7 days); no new orders. Live version.txt = repo (b1797883550883). **Sync fix (91e16af) confirmed working**: signed-in apps on the new build read `app_kv` versions only (`select=key,updated_at`, 131 × 200) and stopped re-downloading values; one login still on the old build (full reads) until it reloads. Owner items unchanged from the 21 Dec 18:30 entry.
 
