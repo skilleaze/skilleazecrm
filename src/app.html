@@ -3867,7 +3867,7 @@ class Base extends DCLogic {
         });
         /* Table queue (23 Dec, owner pilot: QT_EXPERTS only). Same works and buttons as the columns, but every work is listed (no 30-card limit), with status tabs and a search over all my works. */
         V.qt = { on: false }; V.qtOff = true;
-        if (QT_EXPERTS.includes(exN(u.id))) {
+        if (QT_EXPERTS.includes('*') || QT_EXPERTS.includes(exN(u.id))) {
           const C = V.columns, mkOf = o => (o.status === 'CLOSED' ? C[4] : o.status === 'REVISION' ? C[3] : o.status === 'CV SUBMITTED' ? C[2] : o.status === 'DRAFT SHARED' ? C[1] : C[0])._mk;
           const openL = [...pend, ...draft, ...sub, ...rev], allClosed = mine.filter(o => o.status === 'CLOSED').sort((a, b) => (b.closeAt || 0) - (a.closeAt || 0));
           const TABS = [['open', 'All open', openL], ['PENDING', C[0].title, pend], ['DRAFT SHARED', C[1].title, draft], ['CV SUBMITTED', C[2].title, sub], ['REVISION', C[3].title, rev], ['urgent', 'Urgent', openL.filter(o => isUrgent(o))], ['partial', 'Balance due', openL.filter(o => o.pay === 'PARTIAL')], ['closed', C[4].title, closedToday]];
@@ -4044,7 +4044,7 @@ const LZ_HIDE_VIEWS = ['p_map', 'p_staff', 'p_expenses', 'p_cash', 'p_accounts',
 // Liveeze orders (added by the Puttur team) have no expert work: no tasks, no pool, no points.
 const orderTypes = o => { if (isLZ(o)) return []; const t = new Set(); (o.services || []).forEach(sv => t.add(svcType(sv))); return [...t]; };
 const exN = s => String(s || '').toUpperCase().replace(/\s+/g, ' ').trim();
-const QT_EXPERTS = ['MUNAVVIR']; /* table queue pilot (23 Dec, owner) — add expert codes to switch them */
+const QT_EXPERTS = ['*']; /* table queue: '*' = every expert (owner, 23 Dec 15:45); list codes instead to limit it */
 const isMine = (o, e) => { if (!e) return false; const k = exN(e); const ts = taskTypes(o); if (!ts.length) return exN(o.expert) === k; return ts.some(T => exN(getExpert(o, T)) === k) || jpOnlyMine(o, e); };
 const ST_RANK = { PENDING: 0, 'DRAFT SHARED': 1, REVISION: 2, 'CV SUBMITTED': 3, CLOSED: 4 };
 const taskSt = (o, t) => { const s0 = (o && o.status) || 'PENDING', v = o && o.tst && o.tst[t]; if (!v) return s0; if (s0 === 'CLOSED' && !(o.tst && Object.values(o.tst).some(x => x !== 'CLOSED'))) return 'CLOSED'; return v; };
@@ -7447,7 +7447,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1798020457140';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1798020921980';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
