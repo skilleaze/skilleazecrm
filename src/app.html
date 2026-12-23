@@ -1572,7 +1572,9 @@ table[data-stack] td:empty{display:none !important;}
                 <span style="font-size:13px;color:#5f6f7f;">{{ opsAds.summary }}</span>
               </div>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <sc-if value="{{ opsAds.hasNav }}"><button type="button" sc-camel-on-click="{{ opsAds.prevDay }}" title="Previous day" aria-label="Previous day" style="background:#fff;color:#042d7c;border:1px solid #e3e4e8;border-radius:999px;padding:10px 14px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;min-height:42px;">← Previous day</button></sc-if>
                 <input type="date" value="{{ opsAds.date }}" sc-camel-on-change="{{ opsAds.setDate }}" style="padding:10px 14px;border:1px solid #e3e4e8;border-radius:999px;font-size:14px;color:#2c3e50;background:#fff;">
+                <sc-if value="{{ opsAds.hasNav }}"><button type="button" sc-camel-on-click="{{ opsAds.nextDay }}" title="Next day" aria-label="Next day" style="background:#fff;color:#042d7c;border:1px solid #e3e4e8;border-radius:999px;padding:10px 14px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;min-height:42px;">Next day →</button></sc-if>
                 <button type="button" sc-camel-on-click="{{ opsAds.saveAll }}" style="background:#042d7c;color:#fff;border:0;border-radius:999px;padding:11px 18px;font-size:14px;font-weight:700;cursor:pointer;">Save all</button>
               </div>
             </div>
@@ -5192,6 +5194,9 @@ class Core2 extends Core {
     const before = rev - bdePay - (BO ? 0 : PUT_RENT) - other - expert - mgrBase - ad, mgrBonus = payOn && !BO ? Math.max(0, before) * mgrPct : 0, net = before - mgrBonus;
     return { ym, os, rev, cash, cashWait, cashRej, bdes, exp, other, expert, bdePay, mgrBase, mgrBonus, net, costs: rev - net, ad, adEnq, adL, payOn };
   }
+  putAdStep(date, n) { const dr = this.state.putAdDraft || {}, dirty = Object.values(dr).some(x => x && Object.keys(x).length);
+    if (dirty && typeof window !== 'undefined' && !window.confirm('You have unsaved entries for ' + fD(date) + '. Move to another day without saving them?')) return;
+    this.setState({ opsAdDate: dAddG(date, n), putAdDraft: {} }); }
   putAdsBlock(d, date, staffList, heading, summary) {
     const P = putOf(d), all = P.ads || [], draft = this.state.putAdDraft || {};
     const rows = staffList.map(st => { const c = st.id, ex = all.find(x => x.staff === c && x.date === date), dr = draft[c] || {};
@@ -5205,6 +5210,8 @@ class Core2 extends Core {
     return { rows, entered: rows.filter(r => r.has).length, enq: day.reduce((a, x) => a + (+x.messages || 0), 0), spend: day.reduce((a, x) => a + (+x.aed || 0) * AD_UAE, 0),
       ads: { date, rows, heading, who: 'Career Consultant', summary, tabs: [], hasTabs: false,
         setDate: e => this.setState({ opsAdDate: e.target.value, putAdDraft: {} }),
+        /* 23 Dec (owner): ← Previous day / Next day → beside the date picker; same as picking the date (unsaved typing is asked about first) */
+        hasNav: true, prevDay: () => this.putAdStep(date, -1), nextDay: () => this.putAdStep(date, 1),
         saveAll: () => { /* blank = not entered; 0 = a real amount (2 Dec): explicit checks, never truthiness */
           const blank = x => x == null || String(x).trim() === '', okN = x => !blank(x) && isFinite(Number(x)) && Number(x) >= 0, okA = x => blank(x) || okN(x);
           const valid = r => okN(r.m) && (!blank(r.ae) || !blank(r.ii)) && okA(r.ae) && okA(r.ii), ok = rows.filter(r => r.dirty && valid(r)), bad = rows.filter(r => r.dirty && !valid(r));
@@ -7378,7 +7385,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1797883550883';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1798005804059';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
