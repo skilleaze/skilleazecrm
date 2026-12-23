@@ -1650,7 +1650,32 @@ table[data-stack] td:empty{display:none !important;}
           <sc-if value="{{ liMan.has }}"><div style="display:flex;flex-direction:column;gap:6px;"><sc-for list="{{ liMan.rows }}" as="m" hint-placeholder-count="0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border:1px solid #eef0f3;border-radius:12px;"><span style="font-size:13px;color:#2c3e50;overflow-wrap:anywhere;">{{ m.txt }}</span><button type="button" sc-camel-on-click="{{ m.del }}" style="flex:none;background:#fff;border:1px solid #e3e4e8;color:#a3321f;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;">Remove</button></div></sc-for><span style="font-size:12px;color:#5f6f7f;">All-time manual orders: {{ liMan.all }}</span></div></sc-if>
         </section></sc-if>
         <sc-if value="{{ oldBar }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#f8f9fa;border:1px solid #e3e4e8;border-radius:14px;padding:10px 14px;"><span style="font-size:13px;color:#5f6f7f;">{{ oldTxt }}</span><button type="button" sc-camel-on-click="{{ oldToggle }}" style="background:#fff;border:1px solid #e3e4e8;color:#042d7c;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;" style-hover="border-color:#042d7c;">{{ oldBtn }}</button></div></sc-if>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;align-items:start;">
+          <sc-if value="{{ qt.on }}" hint-placeholder-val="{{ false }}"><section style="background:#fff;border:1px solid #e3e4e8;border-radius:20px;padding:16px clamp(12px,2.5vw,20px);display:flex;flex-direction:column;gap:12px;min-width:0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><h2 style="margin:0;font-family:'Cormorant Garamond',serif;font-weight:700;font-size:24px;color:#042d7c;">My works</h2>
+              <div style="display:flex;align-items:center;gap:8px;flex:1 1 260px;max-width:460px;"><input type="search" value="{{ qt.q }}" sc-camel-on-input="{{ qt.setQ }}" placeholder="Find my work by name or number..." autocomplete="off" inputmode="search" style="flex:1;min-width:0;box-sizing:border-box;border:1px solid #cdd5e3;border-radius:999px;padding:10px 16px;font-size:16px;color:#2c3e50;font-family:inherit;background:#fff;"><sc-if value="{{ qt.hasQ }}" hint-placeholder-val="{{ false }}"><button type="button" sc-camel-on-click="{{ qt.clearQ }}" style="border:1px solid #e3e4e8;background:#fff;color:#042d7c;border-radius:999px;padding:9px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;">Clear</button></sc-if></div></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;"><sc-for list="{{ qt.tabs }}" as="t" hint-placeholder-count="6"><button type="button" sc-camel-on-click="{{ t.go }}" style="border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;background:{{ t.bg }};color:{{ t.fg }};border:1px solid {{ t.bd }};white-space:nowrap;">{{ t.label }} · {{ t.n }}</button></sc-for></div>
+            <sc-if value="{{ qt.hasQ }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;font-weight:700;color:#5f6f7f;">{{ qt.note }}</span></sc-if>
+            <div style="overflow-x:auto;">
+              <sc-raw-table style="width:100%;border-collapse:collapse;font-size:14px;">
+                <sc-raw-thead><sc-raw-tr style="color:#5f6f7f;font-size:12px;text-align:left;background:#f8f9fa;"><sc-raw-th style="padding:12px;font-weight:700;">Date</sc-raw-th><sc-raw-th style="padding:12px;font-weight:700;">Customer</sc-raw-th><sc-raw-th style="padding:12px;font-weight:700;">Service</sc-raw-th><sc-raw-th style="padding:12px;font-weight:700;">Sold by</sc-raw-th><sc-raw-th style="padding:12px;font-weight:700;">Payment</sc-raw-th><sc-raw-th style="padding:12px;font-weight:700;">Status</sc-raw-th></sc-raw-tr></sc-raw-thead>
+                <sc-raw-tbody>
+                  <sc-for list="{{ qt.rows }}" as="r" hint-placeholder-count="6">
+                    <sc-raw-tr style="border-top:1px solid #e3e4e8;vertical-align:top;">
+                      <sc-raw-td style="padding:12px;white-space:nowrap;">{{ r.date }}</sc-raw-td>
+                      <sc-raw-td style="padding:12px;"><div style="display:flex;flex-direction:column;gap:3px;"><span style="font-weight:800;">{{ r.name }}</span><sc-if value="{{ r.hasPhone }}"><a href="{{ r.waLink }}" target="_blank" rel="noopener" style="font-size:13px;font-weight:700;color:#042d7c;text-decoration:none;font-variant-numeric:tabular-nums;">{{ r.phone }}</a></sc-if><sc-if value="{{ r.hasBrief }}"><span style="font-size:12px;color:#5f6f7f;white-space:pre-wrap;overflow-wrap:anywhere;max-width:320px;">{{ r.brief }}</span></sc-if></div></sc-raw-td>
+                      <sc-raw-td style="padding:12px;"><div style="display:flex;flex-direction:column;gap:3px;"><span>{{ r.service }}</span><sc-if value="{{ r.hasDue }}"><span style="font-size:12px;font-weight:700;color:{{ r.dueFg }};">{{ r.dueTxt }}</span></sc-if><span style="font-size:12px;color:#5f6f7f;">{{ r.when }}</span></div></sc-raw-td>
+                      <sc-raw-td style="padding:12px;">{{ r.agent }}</sc-raw-td>
+                      <sc-raw-td style="padding:12px;"><span style="font-size:13px;font-weight:700;color:{{ r.payFg }};">{{ r.pay }}</span></sc-raw-td>
+                      <sc-raw-td style="padding:12px;"><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;"><span style="background:{{ r.stBg }};color:{{ r.stFg }};border-radius:999px;padding:5px 12px;font-size:13px;font-weight:800;white-space:nowrap;">{{ r.st }}</span><sc-for list="{{ r.actions }}" as="ac"><button type="button" sc-camel-on-click="{{ ac.fn }}" style="border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;background:{{ ac.bg }};color:{{ ac.fg }};border:1px solid {{ ac.bd }};white-space:nowrap;">{{ ac.label }}</button></sc-for><sc-for list="{{ r.docs }}" as="dc"><button type="button" sc-camel-on-click="{{ dc.open }}" style="border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;background:#fff;color:#042d7c;border:1px dashed #9fb0d0;white-space:nowrap;">📄 {{ dc.name }}</button></sc-for></div></sc-raw-td>
+                    </sc-raw-tr>
+                  </sc-for>
+                </sc-raw-tbody>
+              </sc-raw-table>
+            </div>
+            <sc-if value="{{ qt.empty }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;color:#5f6f7f;padding:16px;text-align:center;border:1px dashed #e3e4e8;border-radius:14px;">{{ qt.emptyTxt }}</div></sc-if>
+            <sc-if value="{{ qt.more }}" hint-placeholder-val="{{ false }}"><button type="button" sc-camel-on-click="{{ qt.showMore }}" style="align-self:center;border:1px solid #e3e4e8;background:#fff;color:#042d7c;border-radius:999px;padding:10px 18px;font-size:13px;font-weight:700;cursor:pointer;">{{ qt.moreTxt }}</button></sc-if>
+          </section></sc-if>
+          <sc-if value="{{ qtOff }}" hint-placeholder-val="{{ true }}"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;align-items:start;">
             <sc-for list="{{ columns }}" as="col" hint-placeholder-count="4">
               <section style="background:#fff;border:1px solid #e3e4e8;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0;">
                 <div style="display:flex;align-items:center;gap:8px;padding:2px 4px;">
@@ -1676,6 +1701,7 @@ table[data-stack] td:empty{display:none !important;}
               </section>
             </sc-for>
           </div>
+          </sc-if>
         </sc-if>
 
         <sc-if value="{{ isAds }}">
@@ -3677,7 +3703,7 @@ class Base extends DCLogic {
       agentOpts: [{ value: 'all', label: 'All agents' }, ...AG.map(a => ({ value: a[0], label: agentLabel(a[0]) }))],
       resetData: () => { loadReal().then(data => { applyMaster(data); this.setState({ data }, () => this.save()); this.toast('Reloaded from sheets'); }); },
       showMonth: false, showPeriod: false, hasPrimary: false, primary: { label: '', fn: null }, banner: { show: false },
-      hasKpis: false, kpis: [], isSalesDash: false, isMgmtOverview: false, showBoard: false, isQueue: false, isAds: false, isMgmtCash: false, showTransfers: false, isExpenses: false, isTeam: false, showOrders: false, showFilters: false, showAgentFilter: false
+      hasKpis: false, kpis: [], isSalesDash: false, isMgmtOverview: false, showBoard: false, isQueue: false, qt: { on: false }, qtOff: true, isAds: false, isMgmtCash: false, showTransfers: false, isExpenses: false, isTeam: false, showOrders: false, showFilters: false, showAgentFilter: false
     };
     const setOrders = (list, title, filters) => {
       const gqv = (s.gq || '').trim().toLowerCase(), gqOk = o => !gqv || [o.name, o.phone, agentLabel(o.agent), agentName(o.agent), svcText(o), o.expert, SL(o.status), o.id, String(o.price)].join(' ').toLowerCase().includes(gqv);
@@ -3803,7 +3829,7 @@ class Base extends DCLogic {
       };
       const A = (label, fn, primary) => ({ label, fn, cls: primary ? 'btn-primary' : 'btn-secondary' });
       if (view === 'queue') {
-        const col = (title, hint, list, mk) => ({ title, hint, count: list.length, items: list.slice(0, 30).map(mk), empty: !list.length });
+        const col = (title, hint, list, mk) => ({ title, hint, count: list.length, items: list.slice(0, 30).map(mk), empty: !list.length, _l: list, _mk: mk });
         const FRESH = '2026-11-01', isNew = o => String(o.date || '') >= FRESH, showOld = !!s.expOld;
         const oldOpen = mine.filter(o => !isNew(o) && o.status !== 'CLOSED' && o.pay !== 'REFUNDED');
         const work = showOld ? mine : mine.filter(isNew);
@@ -3839,6 +3865,27 @@ class Base extends DCLogic {
             col('Closed · ' + RG.label, 'Completed in the dates picked above · newest first', closedToday, o => card(o, []))
           ]
         });
+        /* Table queue (23 Dec, owner pilot: QT_EXPERTS only). Same works and buttons as the columns, but every work is listed (no 30-card limit), with status tabs and a search over all my works. */
+        V.qt = { on: false }; V.qtOff = true;
+        if (QT_EXPERTS.includes(exN(u.id))) {
+          const C = V.columns, mkOf = o => (o.status === 'CLOSED' ? C[4] : o.status === 'REVISION' ? C[3] : o.status === 'CV SUBMITTED' ? C[2] : o.status === 'DRAFT SHARED' ? C[1] : C[0])._mk;
+          const openL = [...pend, ...draft, ...sub, ...rev], allClosed = mine.filter(o => o.status === 'CLOSED').sort((a, b) => (b.closeAt || 0) - (a.closeAt || 0));
+          const TABS = [['open', 'All open', openL], ['PENDING', C[0].title, pend], ['DRAFT SHARED', C[1].title, draft], ['CV SUBMITTED', C[2].title, sub], ['REVISION', C[3].title, rev], ['urgent', 'Urgent', openL.filter(o => isUrgent(o))], ['partial', 'Balance due', openL.filter(o => o.pay === 'PARTIAL')], ['closed', C[4].title, closedToday]];
+          const tab = TABS.some(t => t[0] === s.qtTab) ? s.qtTab : 'open', q = String(s.qtQ != null && s.qtQ !== '' ? s.qtQ : pq).trim(), ql = q.toLowerCase(), qNum = /^[\d\s()+\-.]+$/.test(q), qD = phD(q);
+          const hit = o => qNum ? (qD.length >= 3 && (phoneHit(o.phone, q) || phD(o.phone).includes(qD))) : String(o.name || '').toLowerCase().replace(/\s+/g, ' ').includes(ql.replace(/\s+/g, ' ')) || String(o.id || '').toLowerCase().includes(ql);
+          const base = q ? [...openL, ...allClosed].filter(hit) : (TABS.find(t => t[0] === tab) || TABS[0])[2];
+          const lim = Math.max(100, +s.qtN || 100), ST_C = { PENDING: ['#e9eef8', '#042d7c'], URGENT: ['#fdecea', '#a3321f'], 'DRAFT SHARED': ['#fdf6e6', '#8a5300'], 'CV SUBMITTED': ['#eef4ff', '#1d4fa8'], REVISION: ['#fdecea', '#a3321f'], CLOSED: ['#e5f4ea', '#1e6b3f'] };
+          const rows = base.slice(0, lim).map(o => { const c = mkOf(o)(o), sc = ST_C[o.status] || ST_C.PENDING;
+            return { ...c, date: fD(o.date), agent: agentLabel(o.agent), pay: o.pay === 'PARTIAL' ? 'Partial · ' + inr((+o.price || 0) - (+o.paid || 0)) + ' due' : o.pay === 'REFUNDED' ? 'Refunded' : 'Paid', payFg: o.pay === 'PARTIAL' ? '#a3321f' : '#5f6f7f',
+              st: (isUrgent(o) && o.status !== 'CLOSED' ? 'Urgent · ' : '') + SL(o.status === 'URGENT' ? 'PENDING' : o.status, tyO(o)), stBg: sc[0], stFg: sc[1], when: o.status === 'CLOSED' && o.closeAt ? 'Closed ' + fT(o.closeAt) : c.meta };
+          });
+          const pick = k => () => this.setState({ qtTab: k, qtQ: '', qtN: 100 });
+          V.qtOff = false;
+          V.qt = { on: true, rows, empty: !rows.length, emptyTxt: q ? 'No work of yours matches “' + q + '”.' : 'Nothing here.', more: base.length > lim, moreTxt: 'Show more · ' + num(base.length - lim) + ' left', showMore: () => this.setState({ qtN: lim + 100 }),
+            q: s.qtQ != null ? s.qtQ : '', setQ: e => this.setState({ qtQ: e.target.value, qtN: 100 }), hasQ: !!q, clearQ: () => this.setState({ qtQ: '', poolQ: '' }), note: q ? num(base.length) + ' of your works match “' + q + '” · every status' : '',
+            tabs: TABS.map(t => ({ label: t[1], n: num(t[2].length), go: pick(t[0]), bg: !q && t[0] === tab ? '#042d7c' : '#fff', fg: !q && t[0] === tab ? '#fff' : '#042d7c', bd: !q && t[0] === tab ? '#042d7c' : '#d6dbe6' })) };
+          if (pq && !poolF.length) { const yours = [...openL, ...allClosed].filter(o => phoneHit(o.phone, pq) || (pqNum && pqD.length >= 3 && phD(o.phone).includes(pqD)) || String(o.name || '').toLowerCase().includes(pql)); if (yours.length) V.pool = { ...V.pool, note: 'Not a new work: ' + yours.slice(0, 3).map(o => o.name + ' is already yours (' + SL(o.status === 'URGENT' ? 'PENDING' : o.status, tyO(o)) + ')').join(' · ') + '. See My works below.' }; }
+        }
       } else {
         const done = mine.filter(o => o.status === 'CLOSED' && inM(o)), t = tatOf(done);
         Object.assign(V, { title: 'Completed · ' + RG.label, showMonth: true, hasKpis: true, kpis: [k('Closed', num(done.length)), k('Avg TAT', t.close, 'payment → closed')] });
@@ -3997,6 +4044,7 @@ const LZ_HIDE_VIEWS = ['p_map', 'p_staff', 'p_expenses', 'p_cash', 'p_accounts',
 // Liveeze orders (added by the Puttur team) have no expert work: no tasks, no pool, no points.
 const orderTypes = o => { if (isLZ(o)) return []; const t = new Set(); (o.services || []).forEach(sv => t.add(svcType(sv))); return [...t]; };
 const exN = s => String(s || '').toUpperCase().replace(/\s+/g, ' ').trim();
+const QT_EXPERTS = ['MUNAVVIR']; /* table queue pilot (23 Dec, owner) — add expert codes to switch them */
 const isMine = (o, e) => { if (!e) return false; const k = exN(e); const ts = taskTypes(o); if (!ts.length) return exN(o.expert) === k; return ts.some(T => exN(getExpert(o, T)) === k) || jpOnlyMine(o, e); };
 const ST_RANK = { PENDING: 0, 'DRAFT SHARED': 1, REVISION: 2, 'CV SUBMITTED': 3, CLOSED: 4 };
 const taskSt = (o, t) => { const s0 = (o && o.status) || 'PENDING', v = o && o.tst && o.tst[t]; if (!v) return s0; if (s0 === 'CLOSED' && !(o.tst && Object.values(o.tst).some(x => x !== 'CLOSED'))) return 'CLOSED'; return v; };
@@ -4576,6 +4624,7 @@ class Core extends Base {
     if (v.attention) v.attention = v.attention.map(a => { const t = TONE[a.value ? 'amber' : 'green']; return { ...a, bg: t[0], fg: t[1] }; });
     if (v.board) v.board = v.board.map(b => ({ ...b, color: fixC(b.color, b.profit), scorePct: Math.max(2, Math.min(100, +b.score)), rankBg: b.rank <= 3 ? B : TINT, rankFg: b.rank <= 3 ? '#fff' : B }));
     if (v.agentCash) v.agentCash = v.agentCash.map(r => ({ ...r, color: fixC(r.color, r.pending) }));
+    if (v.qt && v.qt.on) v.qt = { ...v.qt, rows: v.qt.rows.map(it => ({ ...it, actions: (it.actions || []).map(a => a.cls === 'btn-primary' ? { ...a, bg: B, fg: '#fff', bd: B } : { ...a, bg: '#fff', fg: INK, bd: LINE }) })) };
     if (v.columns) v.columns = v.columns.map((c, i) => ({ ...c, dot: ['#e0a13a', B, RED, '#2e9a5c'][i], items: c.items.map(it => ({ ...it, kColor: it.urgent ? '#b3140f' : String(it.kColor).includes('--color-accent)') ? '#8a5300' : MUTED, actions: it.actions.map(a => a.cls === 'btn-primary' ? { ...a, bg: B, fg: '#fff', bd: B } : { ...a, bg: '#fff', fg: INK, bd: LINE }) })) }));
     const byIdAll = new Map(s.data.orders.map(q => [q.id, q])), role0 = u.role;
     if (v.orderRows) v.orderRows = v.orderRows.map(o => {
@@ -7398,7 +7447,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1798013009645';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1798020457140';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
