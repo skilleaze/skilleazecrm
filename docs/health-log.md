@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 23 Dec 2026, 06:25 IST · automatic check (window 03:20–06:22 IST)
+Healthy (~730 requests, night): no 4xx/5xx, no database errors, edge functions and logins clean, health advisor empty, data checks clean (status/`tst`, closeAt, open-order expert links, no open `HASEENA` orders, `order_experts` → profiles, `person_key`), 2 transfers await verification (none older than 7 days), 1 new order; live version.txt = repo (b1797883550883). Owner items unchanged from the 22 Dec 15:25 entry.
+
 ## 23 Dec 2026, 03:25 IST · automatic check (window 00:20–03:22 IST)
 Healthy (~1.6k requests, night): no 4xx/5xx, no database errors, edge functions (admin-users 5 × 200) and logins clean, health advisor empty, data checks clean (status/`tst`, closeAt, open-order expert links, no open `HASEENA` orders, `order_experts` → profiles, `person_key`), 2 transfers await verification (none older than 7 days), no new orders; live version.txt = repo (b1797883550883). Owner items unchanged from the 22 Dec 15:25 entry.
 
