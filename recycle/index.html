@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lead recycling · Skilleaze HQ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700;900&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Lato,system-ui,sans-serif;color:#2c3e50;background:transparent;font-size:14px}
+h2,h3{font-family:"Cormorant Garamond",Georgia,serif;color:#042d7c;margin:0;font-weight:700}
+h3{font-size:22px}
+.wrap{display:flex;flex-direction:column;gap:14px}
+.intro{color:#5f6f7f;line-height:1.5;max-width:860px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.kpi{background:#fff;border:1px solid #e3e4e8;border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.kpi .k{font-size:13px;color:#5f6f7f}.kpi .v{font-size:26px;font-weight:900;color:#042d7c}.kpi .d{font-size:12px;color:#5f6f7f}
+.card{background:#fff;border:1px solid #e3e4e8;border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid #e3e4e8;background:#fff;color:#2c3e50;border-radius:999px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer}
+.chip.on{background:#042d7c;border-color:#042d7c;color:#fff}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.in{border:1px solid #e3e4e8;border-radius:999px;padding:9px 14px;font-size:14px;color:#2c3e50;background:#fff;font-family:inherit}
+.btn{border:1px solid #e3e4e8;background:#fff;color:#042d7c;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn.pri{background:#042d7c;border-color:#042d7c;color:#fff}
+.btn.red{color:#a3321f;border-color:#f1c9c2}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;color:#5f6f7f;font-weight:700;padding:8px 10px;border-bottom:1px solid #e3e4e8;white-space:nowrap}
+td{padding:10px;border-bottom:1px solid #f0f1f4;vertical-align:top;font-size:13px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.t-waiting{background:#fdf0d9;color:#8a5300}.t-active{background:#e9eef8;color:#042d7c}.t-review{background:#fdecea;color:#a3321f}
+.t-converted{background:#e5f4ea;color:#1e6b3f}.t-closed,.t-cancelled,.t-excluded,.t-manual{background:#eceef1;color:#5f6f7f}
+.muted{color:#5f6f7f}.small{font-size:12px}
+.hist{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.hist li{font-size:12px;color:#5f6f7f}
+.empty{padding:22px;color:#5f6f7f;background:#fff;border:1px solid #e3e4e8;border-radius:18px}
+.err{background:#fdecea;color:#a3321f;border-radius:12px;padding:12px 14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#042d7c;color:#fff;padding:10px 16px;border-radius:999px;font-weight:700;z-index:9}
+.scroll{overflow-x:auto}
+.cards{display:none}
+@media (max-width:760px){table.big{display:none}.cards{display:flex;flex-direction:column;gap:10px}.lc{border:1px solid #e3e4e8;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}}
+label.sw{display:flex;align-items:center;gap:8px;border:1px solid #e3e4e8;border-radius:999px;padding:8px 12px;cursor:pointer;font-weight:700;font-size:13px}
+</style>
+</head>
+<body>
+<div id="app" class="wrap"><div class="empty">Loading lead recycling…</div></div>
+<div id="toast" class="toast" hidden></div>
+<script>
+(() => {
+  const P = window.parent, L = P && P.SKZLive, app = document.getElementById('app');
+  const S = { tab: 'review', q: '', data: null, err: '', open: {} };
+  const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toast = (m) => { const t = document.getElementById('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2600); };
+  const staff = () => { try { return (P.__skzRecStaff && P.__skzRecStaff()) || []; } catch (e) { return []; } };
+  const nm = (id) => { if (!id) return '–'; if (id === 'MGR') return 'Manager'; const s = staff().find((x) => x.id === id); return s ? s.name : id; };
+  const LBL = { NOTNOW: 'Not now', REJECTED: 'Rejected', NOWA: 'No answer on WhatsApp', NOCALL: 'No answer on call', PRICE: 'Asking for lower price', CALLBACK: 'Callback requested', DNC: 'Do not contact', NEW: 'New enquiry', CONFIRMED: 'Order confirmed' };
+  const ST = { waiting: 'Waiting to move', active: 'With consultant', review: 'Manager review', converted: 'Converted', closed: 'Closed', cancelled: 'Stopped', excluded: 'Excluded', manual: 'Moved by hand' };
+  const dt = (x) => x ? new Date(x).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '–';
+  const rpc = async (fn, args) => { const r = await L.sb().rpc(fn, args || {}); if (r.error) throw new Error(r.error.message || 'Not saved'); return r.data; };
+  async function load() { try { S.data = await rpc('lead_recycle_list'); S.err = ''; } catch (e) { S.err = e.message; } render(); }
+
+  function groups(rows) {
+    const g = { waiting: [], second: [], review: [], converted: [], closed: [], excluded: [], all: rows };
+    rows.forEach((r) => {
+      if (r.stage === 'waiting') g.waiting.push(r);
+      if (r.stage === 'active' && r.hops >= 2) g.second.push(r);
+      if (r.stage === 'review') g.review.push(r);
+      if (r.stage === 'converted') g.converted.push(r);
+      if (['closed', 'cancelled', 'manual'].includes(r.stage)) g.closed.push(r);
+      if (r.stage === 'excluded') g.excluded.push(r);
+    });
+    return g;
+  }
+  function render() {
+    if (!L || !L.sb) { app.innerHTML = '<div class="empty">Open this page from inside Skilleaze HQ.</div>'; return; }
+    if (S.err) { app.innerHTML = `<div class="err">${esc(S.err)}</div><div><button class="btn" id="re">Try again</button></div>`; document.getElementById('re').onclick = load; return; }
+    if (!S.data) return;
+    const cfg = S.data.cfg || {}, rows = S.data.rows || [], g = groups(rows);
+    const moved = rows.filter((r) => r.hops >= 2), movedConv = moved.filter((r) => r.stage === 'converted');
+    const k = (l, v, d) => `<div class="kpi"><span class="k">${l}</span><span class="v">${v}</span><span class="d">${d || ''}</span></div>`;
+    const pct = moved.length ? Math.round((movedConv.length / moved.length) * 100) + '%' : '–';
+    const tabs = [['review', 'Manager review', g.review.length], ['waiting', 'Waiting to move', g.waiting.length], ['second', 'With 2nd consultant', g.second.length], ['converted', 'Converted', g.converted.length], ['closed', 'Closed / stopped', g.closed.length], ['excluded', 'Excluded', g.excluded.length], ['all', 'All', rows.length], ['people', 'By consultant', ''], ['settings', 'Settings', '']];
+    let list = (g[S.tab] || []);
+    const q = S.q.trim().toLowerCase(), qd = q.replace(/\D/g, '');
+    if (q) list = list.filter((r) => (r.name || '').toLowerCase().includes(q) || (qd.length >= 3 && String(r.phone || '').replace(/\D/g, '').includes(qd)));
+    let body = '';
+    if (S.tab === 'settings') body = settingsHtml(cfg);
+    else if (S.tab === 'people') body = peopleHtml(rows);
+    else body = listHtml(list);
+    app.innerHTML = `
+      <span class="intro">When a consultant marks an enquiry <b>Not now, Rejected, No answer, Asking for lower price</b> or <b>Callback requested</b>, the CRM waits ${cfg.wait_days || 3} days (for a callback, ${cfg.wait_days || 3} days after the callback date). If it is still not converted, the same enquiry moves to the next available consultant, once. If the ${cfg.max_cons === 2 ? 'second' : 'last'} consultant also cannot convert it, it comes here for your review. ${cfg.enabled ? '' : '<b style="color:#a3321f;">Recycling is switched off.</b>'}</span>
+      <div class="kpis">
+        ${k('Leads in recycling', rows.filter((r) => r.stage !== 'excluded').length, 'marked since it started')}
+        ${k('Waiting to move', g.waiting.length, 'clock running')}
+        ${k('Reassigned', moved.length, 'given to another consultant')}
+        ${k('With 2nd consultant', g.second.length, 'being followed up')}
+        ${k('Converted', g.converted.length, movedConv.length + ' after reassignment')}
+        ${k('Manager review', g.review.length, 'need your decision')}
+        ${k('Closed without order', g.closed.length, 'closed, stopped or moved by hand')}
+        ${k('Recycled conversion', pct, movedConv.length + ' of ' + moved.length + ' reassigned leads')}
+      </div>
+      <div class="chips">${tabs.map(([t, l, n]) => `<button class="chip${S.tab === t ? ' on' : ''}" data-tab="${t}">${l}${n !== '' ? ' · ' + n : ''}</button>`).join('')}</div>
+      ${['settings', 'people'].includes(S.tab) ? '' : `<div class="row"><input class="in" id="q" placeholder="Search name or number" value="${esc(S.q)}" style="min-width:240px;"><span class="sp"></span><button class="btn" id="rf">Refresh</button></div>`}
+      ${body}`;
+    app.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { S.tab = b.dataset.tab; render(); });
+    const qi = document.getElementById('q'); if (qi) qi.oninput = () => { S.q = qi.value; const pos = qi.selectionStart; render(); const n = document.getElementById('q'); n.focus(); n.setSelectionRange(pos, pos); };
+    const rf = document.getElementById('rf'); if (rf) rf.onclick = load;
+    app.querySelectorAll('[data-act]').forEach((b) => b.onclick = () => act(b.dataset.id, b.dataset.act));
+    app.querySelectorAll('[data-h]').forEach((b) => b.onclick = () => { S.open[b.dataset.h] = !S.open[b.dataset.h]; render(); });
+    app.querySelectorAll('[data-enq]').forEach((b) => b.onclick = () => { try { P.__skzOpenEnq && P.__skzOpenEnq(b.dataset.enq); } catch (e) {} });
+    bindSettings(cfg);
+  }
+  function histHtml(r) {
+    return `<ul class="hist">${(r.history || []).map((h) => `<li>${dt(h.at)} · <b>${esc(h.ev)}</b>${h.from ? ' · from ' + esc(nm(h.from)) : ''}${h.to ? ' · ' + (h.ev === 'marked' || h.ev === 'converted' ? 'by ' : 'to ') + esc(nm(h.to)) : ''}${h.status ? ' · ' + esc(LBL[h.status] || h.status) : ''}${h.note ? ' · “' + esc(h.note) + '”' : ''}</li>`).join('')}</ul>`;
+  }
+  function actions(r) {
+    const b = [];
+    if (r.stage === 'review') b.push(`<button class="btn" data-act="close" data-id="${esc(r.enquiry_id)}">Close lead</button>`);
+    if (['waiting', 'active', 'review', 'manual'].includes(r.stage)) b.push(`<button class="btn red" data-act="exclude" data-id="${esc(r.enquiry_id)}">Exclude</button>`);
+    if (r.stage === 'excluded') b.push(`<button class="btn" data-act="include" data-id="${esc(r.enquiry_id)}">Include again</button>`);
+    b.push(`<button class="btn" data-enq="${esc(r.phone || r.name || '')}">Open enquiry</button>`);
+    return b.join(' ');
+  }
+  function listHtml(list) {
+    if (!list.length) return `<div class="empty">${S.tab === 'review' ? 'Nothing to review. Leads come here when the second consultant also could not convert them.' : 'Nothing in this list yet.'}</div>`;
+    const rowsH = list.map((r) => `<tr>
+        <td><b>${esc(r.name || 'Customer')}</b><div class="muted small">${esc(r.phone || '')}</div><div class="muted small">Enquiry ${dt(r.created)}</div></td>
+        <td>${esc(nm(r.original_cse))}${r.hops >= 2 ? `<div class="muted small">now ${esc(nm(r.current_cse))}</div>` : ''}</td>
+        <td>${esc(LBL[r.reason] || r.reason || '–')}${r.note ? `<div class="muted small">“${esc(r.note)}”</div>` : ''}${r.callback_at ? `<div class="muted small">Callback ${dt(r.callback_at)}</div>` : ''}</td>
+        <td>${dt(r.marked_at)}</td>
+        <td>${r.stage === 'waiting' ? dt(r.due_at) : r.reassigned_at ? 'Moved ' + dt(r.reassigned_at) : '–'}</td>
+        <td><span class="tag t-${esc(r.stage)}">${esc(ST[r.stage] || r.stage)}</span><div class="muted small">${r.hops} consultant${r.hops === 1 ? '' : 's'} · now ${esc(LBL[r.estatus] || r.estatus || '')}</div></td>
+        <td style="white-space:nowrap;">${actions(r)} <button class="btn" data-h="${esc(r.enquiry_id)}">${S.open[r.enquiry_id] ? 'Hide' : 'History'}</button></td>
+      </tr>${S.open[r.enquiry_id] ? `<tr><td colspan="7">${histHtml(r)}</td></tr>` : ''}`).join('');
+    const cards = list.map((r) => `<div class="lc"><div class="row"><b>${esc(r.name || 'Customer')}</b><span class="sp"></span><span class="tag t-${esc(r.stage)}">${esc(ST[r.stage] || r.stage)}</span></div>
+        <span class="muted small">${esc(r.phone || '')} · first ${esc(nm(r.original_cse))}${r.hops >= 2 ? ' · now ' + esc(nm(r.current_cse)) : ''}</span>
+        <span class="small">${esc(LBL[r.reason] || r.reason || '')}${r.note ? ' · “' + esc(r.note) + '”' : ''}</span>
+        <span class="muted small">Marked ${dt(r.marked_at)}${r.stage === 'waiting' ? ' · moves ' + dt(r.due_at) : ''}</span>
+        <div class="row">${actions(r)} <button class="btn" data-h="${esc(r.enquiry_id)}">${S.open[r.enquiry_id] ? 'Hide' : 'History'}</button></div>${S.open[r.enquiry_id] ? histHtml(r) : ''}</div>`).join('');
+    return `<div class="card"><div class="scroll"><table class="big"><thead><tr><th>Customer</th><th>Consultant</th><th>Reason</th><th>Last update</th><th>Moves on</th><th>Status</th><th></th></tr></thead><tbody>${rowsH}</tbody></table></div><div class="cards">${cards}</div></div>`;
+  }
+  function peopleHtml(rows) {
+    const ids = [...new Set([...staff().map((x) => x.id), ...rows.map((r) => r.original_cse), ...rows.map((r) => r.current_cse)])].filter((x) => x && x !== 'MGR');
+    const tr = ids.map((id) => {
+      const out = rows.filter((r) => r.original_cse === id && r.hops >= 2).length, marked = rows.filter((r) => r.original_cse === id && r.stage !== 'excluded').length;
+      const got = rows.filter((r) => r.hops >= 2 && (r.history || []).some((h) => h.ev === 'reassigned' && h.to === id));
+      const gotConv = got.filter((r) => r.stage === 'converted').length;
+      return `<tr><td><b>${esc(nm(id))}</b></td><td>${marked}</td><td>${out}</td><td>${got.length}</td><td>${gotConv}</td><td>${got.length ? Math.round((gotConv / got.length) * 100) + '%' : '–'}</td></tr>`;
+    }).join('');
+    return `<div class="card"><h3>Consultant performance</h3><div class="scroll"><table><thead><tr><th>Consultant</th><th>Leads they marked</th><th>Moved away from them</th><th>Received from others</th><th>Converted after receiving</th><th>Conversion</th></tr></thead><tbody>${tr}</tbody></table></div></div>`;
+  }
+  function settingsHtml(cfg) {
+    const off = cfg.off_staff || [];
+    return `<div class="card"><h3>Settings</h3>
+      <div class="row"><label class="sw"><input type="checkbox" id="en" ${cfg.enabled ? 'checked' : ''}> Lead recycling on</label></div>
+      <div class="row"><span>Wait</span><input class="in" id="wd" type="number" min="1" max="30" value="${cfg.wait_days || 3}" style="width:90px;"><span>days before a lead moves</span></div>
+      <div class="row"><span>Consultants per lead</span><select class="in" id="mx">${[2, 3, 4].map((n) => `<option value="${n}"${cfg.max_cons === n ? ' selected' : ''}>${n} in total${n === 2 ? ' (the first + one more)' : ''}</option>`).join('')}</select></div>
+      <div><b>Taking recycled leads now</b><div class="muted small">Untick anyone on leave or not available. Consultants who left or have no active login are skipped anyway.</div>
+      <div class="row" style="margin-top:8px;">${staff().map((s) => `<label class="sw"><input type="checkbox" data-av="${esc(s.id)}" ${off.includes(s.id) ? '' : 'checked'}> ${esc(s.name)}</label>`).join('')}</div></div>
+      <div class="row"><button class="btn pri" id="sv">Save settings</button><span class="muted small">${cfg.updated_at ? 'Last changed ' + dt(cfg.updated_at) : ''}</span></div></div>`;
+  }
+  function bindSettings() {
+    const sv = document.getElementById('sv'); if (!sv) return;
+    sv.onclick = async () => {
+      const off = [...app.querySelectorAll('[data-av]')].filter((x) => !x.checked).map((x) => x.dataset.av);
+      const wd = Math.max(1, Math.min(30, Math.round(+document.getElementById('wd').value || 3)));
+      try { S.data.cfg = await rpc('lead_recycle_cfg_set', { p_wait: wd, p_max: +document.getElementById('mx').value, p_off: off, p_enabled: document.getElementById('en').checked }); toast('Settings saved'); render(); }
+      catch (e) { toast(e.message); }
+    };
+  }
+  async function act(id, a) {
+    const msg = { close: 'Close this lead? It stays in the history and is not moved again.', exclude: 'Exclude this lead from recycling? The consultant keeps it; the CRM will not move it.', include: 'Include this lead in recycling again?' }[a];
+    if (!confirm(msg)) return;
+    try { await rpc('lead_recycle_act', { p_id: id, p_act: a, p_note: null }); toast('Done'); load(); } catch (e) { toast(e.message); }
+  }
+  load(); setInterval(load, 120000);
+})();
+</script>
+</body>
+</html>

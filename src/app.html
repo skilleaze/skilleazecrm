@@ -2704,6 +2704,7 @@ table[data-stack] td:empty{display:none !important;}
                     <div style="display:flex;flex-direction:column;gap:3px;min-width:0;"><strong style="font-size:16px;">{{ r.name }}</strong><div style="display:flex;gap:10px;flex-wrap:wrap;font-size:13px;"><a href="{{ r.tel }}" style="color:#042d7c;font-weight:700;text-decoration:none;">{{ r.phone }}</a><a href="{{ r.wa }}" target="_blank" rel="noopener" style="color:#1e6b3f;font-weight:700;text-decoration:none;">WhatsApp</a></div><span style="font-size:12px;color:#5f6f7f;">{{ r.meta }}</span></div>
                     <div style="display:flex;gap:6px;flex-wrap:wrap;"><span style="font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;background:#f8f9fa;color:#2c3e50;border:1px solid #e3e4e8;">{{ r.src }}</span><span style="font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;background:{{ r.sBg }};color:{{ r.sFg }};">{{ r.status }}</span></div>
                   </div>
+                  <sc-if value="{{ r.isRe }}"><div style="background:#fdf6e7;border:1px solid #f1dfb4;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;"><strong style="font-size:12px;letter-spacing:0.04em;text-transform:uppercase;color:#8a5300;">Reassigned lead</strong><span style="font-size:13px;color:#2c3e50;line-height:1.45;">{{ r.reTxt }}</span><span style="font-size:12px;color:#8a5300;">{{ r.reHint }}</span></div></sc-if>
                   <sc-if value="{{ r.hasNote }}"><span style="font-size:13px;color:#2c3e50;">{{ r.note }}</span></sc-if>
                   <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <sc-if value="{{ r.isOpen }}"><button type="button" sc-camel-on-click="{{ r.update }}" style="border:1px solid #042d7c;background:#042d7c;color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;">Log update</button><sc-if value="{{ r.canInv }}"><button type="button" sc-camel-on-click="{{ r.toInv }}" style="border:1px solid #042d7c;background:#fff;color:#042d7c;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;">{{ r.invTxt }}</button></sc-if><button type="button" sc-camel-on-click="{{ r.convert }}" style="border:1px solid #1e6b3f;background:#e5f4ea;color:#1e6b3f;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;">Convert to Order</button></sc-if>
@@ -3950,6 +3951,7 @@ class Base extends DCLogic {
 }
 
 const IC = {
+  recycle:'M4 12a8 8 0 0 1 13.66-5.66L20 8M20 4v4h-4M20 12a8 8 0 0 1-13.66 5.66L4 16M4 20v-4h4',
   dash:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
   orders:'M9 3h6a1 1 0 0 1 1 1v2H8V4a1 1 0 0 1 1-1zM8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 12h6M9 16h4',
   ads:'M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 9a3 3 0 0 1 0 6M18 6a7 7 0 0 1 0 12',
@@ -4129,9 +4131,11 @@ SHORT.accounts = 'Accounts'; SHORT.salarycheck = 'Salaries'; SHORT.cfreview = 'A
 NAV.puttur = [['p_overview', 'Overview'], ['p_enq', 'Enquiries'], ['p_ads', 'Daily ads'], ['p_orders', 'Orders'], ['p_map', 'Assign experts'], ['p_staff', 'People & payroll'], ['p_expenses', 'Expenses'], ['p_cash', 'Cash flow'], ['p_accounts', 'Accounts'], ['p_analysis', 'Business analysis']];
 NAV.manager = NAV.puttur; SHORT.p_map = 'Experts';
 NAV.cse = [['p_overview', 'My dashboard'], ['p_enq', 'Enquiries'], ['p_orders', 'My orders']];
-const ENQ_ST = [['NEW', 'New enquiry', 'n'], ['INITIAL', 'Initial message sent', 'b'], ['CALLED', 'Called the customer', 'b'], ['FU1', 'Follow-up 1 sent', 'b'], ['FU2', 'Follow-up 2 sent', 'b'], ['FU3', 'Follow-up 3 sent', 'b'], ['INFO', 'Collecting information', 'b'], ['NOWA', 'No answer on WhatsApp', 'a'], ['NOCALL', 'No answer on call', 'a'], ['PRICE', 'Asking for lower price', 'a'], ['NOTNOW', 'Not now', 'g'], ['REJECTED', 'Rejected', 'r'], ['CONFIRMED', 'Order confirmed', 'ok']];
+const ENQ_ST = [['NEW', 'New enquiry', 'n'], ['INITIAL', 'Initial message sent', 'b'], ['CALLED', 'Called the customer', 'b'], ['FU1', 'Follow-up 1 sent', 'b'], ['FU2', 'Follow-up 2 sent', 'b'], ['FU3', 'Follow-up 3 sent', 'b'], ['INFO', 'Collecting information', 'b'], ['NOWA', 'No answer on WhatsApp', 'a'], ['NOCALL', 'No answer on call', 'a'], ['PRICE', 'Asking for lower price', 'a'], ['NOTNOW', 'Not now', 'g'], ['CALLBACK', 'Callback requested', 'a'], ['REJECTED', 'Rejected', 'r'], ['DNC', 'Do not contact', 'r'], ['CONFIRMED', 'Order confirmed', 'ok']];
 const ENQ_LBL = Object.fromEntries(ENQ_ST.map(x => [x[0], x[1]])), ENQ_TONE = { n: ['#f1f3f6', '#2c3e50'], b: ['#e9eef8', '#042d7c'], a: ['#fdf0d9', '#8a5300'], g: ['#eceef1', '#5f6f7f'], r: ['#fdecea', '#a3321f'], ok: ['#e5f4ea', '#1e6b3f'] };
-const ENQ_TONE_OF = Object.fromEntries(ENQ_ST.map(x => [x[0], ENQ_TONE[x[2]]])), ENQ_CLOSED = ['NOTNOW', 'REJECTED', 'CONFIRMED'];
+const ENQ_TONE_OF = Object.fromEntries(ENQ_ST.map(x => [x[0], ENQ_TONE[x[2]]])), ENQ_CLOSED = ['NOTNOW', 'REJECTED', 'CONFIRMED', 'DNC'];
+// 23 Dec (owner): Puttur lead recycling (SQL 70). These statuses start the wait; after it the CRM moves the enquiry to another consultant.
+const LR_TRIG = ['NOTNOW', 'REJECTED', 'NOWA', 'NOCALL', 'PRICE', 'CALLBACK'];
 const ENQ_SRC = [['AD', 'From an ad'], ['REF', 'Referral'], ['DM', 'Direct message'], ['WA', 'WhatsApp Campaign']], /* WA added 3 Dec (Puttur) */ ENQ_SRC_SHORT = { AD: 'Ads', REF: 'Referral', DM: 'Direct message', WA: 'WhatsApp Campaign' }, ENQ_SRC_LBL = Object.fromEntries(ENQ_SRC);
 const fDT = ts => new Date(ts).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 Object.assign(SHORT, { p_overview: 'Overview', p_orders: 'Orders', p_staff: 'People', p_expenses: 'Expenses', p_cash: 'Cash', p_accounts: 'Accounts', p_analysis: 'Analysis' });
@@ -5303,7 +5307,7 @@ class Core2 extends Core {
     } finally { delete this._stBusy[o.id]; } }
   openConvert(id) { const eq = (putOf(this.state.data).enquiries || []).find(x => x.id === id) || {}; this.openDialog('pOrder'); this.setState(s => ({ form: { ...s.form, brand: brandOf(eq), services: [], name: eq.name || '', phone: eq.phone || '', enqId: id, enqNote: '', source: eq.source || '', bde: eq.by && eq.by !== 'MGR' ? eq.by : s.form.bde } })); }
   enqVals(v, P, u, pm, kk, prim, mine) {
-    const s = this.state, staffNm = id => String(id || '').startsWith('MGMT:') ? tc(String(id).slice(5) || 'Management') + ' · Management' : (P.staff.find(x => x.id === id) || {}).name || (id === 'MGR' ? 'Mohammed Munavvir' : 'Manager');
+    const s = this.state, staffNm = id => id === 'SYSTEM' ? 'CRM · automatic' : String(id || '').startsWith('MGMT:') ? tc(String(id).slice(5) || 'Management') + ' · Management' : (P.staff.find(x => x.id === id) || {}).name || (id === 'MGR' ? 'Mohammed Munavvir' : 'Manager');
     const mb = modeBrand(s.lzMode), lzT = !mb && s.lzMode !== 'sk', all0 = (P.enquiries || []).filter(e => !e.deleted && (!mine || e.by === u.id) && (lzT || (mb ? e.brand === mb : !isLZ(e))));
     const PDs = this.state.pDate || { k: 'month' }, pdK = PDs.k || 'month', T0 = istToday(), Y0 = dAddG(T0, -1), pdA = PDs.a || T0, pdB0 = PDs.b || T0, pdLo = pdA <= pdB0 ? pdA : pdB0, pdHi = pdA <= pdB0 ? pdB0 : pdA;
     const pdOk = dd => !dd ? false : pdK === 'all' ? true : pdK === 'today' ? dd === T0 : pdK === 'yesterday' ? dd === Y0 : pdK === 'date' ? dd === pdA : pdK === 'range' ? dd >= pdLo && dd <= pdHi : dd.startsWith(pm);
@@ -5311,7 +5315,7 @@ class Core2 extends Core {
     const eDay = e => e.createdAt ? istDay(e.createdAt) : (e.date || ''), inMon = e => pdOk(eDay(e));
     const list0 = all0.filter(e => inMon(e) || (pdK === 'month' && !ENQ_CLOSED.includes(e.status)));
     const fl = s.enqF || 'open', q = (s.enqQ || '').trim().toLowerCase();
-    const grp = e => e.status === 'CONFIRMED' ? 'won' : e.status === 'REJECTED' ? 'lost' : e.status === 'NOTNOW' ? 'later' : 'open';
+    const grp = e => e.status === 'CONFIRMED' ? 'won' : e.status === 'REJECTED' || e.status === 'DNC' ? 'lost' : e.status === 'NOTNOW' ? 'later' : 'open';
     const mon = all0.filter(inMon), OB = new Map(((this.state.data || {}).orders || []).filter(o => o.branch === 'puttur').map(o => [o.id, o]));
     const convAt = e => { if (e.status !== 'CONFIRMED') return null; const o = e.orderId && OB.get(e.orderId); if (o && o.pay === 'REFUNDED') return null; if (o && o.date) return o.date; const l = (e.log || []).filter(x => x.status === 'CONFIRMED').pop(); return istDay((l && l.at) || e.updatedAt || e.createdAt); };
     const pOrd = [...OB.values()].filter(o => o.date && pdOk(o.date) && (!mine || o.bde === u.id) && o.pay !== 'REFUNDED' && !o.summary), linked = new Set(all0.filter(e => e.orderId).map(e => e.orderId));
@@ -5337,16 +5341,19 @@ class Core2 extends Core {
         const srcLine = [...ENQ_SRC.map(([k]) => [ENQ_SRC_SHORT[k], L.filter(e => (e.source || '') === k).length]), ['Not set', L.filter(e => !ENQ_SRC.some(([k]) => k === e.source)).length]].filter(x => x[1] > 0).map(x => x[0] + ' ' + num(x[1])).join(' · ');
         return { id, srcLine, hasSrc: !!srcLine, ordLine: num(O.n) + ' order' + (O.n === 1 ? '' : 's') + ' = ' + num(O.enq.size) + ' from enquiries' + (rep ? ' + ' + num(rep) + ' repeat' : '') + (O.dir ? ' + ' + num(O.dir) + ' direct' : ''), hasOrd: O.n > 0, name: staffNm(id), total: num(L.length), open: num(op), won: num(w), rate: L.length ? Math.round(w / L.length * 100) + '%' : '–', lost: num(L.filter(e => ['lost', 'later'].includes(grp(e))).length), n: L.length, bg: on ? '#e8eef9' : '#fff', bd: on ? '#042d7c' : '#e3e4e8', pick: () => this.setState({ enqBy: on ? '' : id }) }; }).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
       v.hasEnqBy = v.enqBy.length > 0; v.enqByMonth = pdLbl; v.enqByPick = pick ? staffNm(pick) : ''; v.hasEnqByPick = !!pick; v.clearEnqBy = () => this.setState({ enqBy: '' }); }
-    const tabs = [['open', 'Open'], ['all', 'All'], ['won', 'Converted'], ['later', 'Not now'], ['lost', 'Rejected']];
-    v.enqTabs = tabs.map(([k, l]) => { const n = k === 'all' ? list0.length : list0.filter(e => grp(e) === k).length, on = fl === k; return { label: l + ' · ' + n, bg: on ? '#042d7c' : '#fff', fg: on ? '#fff' : '#2c3e50', bd: on ? '#042d7c' : '#e3e4e8', pick: () => this.setState({ enqF: k }) }; });
+    const reOf = e => !!(e.recycle && e.recycle.at), reList = all0.filter(reOf); // reassigned by lead recycling (any month)
+    const tabs = [['open', 'Open'], ['all', 'All'], ['won', 'Converted'], ['later', 'Not now'], ['lost', 'Rejected'], ['re', mine ? 'Reassigned to me' : 'Reassigned leads']];
+    v.enqTabs = tabs.map(([k, l]) => { const n = k === 're' ? reList.length : k === 'all' ? list0.length : list0.filter(e => grp(e) === k).length, on = fl === k; return { label: l + ' · ' + n, bg: on ? '#042d7c' : '#fff', fg: on ? '#fff' : '#2c3e50', bd: on ? '#042d7c' : '#e3e4e8', pick: () => this.setState({ enqF: k }) }; });
     v.enqQ = s.enqQ || ''; v.setEnqQ = e => this.setState({ enqQ: e.target.value });
-    const srcF = s.enqSrc || '', srcOf = e => ENQ_SRC.some(([k]) => k === e.source) ? e.source : 'NONE', base0 = list0.filter(e => (mine || !s.enqBy || (e.by || 'MGR') === s.enqBy) && (fl === 'all' || grp(e) === fl));
+    const srcF = s.enqSrc || '', srcOf = e => ENQ_SRC.some(([k]) => k === e.source) ? e.source : 'NONE', base0 = (fl === 're' ? reList : list0).filter(e => (mine || !s.enqBy || (e.by || 'MGR') === s.enqBy) && (fl === 're' || fl === 'all' || grp(e) === fl));
     v.enqSrcs = [['', 'All sources'], ...ENQ_SRC, ['NONE', 'Not set']].map(([k, l]) => { const n = k ? base0.filter(e => srcOf(e) === k).length : base0.length, on = srcF === k; return { label: l + ' · ' + num(n), n, k, bg: on ? '#042d7c' : '#fff', fg: on ? '#fff' : '#2c3e50', bd: on ? '#042d7c' : '#e3e4e8', pick: () => this.setState({ enqSrc: k }) }; }).filter(x => !x.k || x.k !== 'NONE' || x.n > 0); /* source filter + counts for the chosen dates (3 Dec) */
-    const rows = list0.filter(e => (!srcF || srcOf(e) === srcF) && (mine || !s.enqBy || (e.by || 'MGR') === s.enqBy) && (fl === 'all' || grp(e) === fl) && (!q || phoneHit(e.phone, q) || (!/^[\d\s()+\-.]+$/.test(q) && ((e.name || '') + ' ' + (e.note || '') + ' ' + (ENQ_SRC_LBL[e.source] || '')).toLowerCase().includes(q)))).sort((a, b) => (b.updatedAt || b.createdAt) - (a.updatedAt || a.createdAt));
+    const rows = (fl === 're' ? reList.slice().sort((a, b) => (+b.recycle.at || 0) - (+a.recycle.at || 0)) : list0).filter(e => (!srcF || srcOf(e) === srcF) && (mine || !s.enqBy || (e.by || 'MGR') === s.enqBy) && (fl === 're' || fl === 'all' || grp(e) === fl) && (!q || phoneHit(e.phone, q) || (!/^[\d\s()+\-.]+$/.test(q) && ((e.name || '') + ' ' + (e.note || '') + ' ' + (ENQ_SRC_LBL[e.source] || '')).toLowerCase().includes(q)))).sort((a, b) => (b.updatedAt || b.createdAt) - (a.updatedAt || a.createdAt));
     v.enqRows = rows.map(e => { const [bg, fg] = ENQ_TONE_OF[e.status] || ENQ_TONE.n, open = s.enqOpen === e.id, lg = (e.log || []).slice().reverse(), fu = (e.log || []).filter(x => /^FU/.test(x.status)).length;
       return { id: e.id, name: e.name, phone: e.phone, tel: 'tel:' + e.phone.replace(/[^\d+]/g, ''), wa: 'https://wa.me/' + e.phone.replace(/\D/g, ''), status: ENQ_LBL[e.status] || e.status, sBg: bg, sFg: fg, src: ENQ_SRC_LBL[e.source] || 'Source not set',
         meta: 'Added ' + fDT(e.createdAt) + (mine ? '' : ' · ' + staffNm(e.by)) + (fu ? ' · ' + fu + ' follow-up' + (fu === 1 ? '' : 's') : '') + ' · last update ' + fDT(e.updatedAt || e.createdAt),
-        note: e.note || '', hasNote: !!e.note, isOpen: !ENQ_CLOSED.includes(e.status), isWon: e.status === 'CONFIRMED', showLog: open, toggleTxt: open ? 'Hide history' : 'History · ' + lg.length,
+        note: e.note || '', hasNote: !!e.note, isOpen: !ENQ_CLOSED.includes(e.status),
+        isRe: reOf(e), reTxt: reOf(e) ? 'Reassigned' + (mine ? ' to you' : ' to ' + staffNm(e.by)) + ' on ' + fDT(e.recycle.at) + ' · previously with ' + (e.recycle.fromName || staffNm(e.recycle.from)) + (e.recycle.original && e.recycle.original !== e.recycle.from ? ' (first with ' + (e.recycle.originalName || staffNm(e.recycle.original)) + ')' : '') + ' · their status: ' + (ENQ_LBL[e.recycle.reason] || e.recycle.reason || '–') + (e.recycle.note ? ' · “' + e.recycle.note + '”' : '') + ' · first enquiry ' + fDT(e.createdAt) : '',
+        reHint: mine ? 'Another consultant handled this customer before. Read the history below before you contact them.' : 'Moved automatically by lead recycling.', isWon: e.status === 'CONFIRMED', showLog: open, toggleTxt: open ? 'Hide history' : 'History · ' + lg.length,
         log: lg.map(x => ({ when: fDT(x.at), status: ENQ_LBL[x.status] || x.status, note: x.note || '', hasNote: !!x.note, who: staffNm(x.by) })),
         toggle: () => this.setState({ enqOpen: open ? null : e.id }), update: () => this.openDialog('pEnqUp', e.id), canEdit: u.role === 'management' || u.role === 'manager' || (u.role === 'cse' && (e.by || '') === u.id), edit: () => this.openDialog('pEnqEdit', e.id), convert: () => this.openConvert(e.id), canInv: u.role === 'cse', invTxt: e.invId ? 'View invoice' : 'Convert to Invoice', toInv: () => this.enqToInvoice(e.id) }; });
     v.enqEmpty = !rows.length; v.enqEmptyTxt = all0.length ? 'Nothing in this list.' : 'No enquiries yet. Use Add enquiry when a customer messages or calls.';
@@ -5397,6 +5404,7 @@ class Core2 extends Core {
       { key: 'by', label: 'Assigned consultant', isChips: true, options: [...cons.map(st => [st.id, st.name]), ['MGR', 'Manager']].map(([k, l]) => ({ label: l, cls: f.by === k ? 'btn-primary' : 'btn-secondary', pick: () => set('by', k) })) },
       inp('svc', 'Service needed', 'text', { placeholder: 'e.g. ATS CV + LinkedIn' }),
       { key: 'status', label: 'Enquiry status', isChips: true, options: ENQ_ST.filter(x => x[0] !== 'CONFIRMED' || f.orig.status === 'CONFIRMED').map(([k, l]) => ({ label: l, cls: f.status === k ? 'btn-primary' : 'btn-secondary', pick: () => set('status', k) })) },
+      ...(f.status === 'CALLBACK' ? [inp('callbackAt', 'Call back on', 'date')] : []),
       inp('note', 'Note', 'text', { placeholder: 'What they asked about' }),
       { key: 'stamp', label: 'Change log', isInfo: true, info: 'Saved to the enquiry history with your name and the time.' }],
       hasDel: true, delLabel: 'Delete enquiry', del: () => this.ask('Delete the enquiry from ' + (f.orig && f.orig.name || 'this customer') + '? It disappears from every enquiry list. Its follow-up history is kept and it can be restored.', () => this.enqSoftDelete(f.id), 'Delete enquiry', true) }; }
@@ -5404,7 +5412,10 @@ class Core2 extends Core {
       { key: 'who', label: 'Customer', isInfo: true, info: (f.name || '') + ' · ' + (f.phone || '') },
       ...(f.needSrc ? [{ key: 'source', label: 'Where did they come from?', isChips: true, options: ENQ_SRC.map(([k, l]) => ({ label: l, cls: f.source === k ? 'btn-primary' : 'btn-secondary', pick: () => set('source', k) })) }] : []),
       { key: 'status', label: 'What happened?', isChips: true, options: ENQ_ST.filter(x => x[0] !== 'NEW').map(([k, l]) => ({ label: l, cls: f.status === k ? 'btn-primary' : 'btn-secondary', pick: () => set('status', k) })) },
-      inp('note', 'Note (optional)', 'text', { placeholder: 'e.g. Wants ATS CV, will pay tomorrow' }), { key: 'stamp', label: 'Logged at', isInfo: true, info: new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · set automatically' }] };
+      ...(f.status === 'CALLBACK' ? [inp('callbackAt', 'Call back on', 'date', { hasHint: true, hint: 'The lead stays with you until then. If it is still not converted 3 days after this date, the CRM gives it to another consultant.' })] : []),
+      ...(f.status === 'DNC' ? [{ key: 'dncI', label: 'Do not contact', isInfo: true, info: 'No more follow-ups. The lead is never passed to another consultant.' }] : []),
+      ...(LR_TRIG.includes(f.status) && f.status !== 'CALLBACK' ? [{ key: 'lrI', label: 'Lead recycling', isInfo: true, info: 'If this customer is not converted within 3 days, the CRM gives the lead to another consultant (only once). Write what happened in the note so they can read it first.' }] : []),
+      inp('note', LR_TRIG.includes(f.status) ? 'Reason / what the customer said' : 'Note (optional)', 'text', { placeholder: 'e.g. Wants ATS CV, will pay tomorrow' }), { key: 'stamp', label: 'Logged at', isInfo: true, info: new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · set automatically' }] };
     if (t === 'pOrder') { const P = putOf(this.state.data);
       const LZf = !!BRANDS[f.brand], BRf = BRANDS[f.brand] || {};
       return { ...base, title: (f.enqId ? 'Order confirmed · ' + (f.name || 'order details') : 'New order · Puttur office') + (LZf ? ' · ' + BRf.name : ''), cta: f.enqId ? 'Confirm order' : 'Add order', fields: [
@@ -5480,7 +5491,8 @@ class Core2 extends Core {
       if (!String(f.name || '').trim() || !String(f.phone || '').trim()) return this.setState({ err: 'Enter the customer name and number.' });
       const o = f.orig || {}, L = { name: 'Name', phone: 'Phone', source: 'Lead source', by: 'Consultant', svc: 'Service', status: 'Status', note: 'Note' }, P0 = putOf(this.state.data), nm = k => k === 'MGR' ? 'Manager' : ((P0.staff || []).find(x => x.id === k) || {}).name || k;
       const fmt = (k, x) => k === 'source' ? (ENQ_SRC_LBL[x] || x || '–') : k === 'status' ? (ENQ_LBL[x] || x) : k === 'by' ? nm(x) : (x || '–');
-      const nv = { name: f.name.trim(), phone: f.phone.trim(), source: f.source, by: f.by, svc: String(f.svc || '').trim(), status: f.status, note: String(f.note || '').trim() };
+      if (f.status === 'CALLBACK' && f.orig.status !== 'CALLBACK' && !/^\d{4}-\d{2}-\d{2}$/.test(f.callbackAt || '')) return this.setState({ err: 'Pick the date the customer asked you to call back.' });
+      const nv = { name: f.name.trim(), phone: f.phone.trim(), source: f.source, by: f.by, svc: String(f.svc || '').trim(), status: f.status, note: String(f.note || '').trim(), ...(f.status === 'CALLBACK' && f.callbackAt ? { callbackAt: f.callbackAt } : {}), ...(f.status === 'DNC' ? { dnc: true } : {}) };
       const ch = Object.keys(L).filter(k => String(nv[k] || '') !== String(o[k] || '')); if (!ch.length) { this.setState({ dialog: null }); return this.toast('No changes'); }
       const now = Date.now(), who = u0.role === 'manager' ? 'MGR' : u0.role === 'cse' ? u0.id : 'MGMT:' + (u0.id || ''), txt = 'Edited by ' + (u0.role === 'manager' ? 'Manager' : u0.role === 'cse' ? (((P0.staff || []).find(x => x.id === u0.id) || {}).name || 'Consultant') : (u0.id || 'Management')) + ': ' + ch.map(k => L[k] + ' ' + fmt(k, o[k]) + ' → ' + fmt(k, nv[k])).join(' · ');
       this.setData(dd => { const P = putOf(dd); return { ...dd, puttur: { ...P, enquiries: (P.enquiries || []).map(x => x.id !== f.id ? x : { ...x, ...nv, updatedAt: now, editedAt: now, editedBy: who, log: [...(x.log || []), { at: now, status: nv.status, note: txt, by: who, edit: true }] }) } }; });
@@ -5490,8 +5502,9 @@ class Core2 extends Core {
       if (!f.status) return this.setState({ err: 'Pick what happened.' });
       const now = Date.now(), by = this.state.user.role === 'cse' ? this.state.user.id : 'MGR';
       if (f.needSrc && !f.source) return this.setState({ err: 'Pick where the enquiry came from: ad, referral or direct message.' });
+      if (f.status === 'CALLBACK' && !/^\d{4}-\d{2}-\d{2}$/.test(f.callbackAt || '')) return this.setState({ err: 'Pick the date the customer asked you to call back.' });
       if (f.status === 'CONFIRMED') { const nt = f.note.trim(), sc = f.source; this.openConvert(f.id); return this.setState(s => ({ form: { ...s.form, enqNote: nt, source: s.form.source || sc } })); }
-      this.setData(dd => { const P = putOf(dd); return { ...dd, puttur: { ...P, enquiries: (P.enquiries || []).map(e => e.id === f.id ? { ...e, source: e.source || f.source || undefined, status: f.status, updatedAt: now, log: [...(e.log || []), { at: now, status: f.status, note: f.note.trim(), by }] } : e) } }; });
+      this.setData(dd => { const P = putOf(dd); return { ...dd, puttur: { ...P, enquiries: (P.enquiries || []).map(e => e.id === f.id ? { ...e, source: e.source || f.source || undefined, status: f.status, ...(f.status === 'CALLBACK' ? { callbackAt: f.callbackAt } : {}), ...(f.status === 'DNC' ? { dnc: true } : {}), updatedAt: now, log: [...(e.log || []), { at: now, status: f.status, note: (f.status === 'CALLBACK' ? 'Call back on ' + fD(f.callbackAt) + (f.note.trim() ? ' · ' : '') : '') + f.note.trim(), by }] } : e) } }; });
       this.setState({ dialog: null }); return this.toast('Update logged · ' + ENQ_LBL[f.status]);
     }
     if (t === 'pOrder') {
@@ -7385,7 +7398,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1798005804059';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1798013009645';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
@@ -7500,6 +7513,12 @@ class AppCore extends PayFromMix {
           confirm: () => { setSt(it, 'confirmed'); this.toast('Confirmed ' + inr(it.amount) + ' in ' + VIA_L[it.via]); }, reject: () => { setSt(it, 'rejected'); this.toast('Marked as not received'); } })) } });
     return v; }
   isHeadOpsWa() { return isHeadOps(this.state.user); }
+  recycleVals(v) { this.clearFlags(v);
+    if (typeof window !== 'undefined') { // the Lead recycling page (recycle/index.html) asks HQ for consultant names and opens an enquiry here
+      window.__skzRecStaff = () => (putOf(this.state.data || {}).staff || []).filter(st => st && st.role === 'bde' && !st.demo && !st.left && !st.removed).map(st => ({ id: st.id, name: st.name }));
+      window.__skzOpenEnq = q => this.setState({ view: 'p_enq', enqF: 're', enqQ: String(q || ''), enqBy: '', ...((this.state.user || {}).role === 'management' ? { branch: 'puttur' } : {}) }); }
+    return Object.assign(v, { isWa: true, title: 'Lead recycling · Puttur', showMonth: false, hasKpis: false, hasPrimary: false, showTopPrimary: false,
+      waFrame: React.createElement('iframe', { key: 'recycleframe', src: '/recycle/index.html?v=1', title: 'Lead recycling', style: { width: '100%', height: v.narrow ? 'calc(100vh - 150px)' : 'calc(100vh - 205px)', minHeight: 560, border: 0, background: 'transparent', display: 'block' } }) }); }
   waVals(v) { this.clearFlags(v);
     if (typeof window !== 'undefined') { const u0 = this.state.user || {}; // the WhatsApp page asks which branch to show, and tells HQ when its own switch changes
       // Convert a WhatsApp chat into an order: the order form opens with the customer's name and number filled in
@@ -9279,6 +9298,12 @@ class Component extends V3K {
   renderVals0() { const v = super.renderVals(); const s = this.state, u = s.user; if (!v) return v; v.rjShow = false;
     if (u && u.role === 'ops' && !this.isHeadOpsWa()) { ['navItems', 'navPrimary', 'navMore'].forEach(k => { if (Array.isArray(v[k])) v[k] = v[k].filter(n => n.label !== 'WhatsApp'); }); if (s.view === 'wa') setTimeout(() => this.setState({ view: 'overview' }), 0); }
     else if (v.showApp && u && s.view === 'wa') this.waVals(v);
+    if (v.showApp && u && s.view === 'p_recycle') { if (['manager', 'management'].includes(u.role)) this.recycleVals(v); else setTimeout(() => this.setState({ view: 'p_enq' }), 0); }
+    if (v.showApp && u && ['manager', 'management'].includes(u.role) && Array.isArray(v.navItems) && !v.navItems.some(n => n.label === 'Lead recycling') && !v.lzTheme) { // 23 Dec: Puttur lead recycling (manager + management)
+      const on = s.view === 'p_recycle', base = v.navItems.find(n => n.cur !== 'page') || v.navItems[0] || {}, cur = v.navItems.find(n => n.cur === 'page') || base;
+      const it = { ...base, label: 'Lead recycling', short: 'Recycling', icon: IC.recycle, cur: on ? 'page' : null, bg: on ? cur.bg : base.bg, fg: on ? cur.fg : base.fg, tabBg: on ? cur.tabBg : base.tabBg, tabFg: on ? cur.tabFg : base.tabFg, hasBadge: false, badge: 0, hasSub: false, subs: [], go: e => { if (e && e.preventDefault) e.preventDefault(); this.go('p_recycle'); } };
+      const at = v.navItems.findIndex(n => n.label === 'Enquiries'); v.navItems = at >= 0 ? [...v.navItems.slice(0, at + 1), it, ...v.navItems.slice(at + 1)] : [...v.navItems, it];
+      if (Array.isArray(v.navMore)) v.navMore = [...v.navMore, it]; else if (Array.isArray(v.navPrimary)) v.navPrimary = [...v.navPrimary, it]; }
     if (v.showApp && u && ['sales', 'expert', 'cse', 'manager', 'management'].concat(this.isHeadOpsWa() ? ['ops'] : []).includes(u.role) && Array.isArray(v.navItems) && !v.navItems.some(n => n.label === 'WhatsApp')) { // grouped / role-built menus (management, consultants) get WhatsApp too
       const on = s.view === 'wa', base = v.navItems.find(n => n.cur !== 'page') || v.navItems[0] || {}, cur = v.navItems.find(n => n.cur === 'page') || base;
       const it = { ...base, label: 'WhatsApp', short: 'WhatsApp', icon: IC.wa, cur: on ? 'page' : null, bg: on ? cur.bg : base.bg, fg: on ? cur.fg : base.fg, tabBg: on ? cur.tabBg : base.tabBg, tabFg: on ? cur.tabFg : base.tabFg, hasBadge: false, badge: 0, hasSub: false, subs: [], go: e => { if (e && e.preventDefault) e.preventDefault(); this.go('wa'); } };
