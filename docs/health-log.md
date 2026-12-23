@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 23 Dec 2026, 12:25 IST · automatic check (window 09:20–12:22 IST)
+Healthy (~92k requests): no 5xx, only 7 × 404 `rpc/set_portal_done` (SQL 59 not applied), no database errors, edge functions and logins clean, health advisor empty, data checks clean (status/`tst`, closeAt, open-order expert links, no open `HASEENA` orders, `order_experts` → active profiles, `person_key` — the only differences are 2 punches the Puttur manager filed for consultants, as expected), 2 transfers await verification (none older than 7 days), 15 new orders; live version.txt = repo (b1798005804059). Owner items unchanged from the 22 Dec 15:25 entry.
+
 ## 23 Dec 2026, 09:25 IST · automatic check (window 06:20–09:22 IST)
 Healthy (~2.9k requests, early morning): no 5xx, only 1 × 404 `rpc/set_portal_done` (SQL 59 not applied), no database errors, edge functions and logins clean, health advisor empty, data checks clean (status/`tst`, closeAt, open-order expert links, no open `HASEENA` orders, `order_experts` → profiles, `person_key`), 2 transfers await verification (none older than 7 days), no new orders; live version.txt = repo (b1797883550883). Owner items unchanged from the 22 Dec 15:25 entry.
 
