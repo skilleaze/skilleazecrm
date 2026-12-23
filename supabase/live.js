@@ -63,7 +63,7 @@
   const MAP = {
     orders: r => ({ ...r.extra, id: r.id, date: r.date, price: +r.price, paid: +r.paid, pay: r.pay_status, status: r.status }),
     ads: r => r.extra,
-    transfers: r => ({ ...(r.extra || {}), id: r.id, amount: +r.amount || (r.extra || {}).amount || 0, status: r.status || (r.extra || {}).status || 'verified', verifiedAt: r.verified_at || (r.extra || {}).verifiedAt }),
+    transfers: r => ({ ...(r.extra || {}), id: r.id, amount: +r.amount || (r.extra || {}).amount || 0, status: r.status || (r.extra || {}).status || 'verified', verifiedAt: (r.extra || {}).verifiedAt || (r.verified_at ? Date.parse(r.verified_at) : undefined) }),
     expenses: r => r.extra,
     issues: r => ({ ...r.extra, status: r.status }),
     hr: r => ({ ...r.extra, id: r.id }),

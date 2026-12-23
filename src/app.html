@@ -4109,7 +4109,7 @@ const TINTS = { PENDING: ['#f5f6f8', '#e3e4e8', '#2c3e50'], URGENT: ['#fdeeec', 
 const AED_RATE = 26;
 const firstAmt = o => (o.balanceVia || (Array.isArray(o.bals) && o.bals.length)) ? (o.firstPaid ?? o.paid) : o.paid;
 /* Payments on an order (3 Dec): first payment, the old single balance (balanceVia…), and balance instalments (o.bals = [{ id, amt, via, at, ref, proof, proofStatus… }]). */
-const PAY_CUT = '2026-11-02', istDayMs = ms => new Date(+ms + 19800000).toISOString().slice(0, 10);
+const PAY_CUT = '2026-11-02', msOf = v => { if (v == null || v === '') return NaN; const n = +v; return isFinite(n) ? n : Date.parse(String(v).replace(' ', 'T')); }, istDayMs = ms => { const t = msOf(ms); return isFinite(t) ? new Date(t + 19800000).toISOString().slice(0, 10) : ''; };
 const payEvents = o => { if (!o || o.pay === 'REFUNDED') return []; const fa = +firstAmt(o) || 0, ev = [{ part: 'first', amt: fa, via: o.via || 'personal', day: o.date, at: o.payAt || o.createdAt || null, st: o.proofStatus || null, ref: o.payRef || '' }];
   if (o.balanceVia) ev.push({ part: 'balance', amt: Math.max(0, (+o.price || 0) - fa), via: o.balanceVia, day: o.balanceAt ? istDayMs(o.balanceAt) : o.date, at: o.balanceAt || null, st: o.balanceProofStatus || null, ref: o.balanceRef || '' });
   (Array.isArray(o.bals) ? o.bals : []).forEach(b => ev.push({ part: 'b:' + b.id, amt: +b.amt || 0, via: b.via || 'personal', day: b.at ? istDayMs(b.at) : o.date, at: b.at || null, st: b.proofStatus || null, ref: b.ref || '', bal: b }));
@@ -7447,7 +7447,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1798020921980';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1798026416929';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
@@ -8557,7 +8557,7 @@ class V3J extends V3H {
   fsModel(c, F, T) { const d = this.state.data, A = AGM[c], deal = A.deal, TD = istToday();
     const CUT = '2026-11-01', inR = x => !!x && x >= F && x <= T, r2 = n => Math.round((+n || 0) * 100) / 100;
     const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], dl = x => x ? +String(x).slice(8, 10) + ' ' + MN[+String(x).slice(5, 7) - 1] + ' ' + String(x).slice(0, 4) : '';
-    const dtl = (ms, day) => { if (!ms) return dl(day); const z = new Date(+ms + 19800000).toISOString(); return dl(z.slice(0, 10)) + ', ' + z.slice(11, 16); };
+    const dtl = (ms, day) => { const t = msOf(ms); if (!ms || !isFinite(t)) return dl(day); const z = new Date(t + 19800000).toISOString(); return dl(z.slice(0, 10)) + ', ' + z.slice(11, 16); };
     const os = d.orders.filter(o => o.agent === c), ad = d.ads.filter(x => x.agent === c), tr = d.transfers.filter(t => t.agent === c);
     const CHN = { ...VIA_L, personal: 'Your own account' }, chKind = v => v === 'personal' ? 'Your own account' : /gateway|gwuae|paypal/.test(v) ? 'Payment gateway' : 'Company account';
     const PST = (via, st) => via === 'personal' ? 'No check needed' : st === 'rejected' ? 'Rejected · not counted' : st === 'pending' ? 'Awaiting check' : st === 'changes' ? 'Needs changes' : 'Verified';
