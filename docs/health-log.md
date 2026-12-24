@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 24 Dec 2026, 15:25 IST · automatic check (window 12:20–15:23 IST)
+Healthy (~34k requests): no 4xx/5xx at all, no database errors, edge functions (admin-users 14 × 200, whatsapp 1) and logins clean, health advisor empty; data checks clean (status/`tst`, closeAt, open-order expert links, no open `HASEENA` orders, `order_experts` → active profiles, `person_key` on 8 new HR records); 2 transfers await verification (none older than 7 days); 11 new orders; live version.txt = repo (b1798026416929). Owner items unchanged from the 23 Dec 18:25 entry.
+
 ## 24 Dec 2026, 12:25 IST · automatic check (window 09:20–12:22 IST)
 Healthy (~31k requests): no 5xx, only 4 × 404 `rpc/set_portal_done` (SQL 59 not applied); no database errors; edge functions (admin-users, whatsapp) 200; logins clean; health advisor empty; data checks clean (status/`tst`, closeAt, open-order expert links, no open `HASEENA` orders, `order_experts` → active profiles, `person_key` on 12 new HR records); 1 transfer awaits verification (none older than 7 days); 10 new orders; live version.txt = repo (b1798026416929). Owner items unchanged from the 23 Dec 18:25 entry.
 
