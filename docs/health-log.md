@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 25 Dec 2026, 06:25 IST · automatic check (window 03:20–06:22 IST)
+Healthy (~410 requests, night): no 4xx/5xx, no database errors, no edge function calls, logins clean, health advisor empty; data checks clean (status/`tst`, closeAt, open-order expert links, `order_experts` → active profiles, no new HR records); 3 transfers await verification (none older than 7 days); no new orders; live version.txt = repo (b1798026416929). Owner items unchanged from the 23 Dec 18:25 entry.
+
 ## 25 Dec 2026, 03:25 IST · automatic check (window 00:20–03:22 IST)
 Healthy (night): no 5xx, only 1 sign-in 400 (wrong password); no database errors; edge functions (admin-users) 200; health advisor empty; data checks clean (status/`tst`, closeAt, open-order expert links, `order_experts` → active profiles, `person_key` on 3 new HR records); 2 transfers await verification (none older than 7 days); 2 new orders; live version.txt = repo (b1798026416929). Owner items unchanged from the 23 Dec 18:25 entry.
 
