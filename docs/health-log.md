@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 26 Dec 2026, 21:25 IST · automatic check (window 18:22–21:22 IST)
+Healthy (~7.3k requests): no 5xx, only 5 × 404 `rpc/set_portal_done` (SQL 59 not applied); no database errors (1 from this check's own column-name typo); edge functions and logins clean; health advisor empty; data checks clean (status/`tst`, closeAt, open-order expert links, open `order_experts` → active profiles, `person_key` on 1 new HR record); no transfers pending; 4 new orders; live version.txt = repo (b1798026416929). Owner items unchanged from the 23 Dec 18:25 entry.
+
 ## 26 Dec 2026, 18:25 IST · automatic check (window 15:22–18:22 IST)
 Healthy (~10.9k requests): no 5xx, only 5 × 404 `rpc/set_portal_done` (SQL 59 not applied); no database errors; edge functions 8 calls no errors; logins clean except one auth 500 on a token refresh at 16:53 IST ("dial … operation was canceled" after 10.9 s, from a localhost page, single, no database restart); health advisor empty, security advisors only the standing warning types; data checks clean (status/`tst`, closeAt, open-order expert links, open `order_experts` → active profiles, `person_key` on 3 new HR records); no transfers pending; 7 new orders; live version.txt = repo (b1798026416929). Owner items unchanged from the 23 Dec 18:25 entry.
 
