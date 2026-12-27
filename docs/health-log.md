@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 27 Dec 2026, 09:25 IST · automatic check (window 06:22–09:22 IST)
+Healthy (~1.3k requests, early morning): no 4xx/5xx, no database errors, no edge function calls, logins clean (token refreshes only), health advisor empty; data checks clean (status/`tst`, closeAt (29 without one are pre-CRM summary lines), open-order expert links, open `order_experts` → active profiles, `person_key` on 2 new HR records); no transfers pending; no new orders; live version.txt = repo (b1798026416929). Owner items unchanged from the 23 Dec 18:25 entry.
+
 ## 27 Dec 2026, 06:25 IST · automatic check (window 03:22–06:22 IST)
 Healthy (~290 requests, night): no 4xx/5xx, no database errors, edge functions (admin-users) 200, logins clean (token refreshes only), health advisor empty; data checks clean (status/`tst`, closeAt, open-order expert links, open `order_experts` → active profiles, no new HR records); no transfers pending; no new orders; live version.txt = repo (b1798026416929). Owner items unchanged from the 23 Dec 18:25 entry.
 
