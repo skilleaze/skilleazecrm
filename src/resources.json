@@ -88,5 +88,10 @@
     "file": "src/fonts/lato-900-latin.woff2",
     "mime": "font/woff2",
     "compressed": false
+  },
+  "5a1f3c7e-9b2d-4e8a-b6c1-a9e0d7f4c2b8": {
+    "file": "src/app-native.js",
+    "mime": "application/javascript",
+    "compressed": true
   }
 }

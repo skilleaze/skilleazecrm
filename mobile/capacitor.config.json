@@ -1,0 +1,17 @@
+{
+  "appId": "com.skilleaze.hq",
+  "appName": "Skilleaze HQ",
+  "webDir": "www",
+  "server": {
+    "url": "https://admin.skilleaze.com/?app=1",
+    "cleartext": false,
+    "errorPath": "offline.html",
+    "allowNavigation": ["admin.skilleaze.com"]
+  },
+  "android": { "allowMixedContent": false, "backgroundColor": "#ffffff" },
+  "ios": { "contentInset": "automatic", "backgroundColor": "#ffffff", "limitsNavigationsToAppBoundDomains": false },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 1200, "backgroundColor": "#ffffff", "showSpinner": false, "androidScaleType": "CENTER_INSIDE" },
+    "PushNotifications": { "presentationOptions": ["badge", "sound", "alert"] }
+  }
+}

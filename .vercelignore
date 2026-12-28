@@ -7,3 +7,4 @@
 /supabase/*.sql
 /supabase/*.md
 /supabase/functions
+/mobile

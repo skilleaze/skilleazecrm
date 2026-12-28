@@ -36,6 +36,7 @@
 <script src="24b39e75-5dcf-444d-856d-5f71a05b8b43"></script>
 <script src="5fa03d0b-bbbc-4df4-bc29-38092081c5d5"></script>
 <script src="1403e8b1-ffc9-49cc-a7fd-350c9e12426f"></script>
+<script src="5a1f3c7e-9b2d-4e8a-b6c1-a9e0d7f4c2b8"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <style>/* cyrillic-ext */
 @font-face {
@@ -7396,7 +7397,7 @@ class PayFromMix extends InvMix {
     const inp = (key, label) => ({ key, label, isInput: true, inputType: 'number', value: f[key] ?? '', onChange: e => this.setForm(key, e.target.value), placeholder: '0', cap: 'none', corr: 'off', spell: false, ac: 'off' });
     const sum = ['pa1', 'pa2', 'pa3'].reduce((a, k, i) => a + (f['pf' + (i + 1)] ? (+f[k] || 0) : 0), 0);
     return { title: 'Pay salary · ' + tc(f.e) + ' · ' + f.monthLabel, cta: 'Mark paid', hasError: !!err, error: err, fields: [
-      { key: 'info', label: 'Salary to pay', isInfo: true, info: inr(f.sal) + ' · choose which sales agent’s collected money pays it. It is recorded in that agent’s cash flow as a Salary transfer, so their balance goes down once.' },
+      { key: 'info', label: 'Salary to pay', isInfo: true, info: inr(f.sal) + ' · choose which sales agent paid it. This is for the record only: it shows here in Payroll and does not change the agent’s cash flow or balance. The agent records the payment as a Transfer, and only the verified transfer counts.' },
       { key: 'pdate', label: 'Payment date', isInput: true, inputType: 'date', value: f.pdate || '', onChange: e => this.setForm('pdate', e.target.value), placeholder: '', cap: 'none', corr: 'off', spell: false, ac: 'off' },
       sel('pf1', 'Paid from (sales agent)'), inp('pa1', 'Amount from this agent (₹)'),
       sel('pf2', 'Second agent (optional)'), inp('pa2', 'Amount (₹)'),
@@ -7408,12 +7409,10 @@ class PayFromMix extends InvMix {
     const agents = src.map(x => x.agent); if (new Set(agents).size !== agents.length) return this.setState({ err: 'Each agent can only be picked once.' });
     const sum = src.reduce((a, x) => a + x.amount, 0); if (Math.abs(sum - f.sal) > 1) return this.setState({ err: 'The amounts add up to ' + inr(sum) + ' but the salary is ' + inr(f.sal) + '.' });
     const today = /^\d{4}-\d{2}-\d{2}$/.test(f.pdate || '') ? f.pdate : iso(new Date()), slug = String(f.e).replace(/[^A-Za-z0-9]/g, '').slice(0, 20), now = Date.now();
-    const paidFrom = src.map(x => ({ ...x, tid: 'SAL-' + f.pm + '-' + slug + '-' + x.agent }));
+    /* 26 Dec (owner): Payroll is information only. "Paid from" never creates a transfer or touches an agent's cash flow; only the agent's own verified Transfer records count (SQL 72 removed the old SAL- transfers and blocks new ones). */
+    const paidFrom = src.map(x => ({ agent: x.agent, amount: x.amount }));
     this.setData(dd => { const pr = { ...(dd.payroll || {}) }, mm = { ...(pr[f.pm] || {}) }; mm[f.e] = { ...(mm[f.e] || {}), paidAt: now, paidOn: today, by: u.id, paidFrom }; pr[f.pm] = mm;
-      const ids = new Set(paidFrom.map(x => x.tid)), tr = (dd.transfers || []).filter(x => !ids.has(x.id));
-      paidFrom.forEach(x => tr.push({ id: x.tid, agent: x.agent, date: today, amount: x.amount, to: 'Salary', note: 'Salary · ' + tc(f.e) + ' · ' + f.monthLabel, status: 'verified', payroll: { pm: f.pm, e: f.e } }));
-      const ta = { ...(dd.transferAcct || {}) }; paidFrom.forEach(x => { ta[x.tid] = 'Salary'; });
-      return { ...dd, payroll: pr, transfers: tr, transferAcct: ta }; });
+      return { ...dd, payroll: pr, transfers: (dd.transfers || []).filter(x => !/^SAL-/.test(String(x.id))) }; });
     this.setState({ dialog: null, err: '' }); this.toast('Paid ' + tc(f.e) + ' · ' + inr(sum) + ' from ' + src.map(x => agentLabel(x.agent)).join(' + ')); }
 }
 class AppCore extends PayFromMix {
@@ -7447,7 +7446,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1798026416929';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1798468121425';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Skilleaze HQ</string>
+    <string name="title_activity_main">Skilleaze HQ</string>
+    <string name="package_name">com.skilleaze.hq</string>
+    <string name="custom_url_scheme">com.skilleaze.hq</string>
+</resources>
