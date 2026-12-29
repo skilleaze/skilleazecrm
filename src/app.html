@@ -4187,10 +4187,11 @@ const ENQ_TONE_OF = Object.fromEntries(ENQ_ST.map(x => [x[0], ENQ_TONE[x[2]]])),
 const LR_TRIG = ['NOTNOW', 'REJECTED', 'NOWA', 'NOCALL', 'PRICE', 'CALLBACK'];
 const ENQ_SRC = [['AD', 'From an ad'], ['REF', 'Referral'], ['DM', 'Direct message'], ['WA', 'WhatsApp Campaign']], /* WA added 3 Dec (Puttur) */ ENQ_SRC_SHORT = { AD: 'Ads', REF: 'Referral', DM: 'Direct message', WA: 'WhatsApp Campaign' }, ENQ_SRC_LBL = Object.fromEntries(ENQ_SRC);
 const fDT = ts => new Date(ts).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+IC.p_expenses = IC.p_expenses || IC.expenses;
 Object.assign(SHORT, { p_overview: 'Overview', p_orders: 'Orders', p_staff: 'People', p_expenses: 'Expenses', p_cash: 'Cash', p_accounts: 'Accounts', p_analysis: 'Analysis' });
 NAV.sales = NAV.sales.filter(([id]) => id !== 'ads');
 NAV.management = [['overview','Overview'],['confirm','Payment checks'],['agents','Agents'],['orders','Orders'],['mapping','Assign experts'],['experts','Expert leaderboard'],['payroll','Payroll'],['ads','Daily ads'],['adrecon','Ad spend reconciliation'],['cash','Cash flow'],['accounts','Accounts'],['salarycheck','Salary check'],['analysis','Business analysis'],['cfreview','Agent cash flow'],['expenses','Expenses'],['team','Team & logins']];
-NAV.ops = [['overview','Overview'],['confirm','Payment checks'],['orders','Orders & experts'],['mapping','Assign experts'],['experts','Leaderboard'],['cvteam','CV team'],['payroll','Payroll'],['transfers','Transfers'],['agentcash','Agents cash flow'],['agentpl','Agents daily P&L'],['expenses','Expenses'],['ads','Daily ads'],['adrecon','Ad spend reconciliation'],['team','Team & logins']];
+NAV.ops = [['overview','Overview'],['confirm','Payment checks'],['orders','Orders & experts'],['mapping','Assign experts'],['experts','Leaderboard'],['cvteam','CV team'],['payroll','Payroll'],['transfers','Transfers'],['agentcash','Agents cash flow'],['agentpl','Agents daily P&L'],['expenses','Expenses'],['p_expenses','Puttur expenses'],['ads','Daily ads'],['adrecon','Ad spend reconciliation'],['team','Team & logins']];
 const ROLE_NAMES = { sales: 'Sales agent', expert: 'Expert', ops: 'Head of operations', management: 'Management', manager: 'Manager · Puttur' };
 const ROLE_TONE = { sales: 'blue', expert: 'green', ops: 'amber', management: 'gray', manager: 'amber', bde: 'blue', cse: 'blue' };
 function applyUsers(d) {
@@ -4579,11 +4580,12 @@ class Core extends Base {
     v.userSub = u.role === 'sales' ? agentLabel(u.id) : u.role === 'expert' ? 'Expert' : 'Partner';
     const pendCount = u.role === 'expert' ? s.data.orders.filter(o => isMine(o, u.id) && isStart(o) && (s.expOld || String(o.date || '') >= '2026-11-01')).length : 0;
     const me = Object.values(ACCOUNTS).find(a => a.role === u.role && a.id === u.id) || {};
-    const blocked = me.noPnl ? NAV.management.map(([id]) => id).filter(id => id !== 'confirm') : me.ordersOnly ? ['ads', 'adrecon', 'transfers', 'agentcash', 'payroll', 'expenses'] : me.noAds ? ['ads', 'adrecon'] : [];
+    const blocked = me.noPnl ? NAV.management.map(([id]) => id).filter(id => id !== 'confirm') : me.ordersOnly ? ['ads', 'adrecon', 'transfers', 'agentcash', 'payroll', 'expenses', 'p_expenses'] : me.noAds ? ['ads', 'adrecon'] : [];
     if (blocked.includes(s.view)) { this.state = { ...this.state, view: (NAV[u.role].find(([id]) => !blocked.includes(id)) || NAV[u.role][0])[0] }; }
     this._expertsOnly = !!me.ordersOnly;
     const chkCount = u.role === 'management' || u.role === 'ops' ? payChecks(s.data, 'pending').length + payChecks(s.data, 'changes').length : 0;
-    v.navItems = NAV[u.role].map(([id], i) => [id, i]).filter(([id]) => !blocked.includes(id)).map(([id, i]) => { const n = { ...v.navItems[i] }, on = s.view === id; if (me.ordersOnly && id === 'team') n.label = 'Expert accounts'; return { ...n, icon: IC[id], short: SHORT[id], bg: on ? TINT : 'transparent', fg: on ? B : INK, tabBg: on ? TINT : 'transparent', tabFg: on ? B : MUTED, hasBadge: (id === 'queue' && pendCount > 0) || (id === 'confirm' && chkCount > 0), badge: id === 'confirm' ? chkCount : pendCount, go: () => this.go(id) }; });
+    const pxWait = u.role === 'ops' && !me.ordersOnly ? ((putOf(s.data).expenses) || []).filter(e => pxSt(e) === 'pending').length : 0;
+    v.navItems = NAV[u.role].map(([id], i) => [id, i]).filter(([id]) => !blocked.includes(id)).map(([id, i]) => { const n = { ...v.navItems[i] }, on = s.view === id; if (me.ordersOnly && id === 'team') n.label = 'Expert accounts'; return { ...n, icon: IC[id], short: SHORT[id], bg: on ? TINT : 'transparent', fg: on ? B : INK, tabBg: on ? TINT : 'transparent', tabFg: on ? B : MUTED, hasBadge: (id === 'queue' && pendCount > 0) || (id === 'confirm' && chkCount > 0) || (id === 'p_expenses' && pxWait > 0), badge: id === 'confirm' ? chkCount : id === 'p_expenses' ? pxWait : pendCount, go: () => this.go(id) }; });
     if (u.role === 'sales' && s.data) { const onOrders = s.view === 'orders', RGs = rangeOf(s, iso(new Date()), 'month'), base = (onOrders && v._statusBase) || s.data.orders.filter(o => o.agent === u.id && o.date >= RGs.from && o.date <= RGs.to);
       const asg = o => ALL_T.some(T => getExpert(o, T));
       const defs = [['all', 'All orders', () => true], ['unassigned', 'Not assigned', o => !asg(o) && o.status !== 'CLOSED'], ['assigned', 'Assigned', o => asg(o) && o.status !== 'CLOSED'], ['PENDING', 'Not started', o => isStart(o)], ['DRAFT SHARED', 'Draft shared', o => o.status === 'DRAFT SHARED'], ['CV SUBMITTED', 'CV submitted', o => o.status === 'CV SUBMITTED'], ['REVISION', 'Revision', o => o.status === 'REVISION'], ['CLOSED', 'Closed', o => o.status === 'CLOSED'], ['urgent', 'Urgent order', o => isUrgent(o) && o.status !== 'CLOSED'], ['PARTIAL', 'Partial payment', o => o.pay === 'PARTIAL'], ['REFUNDED', 'Refunded', o => o.pay === 'REFUNDED']];
@@ -5725,6 +5727,14 @@ class Core2 extends Core {
       Object.assign(v, { title: 'Expenses · ' + RG.label, showMonth: true, isExpenses: true, hasKpis: true, hasPrimary: true, primary: { label: 'Add expense', fn: () => this.openDialog('expense') }, showTopPrimary: v.wide,
         kpis: (() => { const op = ex.filter(e => expCat(e) !== 'Ad Payment' && expCat(e) !== 'Salary'), ad = ex.filter(e => expCat(e) === 'Ad Payment'), salL = ex.filter(e => expCat(e) === 'Salary'); return [kk('Total expenses', inr(op.reduce((a, e) => a + e.amount, 0)), op.length + ' payments · excludes salaries and ad card top-ups'), ...(salL.length ? [{ ...kk('Salaries', inr(salL.reduce((a, e) => a + e.amount, 0)), salL.length + ' payments · not an expense'), heads: ['Date', 'Paid to', 'Paid by'], rows: salL.slice().sort((a, b) => a.date.localeCompare(b.date)).map(e => ({ a: fD(e.date) + ' ' + e.date.slice(0, 4), b: tc(e.name), c: e.paidBy || '–', amt: inr(e.amount) })) }] : []), ...EXP_TYPES.filter(t => t !== 'Ad Payment' && t !== 'Salary').map(t => [t, op.filter(e => expCat(e) === t)]).filter(x => x[1].length).map(x => ({ ...kk(x[0], inr(x[1].reduce((a, e) => a + e.amount, 0)), x[1].length + ' entries'), heads: ['Date', 'Paid to / for', 'Paid by'], rows: x[1].slice().sort((a, b) => a.date.localeCompare(b.date)).map(e => ({ a: fD(e.date) + ' ' + e.date.slice(0, 4), b: tc(e.name), c: e.paidBy || '–', amt: inr(e.amount) })) })), ...(ad.length ? [{ ...kk('Ad card top-ups', inr(ad.reduce((a, e) => a + e.amount, 0)), 'cash flow only'), heads: ['Date', 'Paid to / for', 'Paid by'], rows: ad.slice().sort((a, b) => a.date.localeCompare(b.date)).map(e => ({ a: fD(e.date) + ' ' + e.date.slice(0, 4), b: tc(e.name), c: e.paidBy || '–', amt: inr(e.amount) })) }] : [])]; })(),
         expenseRows: ex.map(e => ({ date: fD(e.date), type: expCat(e) === 'Ad Payment' ? 'Ad card top-up · cash flow' : expCat(e), name: e.name, paidBy: e.paidBy, amount: inr(e.amount), del: () => { (window.__skzDel = window.__skzDel || new Set()).add(e.id); this.setData(dd => ({ ...dd, expenses: dd.expenses.filter(y => y.id !== e.id) })); this.toast('Expense deleted'); } })) });
+    }
+    /* Head of Operations · Puttur expenses (29 Dec, owner): she may verify them (pxCanVerify), so she gets the Puttur expenses page in her own menu. */
+    if (opsHead && s.view === 'p_expenses') {
+      Object.keys(v).forEach(k => { if (/^(is|show|has)[A-Z]/.test(k) && typeof v[k] === 'boolean' && !['showApp', 'hasToast', 'dialogOpen'].includes(k)) v[k] = false; });
+      const cur = istToday().slice(0, 7), months = []; for (let m = PUT_START; m <= (cur > PUT_START ? cur : PUT_START); m = ymAdd(m, 1)) months.push(m);
+      const pm = s.putMonth && months.includes(s.putMonth) ? s.putMonth : months[months.length - 1];
+      Object.assign(v, { isPut: true, isPutExpenses: true, hasKpis: false, kicker: 'Puttur office', title: 'Puttur expenses · ' + fMon(pm), putMonthLabel: fMon(pm),
+        putMonthDd: this.mkDd('putMonth', pm, months.slice().reverse().map(m => ({ value: m, label: fMon(m) })), m => this.setState({ putMonth: m, dd: null })) }, this.pxVals(pm, d));
     }
     if (!putMode) return v;
     const keep = { showApp: true, hasToast: v.hasToast, dialogOpen: v.dialogOpen, showBranch: v.showBranch, showLz: v.showLz, hasLzNote: v.hasLzNote };
@@ -7446,7 +7456,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1798468121425';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1798521071023';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
