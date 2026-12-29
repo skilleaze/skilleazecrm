@@ -7459,7 +7459,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1798525083379';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1798526801906';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
@@ -9212,7 +9212,8 @@ class Component extends V3K {
   adMoveOpen(c, date) { if (!this.adFind(c, date).length) return this.toast('Nothing saved for ' + agentLabel(c) + ' on ' + fD(date)); this.setState({ dialog: 'adMove', err: '', form: { c, from: date, to: '', replace: false } }); }
   /* ---- 17 Dec: Puttur payments · Fix & resubmit, every attempt kept (o.payAtt), payment status on orders, alerts open the order ---- */
   payPartOf(o, part) { const K = pfK(part), fa = firstAmt(o); return { K, st: o[K + 'Status'] || 'confirmed', via: part === 'balance' ? o.balanceVia : o.via, amt: part === 'balance' ? Math.max(0, (+o.price || 0) - fa) : fa, shots: proofsOf(o, part) }; }
-  payAmtEd(o, part) { return part === 'first' && !o.balanceVia && !o.payGroup && curOfVia(o.via) === 'INR' && !o.paidAed && !o.paidUsd; }
+  payAmtEd(o, part) { if (part === 'balance') return !!o.balanceVia && !o.payGroup && curOfVia(o.balanceVia) === 'INR' && !o.paidAed && !o.paidUsd && !(Array.isArray(o.bals) && o.bals.length); /* 29 Dec: balance amount editable; the order total = first payment + this */
+    return part === 'first' && !o.balanceVia && !o.payGroup && curOfVia(o.via) === 'INR' && !o.paidAed && !o.paidUsd; }
   // Send LIVEEZE orders/enquiries to the Liveeze admin a few seconds after any of them changes (after the save reaches the server).
   setData(fn) { const d0 = this.state.data, r = super.setData(fn); setTimeout(() => { try { this.lzWatch(d0); } catch (e) {} }, 0); return r; }
   lzWatch(d0) { const d1 = this.state.data; if (!d1 || d1 === d0 || typeof window === 'undefined' || !window.SKZLive || !window.SKZLive.liveezeSync) return; const u = this.state.user; if (!u || !['cse', 'manager', 'management'].includes(u.role)) return;
@@ -9286,7 +9287,7 @@ class Component extends V3K {
       { key: 'cur', label: f.part === 'balance' ? 'Balance payment now' : 'Payment now', isInfo: true, info: inr(P.amt) + ' · ' + (VIA_L[P.via] || P.via || '–') + ' · attempt ' + nNow + (nNow > 1 ? ' · earlier attempts stay in the history' : '') },
       inp('name', 'Customer name', 'text', 'Name as on the payment'),
       { key: 'via', label: 'Payment received to', isChips: true, options: A.map(([k, l]) => { const on = f.via === k; return { label: l, cls: on ? 'btn-primary' : 'btn-secondary', bg: on ? B : '#fff', fg: on ? '#fff' : INK, bd: on ? B : LINE, pick: () => set('via', k) }; }) },
-      amtEd ? inp('amount', 'Amount received (₹)', 'number', 'What the customer actually paid') : { key: 'amtInfo', label: 'Amount', isInfo: true, info: inr(P.amt) + ' · ' + (f.part === 'balance' ? 'the balance is the rest of the order value.' : o.payGroup ? 'one payment shared by several CVs.' : cur !== 'INR' ? 'paid in ' + cur + '.' : 'a balance payment is already recorded on this order.') + ' If the customer paid a different amount, write it in the note; the manager will correct the order.' },
+      ...(amtEd ? [inp('amount', f.part === 'balance' ? 'Balance amount received (₹)' : 'Amount received (₹)', 'number', 'What the customer actually paid'), ...(f.part === 'balance' ? [{ key: 'amtTot', label: 'Order total', isInfo: true, info: (() => { const fa = +firstAmt(o) || 0, b = Math.round(+f.amount || 0), nt = fa + b; return 'First payment ' + inr(fa) + ' + balance ' + inr(b) + ' = ' + inr(nt) + (nt !== (+o.price || 0) ? ' · the order total changes from ' + inr(+o.price || 0) + ' to ' + inr(nt) + ' (the manager checks it).' : ' (unchanged).'); })() }] : [])] : [{ key: 'amtInfo', label: 'Amount', isInfo: true, info: inr(P.amt) + ' · ' + (f.part === 'balance' ? 'the balance is the rest of the order value.' : o.payGroup ? 'one payment shared by several CVs.' : cur !== 'INR' ? 'paid in ' + cur + '.' : 'a balance payment is already recorded on this order.') + ' If the customer paid a different amount, write it in the note; the manager will correct the order.' }]),
       ...(f.part === 'first' ? this.proofFields(f, 'A clear screenshot showing amount, date and the customer name') : [{ key: 'bImg', label: 'Payment screenshot', isFile: true, hasImg: !!f.bImg, noImg: !f.bImg, imgEl: f.bImg ? React.createElement('img', { src: f.bImg, alt: '', style: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' } }) : null, fileTitle: f.bNew ? 'New screenshot added. Tap to change' : f.bImg ? 'Current screenshot. Tap to replace' : 'Upload payment screenshot', fileSub: f.bNew ? (f.bName || 'image') : 'A clear screenshot showing amount, date and the customer name', bd: f.bNew ? '#c6e6cf' : '#9db3de',
         onFile: e => { const file = e.target.files && e.target.files[0]; if (!file) return; this.readProof(file, url => this.setState(s => ({ form: { ...s.form, bImg: url, bNew: true, bName: file.name }, err: '' }))); } }]),
       { key: 'note', label: 'What did you correct? (for the manager)', isArea: true, value: f.note ?? '', onChange: e => set('note', e.target.value), placeholder: 'e.g. Customer sent the bank statement; ₹4,500 was paid, not ₹5,000' },
@@ -9312,17 +9313,18 @@ class Component extends V3K {
     if (!shots.length) return this.setState({ err: 'Add the payment screenshot.' });
     const ed = this.payAmtEd(o, part), price = +o.price || 0, amt = ed ? Math.round(+f.amount || 0) : Math.round(P.amt);
     if (ed && !(amt > 0)) return this.setState({ err: 'Enter the amount the customer paid.' });
-    if (ed && amt > price) return this.setState({ err: 'That is more than the order total (' + inr(price) + '). Check the amount, or ask the manager to change the order.' });
+    if (ed && part === 'first' && amt > price) return this.setState({ err: 'That is more than the order total (' + inr(price) + '). Check the amount, or ask the manager to change the order.' });
     if (!note) return this.setState({ err: 'Write what you corrected, so the manager knows what to check.' });
     const chImg = shots.length !== P.shots.length || shots.some((x, i) => x !== P.shots[i]), chVia = via !== P.via, chAmt = amt !== Math.round(P.amt), chName = name !== (o.name || '');
     const now = Date.now(), me = this.meLabel(), n0 = (+o[K + 'Resub'] || 0) + 1, grp = part === 'first' && o.payGroup;
-    const what = 'Resubmitted · attempt ' + (n0 + 1) + ': ' + ([chAmt && 'amount ' + inr(P.amt) + ' → ' + inr(amt), chVia && 'account ' + (VIA_L[P.via] || P.via) + ' → ' + VIA_L[via], chImg && 'new screenshot', chName && 'customer name → ' + name].filter(Boolean).join(', ') || 'amount, account and screenshot unchanged') + ' · ' + note;
+    const what = 'Resubmitted · attempt ' + (n0 + 1) + ': ' + ([chAmt && 'amount ' + inr(P.amt) + ' → ' + inr(amt) + (part === 'balance' ? ' (order total ' + inr(price) + ' → ' + inr((+firstAmt(o) || 0) + amt) + ')' : ''), chVia && 'account ' + (VIA_L[P.via] || P.via) + ' → ' + VIA_L[via], chImg && 'new screenshot', chName && 'customer name → ' + name].filter(Boolean).join(', ') || 'amount, account and screenshot unchanged') + ' · ' + note;
     this.setData(dd => ({ ...dd, orders: dd.orders.map(q => { if (!(q.id === o.id || (grp && q.payGroup === o.payGroup))) return q; const Pq = this.payPartOf(q, part), n = { ...q };
       n.payAtt = [...(Array.isArray(q.payAtt) ? q.payAtt : []), { id: 'PA-' + now + '-' + part, part, n: n0, amt: Pq.amt, via: Pq.via, proofs: Pq.shots, name: q.name || '', st: q[K + 'Status'], reason: q[K + 'Reason'] || '', note: q[K + 'Note'] || '', decidedBy: q[K + 'ByName'] || '', decidedAt: +q[K + 'At'] || null,
         sentAt: +q[K + 'ResubAt'] || (part === 'balance' ? +q.balanceAt || null : +(q.payAt || q.createdAt) || null), sentBy: q[K + 'ResubBy'] || '', sentNote: q[K + 'ResubNote'] || '', closedAt: now, closedBy: me }];
       if (chVia) { if (part === 'balance') n.balanceVia = via; else n.via = via; }
       if (chImg) { if (part === 'balance') n.balanceProof = shots[0]; else { n.proof = shots[0]; if (shots.length > 1) n.proofs = shots; else delete n.proofs; } }
-      if (q.id === o.id && chAmt) { n.paid = amt; n.pay = amt >= price ? 'PAID' : 'PARTIAL'; }
+      if (q.id === o.id && chAmt && part === 'balance') { const fa = +firstAmt(q) || 0; n.firstPaid = fa; n.price = fa + amt; n.paid = fa + amt; n.pay = 'PAID'; n.balanceAmt = amt; n.edits = [...(Array.isArray(q.edits) ? q.edits : []), { at: now, by: ((this.state.user || {}).role || '') + ':' + ((this.state.user || {}).id || ''), f: ['price'], d: 'Order total ' + inr(price) + ' → ' + inr(fa + amt) + ' (balance received ' + inr(amt) + ', Fix & resubmit)' }]; }
+      else if (q.id === o.id && chAmt) { n.paid = amt; n.pay = amt >= price ? 'PAID' : 'PARTIAL'; }
       if (q.id === o.id && chName) n.name = name;
       n[K + 'Status'] = 'pending'; n[K + 'At'] = now; ['Reason', 'Note', 'Upd', 'Amt'].forEach(x => { delete n[K + x]; });
       n[K + 'Resub'] = n0; n[K + 'ResubAt'] = now; n[K + 'ResubBy'] = me; n[K + 'ResubNote'] = note;
