@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 29 Dec 2026, 21:25 IST · automatic check (window 18:22–21:22 IST)
+Healthy (~18k requests): no 5xx; only 2 × 404 `rpc/set_portal_done` (SQL 59 not applied), 1 × 400 `set_task_status` ("Balance not received yet. Share draft only" — the payment rule, one click) and 1 × 400 storage photo list; no database errors, edge functions (admin-users) 200, logins clean (token refreshes only), health advisor empty; data checks clean (status/`tst`, closeAt, open-order expert links, open `order_experts` → active profiles, `person_key` on 3 new HR records); no transfers pending > 7 days; 13 new orders; live version.txt = repo (b1798547250435). Owner items unchanged from the 23 Dec 18:25 entry.
+
 ## 29 Dec 2026, 18:25 IST · automatic check (window 15:22–18:22 IST)
 Healthy (~41.7k requests): no 5xx, only 1 × 404 `rpc/set_portal_done` (SQL 59 not applied); no database errors, edge functions (admin-users, push-send) 200, logins clean (token refreshes only), health advisor empty; data checks clean (status/`tst`, closeAt, open-order expert links, open `order_experts` → active profiles, `person_key` on 4 new HR records); no transfers pending > 7 days; 13 new orders; live version.txt = repo (b1798547250435). Owner items unchanged from the 23 Dec 18:25 entry.
 
