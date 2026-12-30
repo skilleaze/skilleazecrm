@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 31 Dec 2026, 00:25 IST · automatic check (window 21:22–00:22 IST)
+Healthy (~17.9k requests): no 5xx, only 5 × 404 `rpc/set_portal_done` (SQL 59 not applied), 1 expired session (one 401 per table, then a fresh sign-in) and 1 × 400 token; no database errors, edge functions (admin-users) 200, logins clean (token refreshes only), health advisor empty; data checks clean (status/`tst`, closeAt, open-order expert links, open `order_experts` → active profiles, `person_key` on 5 new HR records); no transfers pending > 7 days; 10 new orders; live version.txt = repo (b1798614179148). Owner items unchanged from the 23 Dec 18:25 entry.
+
 ## 30 Dec 2026, 21:25 IST · automatic check (window 18:22–21:22 IST)
 Healthy (~25k requests): no 5xx, only 5 × 404 `rpc/set_portal_done` (SQL 59 not applied) and 2 × 409 from the `whatsapp` function (WhatsEaze inbox/chats, not repeating); no database errors, logins clean, health advisor empty; data checks clean (status/`tst`, closeAt, open-order expert links, open `order_experts` → active profiles, `person_key` on 6 new HR records); no transfers pending > 7 days; 13 new orders; live version.txt = repo (b1798614179148). Owner items unchanged from the 23 Dec 18:25 entry.
 
