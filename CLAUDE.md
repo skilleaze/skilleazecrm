@@ -128,6 +128,7 @@ Private keys (VAPID private key, service role key, DB password) are **not** in t
 - **Expert pay:** counts orders placed in the month that are CLOSED and not refunded.
   - ₹30 per CV order.
   - ₹5 per cover letter (from Nov 2026).
+  - **Two CVs on one order (owner, 30 Dec 2026):** ATS CV + Europass CV on the same order = 2 × ₹30 to the CV expert for orders dated from **1 Dec 2026** (`CV2_FROM`, `cvN(o)` used by `pointsFor` and `payBreak`); earlier orders keep one CV.
   - ₹50 per LinkedIn or job-portal order.
   - ₹100 per portfolio.
   - ₹500 per interview-training hour.

@@ -4069,15 +4069,17 @@ const pxAcctName = id => (PX_ACCTS.find(x => x[0] === id) || [0, ''])[1];
 const svcType = sv => sv === IT ? 'interview' : sv === 'LINKEDIN OPTIMIZATION' ? 'linkedin' : sv === 'PORTFOLIO WEBSITE' ? 'portfolio' : (sv === 'JOB PORTAL OPTIMISATION' || sv === 'NAUKRI OPTIMISATION' || sv === 'INDEED OPTIMISATION') ? 'jobportal' : 'cv';
 const CV_PAY = 30, CV_SVCS = ['ATS CV', 'EUROPASS CV'];
 const CL_PAY = 5, CL_FROM = '2026-11-01';
+/* 30 Dec (owner): ATS CV and Europass CV on one order = two CVs (₹30 each) for orders dated from CV2_FROM; earlier orders count one CV */
+const CV2_FROM = '2026-12-01', cvN = o => { const sv = o.services || [], n = CV_SVCS.filter(x => sv.includes(x)).length; return n && String(o.date || '') < CV2_FROM ? 1 : n; };
 const clIn = o => { const sv = o.services || []; if (sv.includes('COVER LETTER')) return true; const paid = sv.filter(x => x !== 'MODIFICATION'); return paid.length === 1 && paid[0] === 'ATS CV' && (+o.price || 0) >= 580; };
 const payBreak = (e, keep) => { const r = { cv: 0, cl: 0, li: 0, pf: 0, jp: 0 }; s_orders().forEach(o => { if (o.summary || o.pay === 'REFUNDED') return; const sv = o.services || [];
-  if (getExpert(o, 'cv') === e && keep(taskView(o, 'cv'))) { if (sv.some(x => CV_SVCS.includes(x))) r.cv++; if (clIn(o) && String(o.date || '') >= CL_FROM) r.cl++; }
+  if (getExpert(o, 'cv') === e && keep(taskView(o, 'cv'))) { r.cv += cvN(o); if (clIn(o) && String(o.date || '') >= CL_FROM) r.cl++; }
   if (getExpert(o, 'linkedin') === e && keep(taskView(o, 'linkedin'))) r.li += sv.filter(x => svcType(x) === 'linkedin').length;
   if (getExpert(o, 'portfolio') === e && keep(taskView(o, 'portfolio'))) r.pf += sv.filter(x => svcType(x) === 'portfolio').length;
   r.jp += jpDoneBy(o, e, keep).length; });
   return { ...r, cvE: r.cv * CV_PAY, clE: r.cl * CL_PAY, liE: r.li * 50, pfE: r.pf * 100, jpE: r.jp * JP_PTS, tot: r.cv * CV_PAY + r.cl * CL_PAY + r.li * 50 + r.pf * 100 + r.jp * JP_PTS }; };
 const payBreakTxt = B => [B.cv ? 'CV ' + B.cv + ' × ₹30 = ₹' + B.cvE.toLocaleString('en-IN') : '', B.cl ? 'Cover letter ' + B.cl + ' × ₹5 = ₹' + B.clE.toLocaleString('en-IN') : '', B.li ? 'LinkedIn ' + B.li + ' × ₹50 = ₹' + B.liE.toLocaleString('en-IN') : '', B.jp ? 'Job portals ' + B.jp + ' × ₹50 = ₹' + B.jpE.toLocaleString('en-IN') : '', B.pf ? 'Portfolio ' + B.pf + ' × ₹100 = ₹' + B.pfE.toLocaleString('en-IN') : ''].filter(Boolean).join(' · ') || 'No closed works yet';
-const pointsFor = (o, t) => t === 'cv' ? (((o.services || []).some(sv => CV_SVCS.includes(sv)) ? CV_PAY : 0) + (clIn(o) && String(o.date || '') >= CL_FROM ? CL_PAY : 0)) : t === 'jobportal' ? JP_PTS * jpItems(o).length : (o.services || []).filter(sv => svcType(sv) === t).reduce((a, sv) => a + (sv === IT ? 500 * itHours(o) : (POINTS[sv] || 0)), 0);
+const pointsFor = (o, t) => t === 'cv' ? (cvN(o) * CV_PAY + (clIn(o) && String(o.date || '') >= CL_FROM ? CL_PAY : 0)) : t === 'jobportal' ? JP_PTS * jpItems(o).length : (o.services || []).filter(sv => svcType(sv) === t).reduce((a, sv) => a + (sv === IT ? 500 * itHours(o) : (POINTS[sv] || 0)), 0);
 /* Job portal optimisation (8 Dec, owner): every portal on the order is its own task worth 50 points, earned by the expert of THAT portal when THAT portal is done.
    Portals = o.portals (count the customer paid for) for JOB PORTAL OPTIMISATION, plus one for each old NAUKRI / INDEED OPTIMISATION service.
    Done = o.jpd[key].done (set_portal_done, SQL 59), or — when nothing was recorded for that portal — the job portal task itself is Closed (older orders).
@@ -7460,7 +7462,7 @@ class AppCore extends PayFromMix {
 
   componentDidMount() { if (super.componentDidMount) super.componentDidMount();
     setTimeout(() => { try { if (window.__skzTbl) return; const s = [...document.querySelectorAll('script')].find(x => /var NUM = \//.test(x.textContent || '')); if (s) (0, eval)(s.textContent); } catch (e) {} }, 0);
-    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1798547250435';
+    if (typeof LIVE_MODE !== 'undefined' && LIVE_MODE && !this._verT) { const BUILD = 'b1798614179148';
       const chk = () => fetch('/version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = String(t || '').trim(); if (!/^b\d+$/.test(t) || t === BUILD) return;
           // Spread the reload after a new build over up to 5 minutes, so every open app does not reload (and re-read the database) in the same minute.
           if (!this._verAt) { const w = Math.floor(Math.random() * 300000); this._verAt = Date.now() + w; setTimeout(chk, w + 50); }
