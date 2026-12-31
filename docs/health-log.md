@@ -2,6 +2,9 @@
 
 Newest first. Written by the automatic health check (see `health-check.md`).
 
+## 31 Dec 2026, 12:25 IST · automatic check (window 09:22–12:22 IST)
+Healthy (~29.5k requests): no 5xx; only 4 × 404 `rpc/set_portal_done` (SQL 59 not applied), 1 × 400 `set_task_status` (one refused click) and 1 wrong password sent twice in one second; no database errors, edge functions (admin-users) 200, health advisor empty, security advisors unchanged (standing warnings); data checks clean (status/`tst`, closeAt, open-order expert links, open `order_experts` → active profiles, `person_key` on 13 new HR records); no transfers pending > 7 days; 4 new orders; live production deployment = repo HEAD 4b3ca75 (READY, build b1798614179148; version.txt fetch hit the Vercel checkpoint). Owner items unchanged from the 23 Dec 18:25 entry.
+
 ## 31 Dec 2026, 09:25 IST · automatic check (window 06:22–09:22 IST)
 Healthy (~5.6k requests, early morning): no 4xx/5xx, no database errors, no edge function activity, logins clean (token refreshes only), health advisor empty, security advisors unchanged; data checks clean (status/`tst`, closeAt, open-order expert links, open `order_experts` → active profiles, `person_key` on 6 new HR records); no transfers pending > 7 days; 1 new order; live version.txt = repo (b1798614179148). Owner items unchanged from the 23 Dec 18:25 entry.
 
