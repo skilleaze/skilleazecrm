@@ -40,8 +40,10 @@
     if (p.role === 'cse' && p.staff_id && tbl === 'orders') return q.eq('cse_id', p.staff_id);
     if (p.role === 'manager' && tbl === 'orders') return q.eq('branch', 'puttur');
     return q; };
+  // Full order rows carry their payment screenshots inline (~109 MB across the ~4.5k CRM orders), so 1000 of them made one ~25 MB response.
+  // An iPhone with no device copy re-ran that full download 3 times in 4 min on 2 Jan and the database was cut off (17:48 IST). 250 rows a page.
   async function pageAll(tbl, cols, since) {
-    const c = sb(), out = []; let last = null, P = 1000;
+    const c = sb(), out = []; let last = null, P = (tbl === 'orders' && cols !== 'id') ? 250 : 1000;
     for (let g = 0; g < 2000; g++) {
       let rows = null, err = null;
       for (let t = 0; t < 5 && rows === null; t++) {
